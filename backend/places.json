@@ -1,0 +1,202 @@
+[
+  {
+    "id": 1,
+    "name": "Jubilee Amusement Park",
+    "category": "Urban Park & Entertainment",
+    "description": "Spanning a massive area in the heart of the city, this beautiful park was a gift from Tata Steel to the citizens to celebrate Jamshedpur's golden jubilee. It features beautifully manicured gardens, wide jogging trails, illuminated fountains, and a recreational amusement section. It is heavily modeled after Bangalore's famous Brindavan Gardens.",
+    "location": "Near Sakchi, Jamshedpur, Jharkhand 831001",
+    "timings": "11:00 AM – 8:00 PM (All days)",
+    "entry_fee": "Free to enter the park (rides and individual park sections have separate fees)",
+    "rating": 4.4
+  },
+  {
+    "id": 2,
+    "name": "Dimna Lake",
+    "category": "Nature & Scenic Reservoir",
+    "description": "An expansive artificial lake nestled quietly at the foothills of the beautiful Dalma mountain range. It serves as a major source of water supply for the entire industrial city and offers picturesque landscapes. Locals frequently use it as an escape for quiet morning strolls, nature photography, and peaceful lakeside weekend picnics.",
+    "location": "Mirzadih Panchayat, Patamda Block, Jamshedpur, Jharkhand 832105",
+    "timings": "6:00 AM – 6:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.5
+  },
+  {
+    "id": 3,
+    "name": "Dalma Wildlife Sanctuary",
+    "category": "Wildlife & Adventure Tourism",
+    "description": "Perched at an altitude of 3,000 feet, this sprawling, lush forest sanctuary is highly famous for its native population of Indian elephants. It features thick canopies of trees and exceptional mountain trails perfect for adventurous trekking and nature walks. A historical Shiva temple sits at the very peak of the hill, drawing trekkers and devotees alike.",
+    "location": "NH33, Jamshedpur, Jharkhand 832401",
+    "timings": "6:00 AM – 5:00 PM (All days)",
+    "entry_fee": "~₹20 - ₹50 per person (extra charges apply for vehicles)",
+    "rating": 4.2
+  },
+  {
+    "id": 4,
+    "name": "Tata Steel Zoological Park",
+    "category": "Wildlife Safari & Education",
+    "description": "Situated adjacent to Jubilee Park, this well-maintained wildlife reserve is often called the Safari Park. It safely houses a variety of animals including majestic feline predators, colorful reptiles, and native birds in naturalized enclosures. The facility also features a dedicated nature education center, making it highly popular with visiting children and families.",
+    "location": "Marine Drive Road, near XLRI, Jubilee Park, Sakchi, Jamshedpur, Jharkhand 831001",
+    "timings": "9:00 AM – 5:00 PM (Closed on Mondays)",
+    "entry_fee": "~₹30 per person",
+    "rating": 4.3
+  },
+  {
+    "id": 5,
+    "name": "Hudco Lake",
+    "category": "Man-made Lake & Recreation",
+    "description": "A stunning artificial lake beautifully engineered right in the middle of the quiet, hilly terrain of Telco Colony. The lake features an adjacent man-made waterfall and a lovely, manicured hillock that provides a panoramic view of the neighborhood. It is widely considered one of the best spots in town to relax away from industrial noises.",
+    "location": "Telco Colony, Govindpur, Jamshedpur, Jharkhand 831004",
+    "timings": "6:00 AM – 6:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.1
+  },
+  {
+    "id": 6,
+    "name": "Russi Mody Center for Excellence",
+    "category": "Heritage & Corporate History Museum",
+    "description": "This striking, uniquely designed architectural complex stands near the Circuit House area and documents the industrial growth of India. It meticulously preserves historical corporate archives, including rare handwritten letters by legendary leaders like Netaji Subhas Chandra Bose. It offers an incredible look into the vision, execution, and master planning behind India's first steel town.",
+    "location": "Road No. 7, Circuit House Area, Northern Town, Jamshedpur, Jharkhand 831001",
+    "timings": "9:00 AM – 5:00 PM (Typically open to visitors on weekends or via appointment)",
+    "entry_fee": "Free (Prior permission or ID verification might be requested at the gate)",
+    "rating": 4.5
+  },
+  {
+    "id": 7,
+    "name": "Bhubaneshwari Temple",
+    "category": "Religious & Spiritual Shrine",
+    "description": "Perched elegantly on top of a hill in Telco Colony, this highly revered Hindu temple is dedicated to Goddess Bhuvaneshwari. Built utilizing traditional South Indian temple architectural styles, it features an ornate sanctuary and vibrant stone carvings. The hilltop position grants a breathtaking, serene birds-eye view of the expansive industrial city layout down below.",
+    "location": "Q7H5+8MQ, Telco Colony, Jamshedpur, Jharkhand 831004",
+    "timings": "6:30 AM – 11:30 AM, 5:00 PM – 8:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.6
+  },
+  {
+    "id": 8,
+    "name": "Sir Dorabji Tata Park",
+    "category": "Urban Botanical Garden",
+    "description": "A manicured park located close to Keenan Stadium, dedicated to the memory of the eldest son of the Tata Group founder. It is highly famous across the city for its beautifully designed rose garden, sprawling lush green lawns, and seasonal flower beds. Every evening, the park draws many local crowds for its vibrant, synchronized fountain and light shows.",
+    "location": "Northern Town, Jamshedpur, Jharkhand 831001",
+    "timings": "4:00 PM – 8:00 PM (Closed on Sundays)",
+    "entry_fee": "~₹10 – ₹20 per person",
+    "rating": 4.6
+  },
+  {
+    "id": 9,
+    "name": "Tribal Culture Centre",
+    "category": "Cultural Museum",
+    "description": "A dedicated center that preserves and showcases the vibrant history, rich traditions, and arts of local indigenous tribes like Santhal, Ho, Oraon, and Munda. It features a gallery lined with tribal paintings, historic relics, and massive sculptures of legendary freedom fighters.",
+    "location": "Sonari, Jamshedpur, Jharkhand 831011",
+    "timings": "10:00 AM – 5:00 PM (Closed on Sundays)",
+    "entry_fee": "Free",
+    "rating": 4.3
+  },
+  {
+    "id": 10,
+    "name": "Keenan Stadium",
+    "category": "Sports Arena & Landmark",
+    "description": "A historic international cricket stadium built in 1939 and named after Lawrence Keenan, a long-serving employee of Tata Steel. It has hosted several memorable international matches and national tournaments, and its distinct architecture has featured in Bollywood movies.",
+    "location": "Northern Town, Sakchi, Jamshedpur, Jharkhand 831001",
+    "timings": "9:00 AM – 5:00 PM (Access to interiors depends on ongoing training or matches)",
+    "entry_fee": "Generally free to view from outside; ticket pricing applies during match events",
+    "rating": 4.2
+  },
+  {
+    "id": 11,
+    "name": "JRD Tata Sports Complex",
+    "category": "Sports & Athletics Facility",
+    "description": "The largest multi-purpose sports stadium complex in Jamshedpur, boasting a massive seating capacity for up to 60,000 spectators. Owned by the Tata Group, it features state-of-the-art modern athletic tracks, football grounds, and world-class training facilities for local youth.",
+    "location": "Northern Town, Jamshedpur, Jharkhand 831001",
+    "timings": "5:00 AM – 9:00 AM, 4:00 PM – 8:00 PM (Varies for members and sports trainees)",
+    "entry_fee": "Free for general outside viewing; entry inside training complexes requires membership",
+    "rating": 4.5
+  },
+  {
+    "id": 12,
+    "name": "Golpahari Temple",
+    "category": "Religious Shrine",
+    "description": "Perched on a quiet hillock on the city's outskirts, this ancient temple is dedicated to Pahari Ma, the Goddess of Mountains. Visitors climb a scenic flight of roughly 100 steps to reach the shrine, which offers beautiful panoramic views of the city.",
+    "location": "Golpahari, Parsudih, Jamshedpur, Jharkhand 831002",
+    "timings": "6:00 AM – 8:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.4
+  },
+  {
+    "id": 13,
+    "name": "P&M Hi-Tech City Centre Mall",
+    "category": "Shopping & Entertainment",
+    "description": "One of the modern landmarks of Jamshedpur, this massive premium shopping mall features global fashion brands, a large food court, and multiplex theaters. Co-owned by Bollywood director Prakash Jha, it acts as a popular central hangout and entertainment destination for local youth.",
+    "location": "Outer Circuit Road, Bistupur, Jamshedpur, Jharkhand 831001",
+    "timings": "10:00 AM – 10:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.4
+  },
+  {
+    "id": 14,
+    "name": "Rankini Mandir (Jadugoda)",
+    "category": "Religious Heritage Temple",
+    "description": "Located slightly on the outskirts in Jadugoda, this historical temple dedicated to Goddess Kali is nestled beautifully on a rocky hillock. Steeped in deep local lore and tribal history, the temple now offers a deeply peaceful, spiritual, and meditative environment for travelers.",
+    "location": "Jadugoda Road, near Jamshedpur, Jharkhand 832102",
+    "timings": "6:00 AM – 7:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.6
+  },
+  {
+    "id": 15,
+    "name": "St. Mary's Church",
+    "category": "Religious & Historical Architecture",
+    "description": "One of the oldest and most elegant Christian cathedrals in the entire region, featuring striking architectural patterns. The serene interiors are beautifully adorned with classic frescoes depicting sacred biblical scenes, making it a peaceful sanctuary for meditation.",
+    "location": "Bistupur, Jamshedpur, Jharkhand 831001",
+    "timings": "7:00 AM – 7:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.5
+  },
+  {
+    "id": 16,
+    "name": "Bhetia Park",
+    "category": "Public Park & Garden",
+    "description": "A quiet, beautifully landscaped neighborhood garden located in Kadma that is filled with structural pathways and seasonal flowers. It serves as a peaceful community spot where local residents come to enjoy evening breezes and children can play safely.",
+    "location": "Kadma, Jamshedpur, Jharkhand 831005",
+    "timings": "5:00 AM – 9:00 AM, 4:00 PM – 8:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.1
+  },
+  {
+    "id": 17,
+    "name": "Marine Drive View Point",
+    "category": "Scenic Riverfront Walkway",
+    "description": "A long, beautifully developed modern arterial road running parallel to the Subarnarekha River, famous for its breezy atmospheres. Locals and photographers gather here heavily during the golden hour to watch stunning sunsets over the calm river waters.",
+    "location": "Marine Drive Road, Sonari-Kadma Stretch, Jamshedpur, Jharkhand 831011",
+    "timings": "Open 24 hours (Best visited between 4:30 PM – 7:00 PM)",
+    "entry_fee": "Free",
+    "rating": 4.3
+  },
+  {
+    "id": 18,
+    "name": "Parsee Fire Temple",
+    "category": "Religious Heritage Site",
+    "description": "Located neatly inside the green confines of Jubilee Park, this holy place of worship holds immense cultural value for the city's Parsee community. It reflects the deep heritage of the Tata family founders and becomes beautifully decorated during festive occasions like Navroz.",
+    "location": "Jubilee Park Complex, Sakchi, Jamshedpur, Jharkhand 831001",
+    "timings": "8:00 AM – 6:00 PM (Interiors strictly reserved for community members; exterior architecture visible to public)",
+    "entry_fee": "Free",
+    "rating": 4.4
+  },
+  {
+    "id": 19,
+    "name": "Sakchi Masjid",
+    "category": "Religious Architecture",
+    "description": "An impressive specimen of Mughal-inspired architecture constructed using white marble, featuring soaring minarets and multiple domes. It stands as one of the oldest and largest places of worship for the local Muslim community in Jamshedpur.",
+    "location": "Sakchi Bazaar Area, Jamshedpur, Jharkhand 831001",
+    "timings": "5:00 AM – 9:00 PM (All days)",
+    "entry_fee": "Free",
+    "rating": 4.5
+  },
+  {
+    "id": 20,
+    "name": "Chandil Dam (Nearby Escape)",
+    "category": "Eco-Tourism & Day Trip Dam",
+    "description": "Located just a short, beautiful drive outside Jamshedpur city limits, this massive dam is built over the scenic Subarnarekha River. Surrounded by lush hills, it serves as a major hub for boating enthusiasts and is an exceptional spot for catching wide winter sunsets.",
+    "location": "Chandil, Seraikela Kharsawan District, Jharkhand 832401 (Approx. 30 km from city center)",
+    "timings": "8:00 AM – 5:00 PM (All days)",
+    "entry_fee": "Free (Boating rides have separate variable charges)",
+    "rating": 4.4
+  }
+]
