@@ -4,6 +4,10 @@ DEFAULT_MAX_STOPS = 6
 SEARCH_POOL = 8          # exact search runs over the best this-many open candidates
 MAX_WAIT_MIN = 30        # wait for opening only if it is this many minutes or fewer
 
+# Objective: sum of normalised scores (best candidate = 1.0) minus this much per travel minute
+# (high estimate, return leg included). 0.003 means an hour on the road costs 0.18 of the best place.
+TRAVEL_PENALTY_PER_MIN = 0.003
+
 # Walking, only inside one zone and only for groups without seniors.
 WALK_MAX_KM = 0.5        # straight-line distance between the two places
 WALK_SPEED_KMH = 4.0

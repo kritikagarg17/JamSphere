@@ -322,3 +322,79 @@ def test_property_every_stop_inside_opening_hours(seed):
     if r["stops"]:
         assert t + r["legs"][-1]["minutes"]["high"] == m(r["finish"]) <= m(cons["end"])
     assert sorted(ids(r) + [d["id"] for d in r["dropped"]]) == sorted(by_id)
+
+
+# --- travel penalty ----------------------------------------------------------------
+
+def test_travel_penalty_constant():
+    assert config.TRAVEL_PENALTY_PER_MIN == 0.003
+
+
+def test_far_place_dropped_when_travel_outweighs_it():
+    # {n0, n1}: 1.5 - 30 min x 0.003 = 1.41.  {far, n}: 1.75 - 230 min x 0.003 = 1.06.
+    far = place("far", zone=JG, score=1.0, hours=("00:00-23:59",), minutes=60)
+    near = [place(f"n{i}", score=0.75, minutes=60, lat=22.79 + i / 50) for i in range(2)]
+    r = plan([far, *near], day(start="09:00", end="18:00", max_stops=2), M)
+    assert sorted(ids(r)) == ["n0", "n1"]
+    assert dropped(r)["far"] == "too_far"
+    assert "travel" in next(d for d in r["dropped"] if d["id"] == "far")["detail"]
+
+
+def test_far_place_kept_when_it_is_worth_it():
+    far = place("far", zone=JG, score=1.0, hours=("00:00-23:59",), minutes=60)
+    near = place("near", score=0.1, minutes=60)
+    assert "far" in ids(plan([far, near], day(start="08:00", end="18:00"), M))
+
+
+def test_zero_penalty_maximises_score_only(monkeypatch):
+    monkeypatch.setattr(config, "TRAVEL_PENALTY_PER_MIN", 0.0)
+    far = place("far", zone=JG, score=1.0, hours=("00:00-23:59",), minutes=60)
+    near = [place(f"n{i}", score=0.75, minutes=60, lat=22.79 + i / 50) for i in range(2)]
+    assert "far" in ids(plan([far, *near], day(start="09:00", end="18:00", max_stops=2), M))
+
+
+def test_objective_reported():
+    r = plan([place("a", zone=SJ)], day(), M)
+    assert r["travel_minutes_high"] == sum(leg["minutes"]["high"] for leg in r["legs"])
+    assert r["objective"] == pytest.approx(1.0 - config.TRAVEL_PENALTY_PER_MIN * r["travel_minutes_high"])
+
+
+def _brute_force_best(ps, cons):
+    """Best objective by simulating every order of every subset (independent of the search)."""
+    from itertools import permutations
+    pen, group = config.TRAVEL_PENALTY_PER_MIN, cons["group"]
+    weekday = DAYS[__import__("datetime").date.fromisoformat(cons["date"]).weekday()]
+    start, end, home = m(cons["start"]), m(cons["end"]), cons["start_zone"]
+    usable = [p for p in ps if windows(p, weekday) and weekday not in p["closed_days"]
+              or p["access"] == "exterior_only"]
+    usable = sorted(usable, key=lambda p: (-p["score"], p["id"]))[:config.SEARCH_POOL]
+    top = max([p["score"] for p in usable if p["score"] > 0], default=1.0)  # same scale as the optimizer
+    best = 0.0
+    for k in range(1, min(cons["max_stops"], len(usable)) + 1):
+        for perm in permutations(usable, k):
+            t, prev, obj, ok = start, None, 0.0, True
+            for p in perm:
+                leg = choose_leg(prev["zone"] if prev else home, p["zone"], prev, p, group, M)
+                placed = fit(t + leg["minutes"]["high"], p["avg_visit_minutes"], windows(p, weekday))
+                if placed is None:
+                    ok = False
+                    break
+                t, prev = placed[0] + p["avg_visit_minutes"], p
+                obj += max(0.0, p["score"]) / top - pen * leg["minutes"]["high"]
+            if not ok:
+                continue
+            back = choose_leg(prev["zone"], home, prev, None, group, M)["minutes"]["high"]
+            if t + back <= end:
+                best = max(best, obj - pen * back)
+    return best
+
+
+@pytest.mark.parametrize("seed", range(15))
+def test_search_matches_brute_force(seed):
+    rng = random.Random(1000 + seed)
+    ps, cons = _random_case(rng)
+    ps = [p for p in ps if p["access"] != "event_based"][:6]
+    cons["max_stops"] = min(cons["max_stops"], 3)
+    r = plan(ps, cons, M)
+    if ps:
+        assert r["objective"] == pytest.approx(_brute_force_best(ps, cons), abs=1e-6)

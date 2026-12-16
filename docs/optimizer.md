@@ -20,20 +20,23 @@
    - the whole visit must sit inside one opening window, and split shifts count as separate windows;
    - arriving early: wait if the place opens within 30 minutes (`MAX_WAIT_MIN`), otherwise that place can't go at this position (it may still fit later in the day);
    - after the visit, the trip must still get back to `end_zone` by `end`.
-5. **Keep the best route:** highest total score. Ties go to the earlier return, then the cheaper high fare, then the id order. That last rule makes the output fully deterministic.
+5. **Keep the best route:** the highest objective.
+   - Scores are scaled so the best open candidate is 1.0, which makes recommender and baseline scores comparable.
+   - The objective is the sum of the stops' scaled scores minus `TRAVEL_PENALTY_PER_MIN` (0.003) for every travel minute, return leg included, using the high estimate.
+   - An hour on the road costs 0.18, so a far place has to be clearly better than a near one to earn the trip. Ties go to the earlier return, then the cheaper high fare, then the id order. That last rule makes the output fully deterministic.
 6. **Explain the rest.** Every candidate that isn't a stop is dropped with a reason:
 
 | reason | meaning |
 |---|---|
 | `closed` | closed that weekday, or not open long enough at any time you could be there |
-| `too_far` | travel there and back leaves no time for the visit |
+| `too_far` | travel there and back leaves no time for the visit, or it fits but the extra travel costs more than it adds |
 | `out_of_time` | fits on its own, but not alongside higher-scoring stops, or the stop limit was reached |
 | `low_score` | outside the top 8 |
 | `event_based` | no regular hours to plan around |
 | `missing_data` | visit duration or zone unknown |
 
 ## Pruning
-At each step: if the score so far plus the best scores still unused (one per remaining slot) can't beat the best complete route, that branch stops. Branches also stop as soon as a stop can't open in time, can't fit its visit, or leaves no time to get home.
+At each step: if the objective so far plus the best unused scaled scores (one per remaining slot, assuming no more travel) can't beat the best complete route, that branch stops. The bound never underestimates, so pruning never loses the best route. A test checks this against brute force on random inputs. Branches also stop as soon as a stop can't open in time, can't fit its visit, or leaves no time to get home.
 
 ## Complexity
 With a pool of n = 8 and k = `max_stops` = 6, the search visits at most P(8,0) + P(8,1) + … + P(8,6) = 1 + 8 + 56 + 336 + 1,680 + 6,720 + 20,160 = **28,961** partial routes, each in O(n) time. That is O(n! / (n−k)!) in general, exponential in k. It is fine because n is fixed at 8: worst case (8 always-open places, 6 stops) is about 0.1 s, and real opening hours prune most branches. Pre-filtering and legs cost O(m log m + n²) for m candidates.
@@ -58,9 +61,10 @@ Between zones, the first rule that holds **and** has a numeric fare on that rout
 So shared auto is only used when the route has a numeric shared fare. Each leg carries `mode`, `mode_reason`, `minutes` and `fare_inr` (low and high), `fare_note` (such as "via Sakchi"), and `verification` from the matrix (`estimated` for walks and same-zone hops). The total fare is the sum of the legs: cab and auto fares are per vehicle, shared auto is per person, and entry fees are not included.
 
 ## Output
-`stops` (order, arrive, visit_start, depart, wait_minutes, open_window, access, score), `legs` (one more than stops: the last one returns to `end_zone`), `total_fare_inr`, `total_score`, `finish`, `dropped` and `notes`.
+`stops` (order, arrive, visit_start, depart, wait_minutes, open_window, access, score), `objective`, `travel_minutes_high`, `legs` (one more than stops: the last one returns to `end_zone`), `total_fare_inr`, `total_score`, `finish`, `dropped` and `notes`.
 
 ## Known limits
-- Score is the only goal. Travel time and fare only break ties, so a far place with a high score can cost most of the day's fare.
+- The penalty counts minutes, not rupees. A cheap long ride and an expensive short one cost the same, and fare only breaks ties.
+- 0.003 per minute is a judgement call. Before the penalty, the Wednesday seniors-and-kids demo went to Burudih Lake for ₹3,625–5,048; with it, it stays in town for ₹967–1,600.
 - The trip starts exactly at `start`. If nothing opens within 30 minutes of the first arrival, the plan is empty rather than leaving later.
 - Matrix times don't depend on the mode, and there are no meal breaks or rest stops.

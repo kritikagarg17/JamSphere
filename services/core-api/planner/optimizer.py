@@ -103,6 +103,9 @@ class _Search:
     def __init__(self, pool, c, matrix):
         self.pool, self.c = pool, c
         self.scores = [round(float(p.get("score") or 0), 9) for p in pool]
+        top = max((sc for sc in self.scores if sc > 0), default=1.0)
+        self.values = [max(0.0, sc) / top for sc in self.scores]  # best candidate = 1.0
+        self.penalty = config.TRAVEL_PENALTY_PER_MIN
         self.wins = [windows(p, c["weekday"]) for p in pool]
         n, group = len(pool), c["group"]
         # Legs: START -> i, i -> j, i -> END. Index n means the trip's start/end point.
@@ -114,14 +117,15 @@ class _Search:
         self.best = None
         self.best_key = None
 
-    def _consider(self, seq, score, t_depart, fare_high):
+    def _consider(self, seq, net, t_depart, fare_high):
         if seq:
-            finish = t_depart + self.back[seq[-1][0]]["minutes"]["high"]
+            back = self.back[seq[-1][0]]["minutes"]["high"]
+            finish, net = t_depart + back, net - self.penalty * back
         else:
             finish = self.c["start"]
         if finish > self.c["end"]:
             return
-        key = (-round(score, 9), finish, fare_high, tuple(self.pool[i]["id"] for i, *_ in seq))
+        key = (-round(net, 9), finish, fare_high, tuple(self.pool[i]["id"] for i, *_ in seq))
         if self.best_key is None or key < self.best_key:
             self.best_key, self.best = key, (list(seq), finish)
 
@@ -129,14 +133,15 @@ class _Search:
         self._dfs([], 0.0, self.c["start"], 0, 0)
         return self.best
 
-    def _dfs(self, seq, score, t, used, fare_high):
-        self._consider(seq, score, t, fare_high + (self.back[seq[-1][0]]["fare_inr"]["high"] if seq else 0))
+    def _dfs(self, seq, net, t, used, fare_high):
+        """net = sum of normalised scores minus the travel penalty so far."""
+        self._consider(seq, net, t, fare_high + (self.back[seq[-1][0]]["fare_inr"]["high"] if seq else 0))
         left = self.c["max_stops"] - len(seq)
         if left <= 0:
             return
-        remaining = sorted((self.scores[i] for i in range(len(self.pool)) if not used >> i & 1), reverse=True)
-        if self.best_key is not None and score + sum(remaining[:left]) < -self.best_key[0] - 1e-9:
-            return  # even the best remaining places cannot beat the plan we have
+        remaining = sorted((self.values[i] for i in range(len(self.pool)) if not used >> i & 1), reverse=True)
+        if self.best_key is not None and net + sum(remaining[:left]) < -self.best_key[0] - 1e-9:
+            return  # even the best remaining places, with no more travel, cannot beat the plan we have
         last = seq[-1][0] if seq else None
         for i, p in enumerate(self.pool):
             if used >> i & 1:
@@ -151,11 +156,23 @@ class _Search:
             if depart + self.back[i]["minutes"]["high"] > self.c["end"]:
                 continue  # could not get back in time
             seq.append((i, arrive, begin, depart, win, leg))
-            self._dfs(seq, score + self.scores[i], depart, used | 1 << i, fare_high + leg["fare_inr"]["high"])
+            self._dfs(seq, net + self.values[i] - self.penalty * leg["minutes"]["high"], depart, used | 1 << i, fare_high + leg["fare_inr"]["high"])
             seq.pop()
 
 
-def _why_not(search, i, chosen_count):
+def _feasible(search, order):
+    """True if visiting pool indices in this order fits hours, waits and the end time."""
+    t, last = search.c["start"], None
+    for i in order:
+        leg = search.go[i] if last is None else search.between[last][i]
+        placed = fit(t + leg["minutes"]["high"], search.pool[i]["avg_visit_minutes"], search.wins[i])
+        if placed is None:
+            return False
+        t, last = placed[0] + search.pool[i]["avg_visit_minutes"], i
+    return last is None or t + search.back[last]["minutes"]["high"] <= search.c["end"]
+
+
+def _why_not(search, i, chosen):
     c, p = search.c, search.pool[i]
     go, back, d = search.go[i]["minutes"]["high"], search.back[i]["minutes"]["high"], p["avg_visit_minutes"]
     earliest, latest_leave = c["start"] + go, c["end"] - back
@@ -164,8 +181,17 @@ def _why_not(search, i, chosen_count):
     if not any(max(s, earliest) + d <= min(e, latest_leave) for s, e in search.wins[i]):
         hours = ", ".join(f"{hhmm(s)}-{hhmm(e)}" for s, e in search.wins[i])
         return _drop(p, "closed", f"not open for {d} min while you can be there (open {hours})")
-    if chosen_count >= c["max_stops"]:
+    too_far = _drop(p, "too_far", "fits in the day, but the extra travel time costs more than the place adds")
+    if len(chosen) >= c["max_stops"]:
+        # Could it replace a lower-scoring stop? Then travel, not score, kept it out.
+        for k, j in enumerate(chosen):
+            if search.values[i] > search.values[j]:
+                swapped = chosen[:k] + chosen[k + 1:]
+                if any(_feasible(search, swapped[:x] + [i] + swapped[x:]) for x in range(len(swapped) + 1)):
+                    return too_far
         return _drop(p, "out_of_time", f"stop limit of {c['max_stops']} reached with higher-scoring places")
+    if any(_feasible(search, chosen[:k] + [i] + chosen[k:]) for k in range(len(chosen) + 1)):
+        return too_far
     return _drop(p, "out_of_time", "did not fit alongside higher-scoring stops")
 
 
@@ -205,7 +231,8 @@ def plan(candidates, constraints, matrix):
     if seq:
         legs.append(_leg_out(search.back[seq[-1][0]], prev_name, c["end_zone"]))
     chosen = {i for i, *_ in seq}
-    dropped += [_why_not(search, i, len(seq)) for i in range(len(pool)) if i not in chosen]
+    chosen_order = [i for i, *_ in seq]
+    dropped += [_why_not(search, i, chosen_order) for i in range(len(pool)) if i not in chosen]
     order = {p["id"]: n for n, p in enumerate(sorted(candidates, key=lambda p: (-float(p.get("score") or 0), p["id"])))}
     dropped.sort(key=lambda d: order[d["id"]])
 
@@ -214,6 +241,9 @@ def plan(candidates, constraints, matrix):
         "end": hhmm(c["end"]), "start_zone": c["start_zone"], "end_zone": c["end_zone"],
         "group": c["group"], "stops": stops, "legs": legs,
         "total_score": round(sum(search.scores[i] for i in chosen), 6),
+        "travel_minutes_high": sum(leg["minutes"]["high"] for leg in legs),
+        "objective": round(sum(search.values[i] for i in chosen)
+                           - search.penalty * sum(leg["minutes"]["high"] for leg in legs), 6),
         "total_fare_inr": {"low": sum(leg["fare_inr"]["low"] for leg in legs),
                            "high": sum(leg["fare_inr"]["high"] for leg in legs)},
         "finish": hhmm(finish), "dropped": dropped,
