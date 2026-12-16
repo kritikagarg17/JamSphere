@@ -1,0 +1,34 @@
+"""HTTP routes for places. Data comes from the repository in app.config['PLACE_REPOSITORY']."""
+from flask import Blueprint, current_app, jsonify, request
+
+from .filters import InvalidParam, apply_filters, parse_params
+
+places_bp = Blueprint("places", __name__)
+
+
+def error(status: int, code: str, message: str):
+    return jsonify(error={"code": code, "message": message}), status
+
+
+def _repo():
+    return current_app.config["PLACE_REPOSITORY"]
+
+
+@places_bp.get("/api/places")
+def list_places():
+    try:
+        params = parse_params(request.args)
+    except InvalidParam as e:
+        return error(400, "invalid_parameter", str(e))
+    matched = apply_filters(_repo().list(), params)
+    start, limit = params["offset"], params["limit"]
+    page = matched[start:start + limit]
+    return jsonify(count=len(page), total=len(matched), limit=limit, offset=start, places=page)
+
+
+@places_bp.get("/api/places/<place_id>")
+def get_place(place_id):
+    place = _repo().get(place_id)
+    if place is None:
+        return error(404, "place_not_found", f"No place with id '{place_id}'")
+    return jsonify(place)
