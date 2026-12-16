@@ -14,7 +14,7 @@ JamSphere is an itinerary planner for **visitors from outside Jamshedpur, India*
 ## Hard rules
 1. **Never invent places.** The LLM may only mention places returned by the recommender. Validate every place ID in LLM output against the database and reject unknown ones.
 2. **Graceful degradation.** If ai-service times out or fails, core-api still returns a valid itinerary without explanations. Test this.
-3. Every place has `last_verified` and `verified_source`. Do not fabricate timings, fees, fares, or coordinates. Use `null` and flag it when unknown. The developer verifies all place data personally.
+3. Every place has last_verified, verified_source and verification (unverified, spot-checked or visited). Do not fabricate timings, fees, fares or coordinates. Use null and flag it when unknown. Never present an unverified place as verified, and show its verification status wherever last_verified is displayed. Places with access exterior_only or event_based are never treated as normally open or closed.
 4. The optimizer must respect opening hours, visit duration, and travel time. Write tests for edge cases (closed place, impossible travel time, empty result).
 5. No secrets in the repo. Use `.env`, and keep `.env.example` updated.
 6. Do not add dependencies without asking and explaining why.
@@ -43,3 +43,6 @@ JamSphere is an itinerary planner for **visitors from outside Jamshedpur, India*
 
 ## Out of scope for now
 User accounts, payments, booking, native apps, anything beyond Jamshedpur.
+
+## Visual references
+ Before any UI work, look at the images in docs/references/ and read docs/design-brief.md. The home page follows ref-1-home.jpg, the trip planner follows ref-2-planner.jpg, and featured places follow ref-3-featured.jpg. Copy layout and feel only, never names, logos or copy. After building a screen, take Playwright screenshots at 375px and 1280px, compare them with the matching reference, and fix the differences before saying the story is done.
