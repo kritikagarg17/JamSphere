@@ -99,6 +99,17 @@ Combined: free, spot-checked food in Bistupur that is open at 7:30pm on a Sunday
 curl "http://localhost:5000/api/places?category=food&area=bistupur&open_at=2026-12-20T19:30&max_fee=0&verification=spot-checked&limit=3"
 ```
 
+## Travel API (core-api)
+Travel is zone to zone, not place to place. `data/travel_matrix.csv` holds 66 pairs between 12 zones; `data/area_zone_map.csv` puts every place `area` in one zone (`confidence` is `sure` or `guess`, guesses listed first). Both load at startup and fail loudly on a malformed row, an unknown zone or a missing pair. The matrix is symmetric. Fares like `Not available` or `Not direct` become `null`, and a bracketed note such as `(via Sakchi)` is kept as `note`. Travel inside one zone uses `SAME_ZONE_*` in `travel/config.py` (10 min, ₹0–100 short auto hop, a rough estimated range). Every entry carries `verification` (`sourced` or `estimated`) and a note that times and fares are approximate.
+
+```bash
+curl "http://localhost:5000/api/zones"
+curl "http://localhost:5000/api/travel?from_zone=Sonari&to_zone=Dalma%20Hills"
+# missing parameter -> 400 missing_parameter; unknown zone -> 404 zone_not_found
+```
+
+If you edit `area_zone_map.csv` in Excel, save as CSV UTF-8 and use zone names exactly as in `travel_matrix.csv`.
+
 ## Storage backends (core-api)
 Places are read through a repository chosen by `DATA_BACKEND`: `json` (default, reads `data/places.json`, used by CI and tests) or `mysql`. API responses are byte-identical in both; `tests/test_mysql_storage.py` checks every list filter and every place id.
 
