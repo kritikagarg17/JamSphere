@@ -8,3 +8,7 @@ node_modules/
 dist/
 .DS_Store
 *.log
+
+# Spot-check working files
+services/core-api/data/spotcheck.csv
+services/core-api/data/places.json.bak
