@@ -24,7 +24,6 @@ JamSphere is an itinerary planner for **visitors from outside Jamshedpur, India*
 - **Plan first.** For any story, propose a short plan and wait for approval before coding.
 - One user story per session or branch. Small commits using Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`).
 - Write tests with the code. Run them before saying a story is done.
-- After finishing, explain the key logic in plain language so the developer can explain it in an interview.
 - For UI work: run the app, take screenshots with Playwright, and critique them against the design brief before finishing. Check mobile width (375px) first.
 - Use Context7 for current library docs rather than guessing APIs.
 
@@ -39,10 +38,13 @@ JamSphere is an itinerary planner for **visitors from outside Jamshedpur, India*
 - Tests and CI pass
 - No console errors; mobile layout checked (for UI)
 - README or docs updated if behaviour changed
-- Summary of changes and explanation given
+- Short summary of changes given
 
 ## Out of scope for now
 User accounts, payments, booking, native apps, anything beyond Jamshedpur.
 
 ## Visual references
  Before any UI work, look at the images in docs/references/ and read docs/design-brief.md. The home page follows ref-1-home.jpg, the trip planner follows ref-2-planner.jpg, and featured places follow ref-3-featured.jpg. Copy layout and feel only, never names, logos or copy. After building a screen, take Playwright screenshots at 375px and 1280px, compare them with the matching reference, and fix the differences before saying the story is done.
+
+ ## Output Style
+ Be terse. Plans: at most 15 lines, never restate the task. After coding, report in at most 8 lines: files changed, tests run with the result, and anything needing my decision. No explanations unless I type "explain", and then at most 5 lines on the key logic. Never print file contents or diffs I did not ask for. Never read services/core-api/data/places.json whole; use head, a short script, or grep. Ask one question at a time and include your recommended default. Do not repeat anything already in CLAUDE.md.
