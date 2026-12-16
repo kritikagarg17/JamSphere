@@ -1,0 +1,78 @@
+area,zone,confidence,reason
+Potka / Hata Road,Jadugora & Ghatshila,guess,"Satbahini Falls is ~17 km south of town, as far from Tatanagar as from Jadugora; no zone covers Potka"
+Dhalbhumgarh / Potka,Jadugora & Ghatshila,guess,"Amadubi is ~12 km beyond Ghatshila; no zone covers it, nearest is Ghatshila"
+Dimna to Patamda,Dimna & Mango,guess,cycling route spanning two zones; zoned at its Dimna start
+Adityapur / Gamharia,Adityapur & Jugsalai,guess,Sitarampur Dam is ~8 km west of Adityapur; matrix times will be low
+"Lakshmi Nagar, Burmamines",Tatanagar Station,guess,Burmamines sits between Tatanagar and Golmuri; coords closer to the station
+Parsudih / Tatanagar,Tatanagar Station,guess,Golpahari is ~2 km south of the station in Parsudih
+Pardih / NH-33,Dimna & Mango,guess,Pardih is on NH-33 just past Mango; could also be Dalma Hills
+Baridih,Golmuri & Sidhgora,guess,"east of Sidhgora, borders Birsanagar"
+"Cable Town, Namda Basti",Golmuri & Sidhgora,guess,between Golmuri and Burmamines; coords nearer Golmuri
+Circuit House Area,Bistupur & Northern Town,guess,"XLRI side, between Northern Town and Jubilee Park"
+Sakchi / Mango Bridge,Sakchi & Jubilee Park,guess,Gandhi Ghat is on the Sakchi bank of Mango Bridge
+Sakchi to Sonari,Sakchi & Jubilee Park,guess,dawn cycling route; zoned at its Jubilee Park start
+Sonari / Kadma,Sonari,guess,Marine Drive walk spans both; coords closer to Sonari
+Sakchi / Northern Town,Sakchi & Jubilee Park,guess,this is Jubilee Park itself
+Bistupur & Sakchi,Bistupur & Northern Town,guess,chain with outlets in both; coords are Bistupur
+Bistupur / Jugsalai,Bistupur & Northern Town,guess,P&M Mall is at the Bistupur end of the Jugsalai road
+P&M Hi-Tech City Centre Mall,Bistupur & Northern Town,guess,mall name used as area; same building as Bistupur / Jugsalai
+"Ambagan, Sakchi",Sakchi & Jubilee Park,sure,area name is inside the zone
+"Beldih Triangle Rd, Northern Town",Bistupur & Northern Town,sure,area name is inside the zone
+Birsanagar,Telco & Birsanagar,sure,area name is inside the zone
+Bistupur,Bistupur & Northern Town,sure,area name is inside the zone
+Bistupur (Boulevard Hotel),Bistupur & Northern Town,sure,area name is inside the zone
+Bistupur / Ram Das Bhatta,Bistupur & Northern Town,sure,area name is inside the zone
+Bistupur Main Rd,Bistupur & Northern Town,sure,area name is inside the zone
+Bistupur Market,Bistupur & Northern Town,sure,area name is inside the zone
+Chandil,Chandil & Patamda,sure,area name is inside the zone
+Chandil (NH-33),Chandil & Patamda,sure,area name is inside the zone
+Chandil / Patamda Border,Chandil & Patamda,sure,zone covers both Chandil and Patamda
+"Contractors Area, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+"D Road, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+Dalma Foothills,Dalma Hills,sure,area name is inside the zone
+Dalma Hills,Dalma Hills,sure,area name is inside the zone
+Dalma Range (NH-33),Dalma Hills,sure,area name is inside the zone
+Galudih (NH-18),Jadugora & Ghatshila,sure,on NH-18 between Jadugora and Ghatshila
+Ghatshila,Jadugora & Ghatshila,sure,area name is inside the zone
+Ghatshila / East Singhbhum,Jadugora & Ghatshila,sure,area name is inside the zone
+Ghatshila Outskirts,Jadugora & Ghatshila,sure,area name is inside the zone
+Golmuri,Golmuri & Sidhgora,sure,area name is inside the zone
+Golmuri / Tinplate,Golmuri & Sidhgora,sure,area name is inside the zone
+"Golmuri Agro Rd, Golmuri",Golmuri & Sidhgora,sure,area name is inside the zone
+"IVP Road, Golmuri",Golmuri & Sidhgora,sure,area name is inside the zone
+"Inner Circle Rd, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+"J Road, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+JRD Tata Sports Complex,Bistupur & Northern Town,sure,in Northern Town
+Jadugora,Jadugora & Ghatshila,sure,area name is inside the zone
+Jubilee Park,Sakchi & Jubilee Park,sure,area name is inside the zone
+Jubilee Park / Sakchi,Sakchi & Jubilee Park,sure,area name is inside the zone
+Jugsalai,Adityapur & Jugsalai,sure,area name is inside the zone
+"K Road, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+Kadma,Kadma,sure,area name is inside the zone
+"Kamani Centre / J Road, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+"Kharkai Link Rd, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+"L Road, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+Mirzadih / Dimna,Dimna & Mango,sure,area name is inside the zone
+Narwa / Jadugora Rd,Jadugora & Ghatshila,sure,matrix notes name Narwa as part of the Jadugora zone
+Northern Town,Bistupur & Northern Town,sure,area name is inside the zone
+Northern Town / Bistupur,Bistupur & Northern Town,sure,area name is inside the zone
+Northern Town / Jubilee Rd,Bistupur & Northern Town,sure,area name is inside the zone
+"O Road, South Park, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+"Old Farm, Kadma",Kadma,sure,area name is inside the zone
+"Opposite Beldih Lake, Northern Town",Bistupur & Northern Town,sure,area name is inside the zone
+"Outer Circle Rd, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+"Outer Circle Rd, South Park, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+Patamda,Chandil & Patamda,sure,area name is inside the zone
+"Ram Das Bhatta, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+"Regal Building, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+"Road No 1, Kagalnagar, Sonari",Sonari,sure,area name is inside the zone
+"Road No 10, Sonari",Sonari,sure,area name is inside the zone
+Sakchi,Sakchi & Jubilee Park,sure,area name is inside the zone
+Sakchi Golchakkar,Sakchi & Jubilee Park,sure,area name is inside the zone
+Sakchi Main Rd,Sakchi & Jubilee Park,sure,area name is inside the zone
+Sakchi Market,Sakchi & Jubilee Park,sure,area name is inside the zone
+Sidhgora,Golmuri & Sidhgora,sure,area name is inside the zone
+Sonari,Sonari,sure,area name is inside the zone
+"South Park, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
+Telco Colony,Telco & Birsanagar,sure,area name is inside the zone
+"Tulsi Bhavan, Bistupur",Bistupur & Northern Town,sure,area name is inside the zone
