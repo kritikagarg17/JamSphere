@@ -1,0 +1,66 @@
+# Day-plan optimizer
+
+`services/core-api/planner/optimizer.py` holds `plan(candidates, constraints, matrix)`. It is pure and deterministic: no database, no network, no LLM, no randomness. The travel matrix is passed in, so the function never reads a file.
+
+## Inputs
+- **candidates**: ranked places (from the recommender or the baseline), each with `score` and `zone` plus its place fields (`opening_hours`, `closed_days`, `access`, `avg_visit_minutes`, `needs_cab`, `lat`, `lng`).
+- **constraints**: `date`, `start` and `end` (HH:MM), `start_zone`, `end_zone` (defaults to `start_zone`), `group`, `max_stops` (default 6).
+- **matrix**: the zone travel matrix (`travel.load_travel_matrix()`).
+
+## The algorithm in plain words
+1. **Clear out what can never fit.**
+   - `event_based` places have no regular hours.
+   - Places with no visit duration or an unknown zone can't be planned.
+   - Places closed on that weekday (`closed_days`, or no slot) are dropped.
+   - `exterior_only` places stay in with no hours check, since you can look at a building at any time.
+2. **Keep the best 8** (`SEARCH_POOL`) by score, ties broken by id. The rest are dropped as `low_score`.
+3. **Work out every leg once.** For every pair (start → place, place → place, place → end) it picks a travel mode with the rules below. It uses the **high** time estimate, so the plan is safe when traffic is bad.
+4. **Try every order, with pruning.** A depth-first search builds routes one stop at a time. For each next stop:
+   - arrival = when you left the last stop + the high travel time;
+   - the whole visit must sit inside one opening window, and split shifts count as separate windows;
+   - arriving early: wait if the place opens within 30 minutes (`MAX_WAIT_MIN`), otherwise that place can't go at this position (it may still fit later in the day);
+   - after the visit, the trip must still get back to `end_zone` by `end`.
+5. **Keep the best route:** highest total score. Ties go to the earlier return, then the cheaper high fare, then the id order. That last rule makes the output fully deterministic.
+6. **Explain the rest.** Every candidate that isn't a stop is dropped with a reason:
+
+| reason | meaning |
+|---|---|
+| `closed` | closed that weekday, or not open long enough at any time you could be there |
+| `too_far` | travel there and back leaves no time for the visit |
+| `out_of_time` | fits on its own, but not alongside higher-scoring stops, or the stop limit was reached |
+| `low_score` | outside the top 8 |
+| `event_based` | no regular hours to plan around |
+| `missing_data` | visit duration or zone unknown |
+
+## Pruning
+At each step: if the score so far plus the best scores still unused (one per remaining slot) can't beat the best complete route, that branch stops. Branches also stop as soon as a stop can't open in time, can't fit its visit, or leaves no time to get home.
+
+## Complexity
+With a pool of n = 8 and k = `max_stops` = 6, the search visits at most P(8,0) + P(8,1) + … + P(8,6) = 1 + 8 + 56 + 336 + 1,680 + 6,720 + 20,160 = **28,961** partial routes, each in O(n) time. That is O(n! / (n−k)!) in general, exponential in k. It is fine because n is fixed at 8: worst case (8 always-open places, 6 stops) is about 0.1 s, and real opening hours prune most branches. Pre-filtering and legs cost O(m log m + n²) for m candidates.
+
+## Travel modes (`planner/config.py`)
+Inside one zone:
+- **walk** if the two places are at most 0.5 km apart in a straight line (`WALK_MAX_KM`) and there are no seniors. Time is distance × 1.3 at 4 km/h, high = low × 1.25, fare ₹0, `estimated`.
+- otherwise a **reserved auto** hop: 10 min, ₹0–100, a rough estimated range.
+
+Between zones, the first rule that holds **and** has a numeric fare on that route:
+
+| order | mode | when | mode_reason |
+|---|---|---|---|
+| 1 | cab | seniors in group | seniors in group |
+| 2 | cab | matrix says cab recommended | cab recommended for this route |
+| 3 | cab | destination has `needs_cab` | this place needs a cab |
+| 4 | reserved_auto | kids in group | kids in group: a reserved auto, not a shared one |
+| 5 | shared_auto | always | shared auto runs on this route |
+| 6 | reserved_auto | always | no shared auto on this route |
+| 7 | cab | always | no auto fare known for this route |
+
+So shared auto is only used when the route has a numeric shared fare. Each leg carries `mode`, `mode_reason`, `minutes` and `fare_inr` (low and high), `fare_note` (such as "via Sakchi"), and `verification` from the matrix (`estimated` for walks and same-zone hops). The total fare is the sum of the legs: cab and auto fares are per vehicle, shared auto is per person, and entry fees are not included.
+
+## Output
+`stops` (order, arrive, visit_start, depart, wait_minutes, open_window, access, score), `legs` (one more than stops: the last one returns to `end_zone`), `total_fare_inr`, `total_score`, `finish`, `dropped` and `notes`.
+
+## Known limits
+- Score is the only goal. Travel time and fare only break ties, so a far place with a high score can cost most of the day's fare.
+- The trip starts exactly at `start`. If nothing opens within 30 minutes of the first arrival, the plan is empty rather than leaving later.
+- Matrix times don't depend on the mode, and there are no meal breaks or rest stops.
