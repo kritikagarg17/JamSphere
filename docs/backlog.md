@@ -22,7 +22,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 **Status: done.** 34 spot-checked of 131 places; PRs #1, #2, #3. See `docs/sprint-1-review.md`.
 
 ## Sprint 2: Brain
-- S2-1 (CC) Keyword-search baseline (needed for evaluation)
+- [x] S2-1 (CC) Keyword-search baseline (needed for evaluation)
 - S2-2 (CC) Content-based recommender (TF-IDF on tags and description, plus constraint filters)
 - [x] S2-3 (CC) Travel times and fares between zones (12-zone matrix, areas mapped to zones), `GET /api/travel`, `GET /api/zones`
 - S2-4 (CC) Itinerary optimizer: time windows, visit durations, travel times, arrival and departure bounds
