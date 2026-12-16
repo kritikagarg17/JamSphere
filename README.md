@@ -59,6 +59,46 @@ To spot-check places by hand (from `services/core-api`):
 
 `GET /api/places/<id>` returns one place or 404. Every error has the shape `{"error": {"code": "...", "message": "..."}}`. Data access goes through `places/repository.py` (`list`, `get`), so storage can change without touching the routes. See Storage backends below.
 
+### Examples
+Start core-api (`docker compose up --build`, or `cd services/core-api && python app.py`), then:
+
+```bash
+# category: 24 nature places
+curl "http://localhost:5000/api/places?category=nature"
+# area: substring, case-insensitive
+curl "http://localhost:5000/api/places?area=bistupur"
+# kid_friendly / senior_friendly
+curl "http://localhost:5000/api/places?kid_friendly=true"
+curl "http://localhost:5000/api/places?senior_friendly=true"
+# max_fee: free places only (unknown fees excluded)
+curl "http://localhost:5000/api/places?max_fee=0"
+# season: good in December
+curl "http://localhost:5000/api/places?season=dec"
+# exclude_avoid_season: drop places to avoid in June (monsoon)
+curl "http://localhost:5000/api/places?season=jun&exclude_avoid_season=true"
+# open_at: open at 7am IST on 20 Dec 2026
+curl "http://localhost:5000/api/places?open_at=2026-12-20T07:00"
+# include_irregular: also keep exterior_only and event_based places
+curl "http://localhost:5000/api/places?open_at=2026-12-20T07:00&include_irregular=true"
+# q: text search on name, tags, description
+curl "http://localhost:5000/api/places?q=lake"
+# verification
+curl "http://localhost:5000/api/places?verification=spot-checked"
+# limit / offset: page 3 of 5
+curl "http://localhost:5000/api/places?limit=5&offset=10"
+# one place, and a 404
+curl "http://localhost:5000/api/places/hudco-lake-park"
+curl "http://localhost:5000/api/places/not-a-place"
+# bad value -> 400 {"error": {"code": "invalid_parameter", ...}}
+curl "http://localhost:5000/api/places?max_fee=-1"
+```
+
+Combined: free, spot-checked food in Bistupur that is open at 7:30pm on a Sunday, first 3 results:
+
+```bash
+curl "http://localhost:5000/api/places?category=food&area=bistupur&open_at=2026-12-20T19:30&max_fee=0&verification=spot-checked&limit=3"
+```
+
 ## Storage backends (core-api)
 Places are read through a repository chosen by `DATA_BACKEND`: `json` (default, reads `data/places.json`, used by CI and tests) or `mysql`. API responses are byte-identical in both; `tests/test_mysql_storage.py` checks every list filter and every place id.
 

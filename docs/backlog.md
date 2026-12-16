@@ -13,12 +13,13 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 **Done when:** repo is live, CI is green, `docker compose up` starts both services.
 
 ## Sprint 1: Data and API
-- S1-1 (YOU) Fill `places.json` with 30+ verified places, using `data/places.template.json`
-- S1-2 (CC) `GET /api/places` with filters: category, open_at, kid_friendly, senior_friendly, max_fee
-- S1-3 (CC) `GET /api/places/<id>` and structured error responses
-- S1-4 (CC) Load places into MySQL, with a seed script that runs the validator first
-- S1-5 (CC) Validator in CI so bad data cannot be merged
+- [x] S1-1 (YOU) Fill `places.json` with 30+ verified places, using `data/places.template.json`
+- [x] S1-2 (CC) `GET /api/places` with filters: category, open_at, kid_friendly, senior_friendly, max_fee
+- [x] S1-3 (CC) `GET /api/places/<id>` and structured error responses
+- [x] S1-4 (CC) Load places into MySQL, with a seed script that runs the validator first
+- [x] S1-5 (CC) Validator in CI so bad data cannot be merged
 **Done when:** the API serves 30+ verified places and filters work with tests.
+**Status: done.** 34 spot-checked of 131 places; PRs #1, #2, #3. See `docs/sprint-1-review.md`.
 
 ## Sprint 2: Brain
 - S2-1 (CC) Keyword-search baseline (needed for evaluation)
