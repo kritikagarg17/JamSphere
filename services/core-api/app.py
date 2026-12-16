@@ -5,11 +5,16 @@ from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
 from places import make_repository, places_bp
+from travel import load_area_zone_map, load_travel_matrix, travel_bp
 
 
-def create_app(place_repository=None):
+def create_app(place_repository=None, travel_matrix=None, area_zone_map=None):
     app = Flask(__name__)
     app.config["PLACE_REPOSITORY"] = place_repository or make_repository()
+    app.config["TRAVEL_MATRIX"] = travel_matrix or load_travel_matrix()
+    app.config["AREA_ZONE_MAP"] = (
+        area_zone_map if area_zone_map is not None else load_area_zone_map(app.config["TRAVEL_MATRIX"].zones)
+    )
     app.config["AI_SERVICE_URL"] = os.getenv("AI_SERVICE_URL", "http://localhost:8000")
     app.config["AI_TIMEOUT_S"] = float(os.getenv("AI_TIMEOUT_S", "3"))
 
@@ -31,6 +36,7 @@ def create_app(place_repository=None):
         return jsonify(status="ok", service="core-api", ai_service=ai)
 
     app.register_blueprint(places_bp)
+    app.register_blueprint(travel_bp)
 
     @app.errorhandler(HTTPException)
     def http_error(e):
