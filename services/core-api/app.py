@@ -4,12 +4,12 @@ import requests
 from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
-from places import JsonPlaceRepository, places_bp
+from places import make_repository, places_bp
 
 
 def create_app(place_repository=None):
     app = Flask(__name__)
-    app.config["PLACE_REPOSITORY"] = place_repository or JsonPlaceRepository()
+    app.config["PLACE_REPOSITORY"] = place_repository or make_repository()
     app.config["AI_SERVICE_URL"] = os.getenv("AI_SERVICE_URL", "http://localhost:8000")
     app.config["AI_TIMEOUT_S"] = float(os.getenv("AI_TIMEOUT_S", "3"))
 

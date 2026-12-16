@@ -57,7 +57,25 @@ To spot-check places by hand (from `services/core-api`):
 | `verification` | `unverified`, `spot-checked` or `visited` |
 | `limit`, `offset` | paging; `limit` 1-100 (default 50), `offset` >= 0 |
 
-`GET /api/places/<id>` returns one place or 404. Every error has the shape `{"error": {"code": "...", "message": "..."}}`. Data access goes through `places/repository.py` (`list`, `get`), so storage can change without touching the routes.
+`GET /api/places/<id>` returns one place or 404. Every error has the shape `{"error": {"code": "...", "message": "..."}}`. Data access goes through `places/repository.py` (`list`, `get`), so storage can change without touching the routes. See Storage backends below.
+
+## Storage backends (core-api)
+Places are read through a repository chosen by `DATA_BACKEND`: `json` (default, reads `data/places.json`, used by CI and tests) or `mysql`. API responses are byte-identical in both; `tests/test_mysql_storage.py` checks every list filter and every place id.
+
+Run with MySQL using docker compose:
+```bash
+cp .env.example .env            # then set MYSQL_PASSWORD and MYSQL_ROOT_PASSWORD
+docker compose up --build -d    # starts mysql (data kept in the mysql-data volume)
+docker compose exec core-api python seed_places.py
+DATA_BACKEND=mysql docker compose up -d core-api
+curl localhost:5000/api/places/jubilee-park
+```
+`seed_places.py` runs `validate_places` first and writes nothing if there is any error. It is safe to re-run: places are matched by `id` and updated in one transaction, so nothing is duplicated. Rows whose id has left `places.json` are kept and listed as a warning, not deleted; while they remain, the mysql backend still serves them. Re-seed after every change to `places.json`, since the mysql backend does not read the file.
+
+To also run the storage tests against real MySQL, point `MYSQL_TEST_URL` at a spare database (the tests drop and recreate its `places` table):
+```bash
+cd services/core-api && MYSQL_TEST_URL="mysql+pymysql://user:pass@127.0.0.1:3306/jamsphere_test?charset=utf8mb4" python -m pytest -q tests/test_mysql_storage.py
+```
 
 ## Honest limitations
 Filled in during Sprint 6 (fares are approximate, data is verified at a point in time, and so on).
