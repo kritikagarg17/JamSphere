@@ -53,6 +53,11 @@ def validate_places(places):
         if "category" in p and not p["category"]:
             errors.append(f"{pid}: category must not be empty")
 
+        if "verification" in p and p["verification"] not in ("unverified", "spot-checked", "visited"):
+            errors.append(f"{pid}: verification must be unverified, spot-checked or visited")
+        if "access" in p and p["access"] not in ("regular", "exterior_only", "event_based"):
+            errors.append(f"{pid}: access must be regular, exterior_only or event_based")
+
         verified = p.get("last_verified")
         if verified is not None:
             try:

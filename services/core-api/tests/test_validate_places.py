@@ -70,6 +70,11 @@ def test_zero_visit_minutes_is_error():
     assert any("avg_visit_minutes" in e for e in errors)
 
 
+def test_bad_verification_level_is_error():
+    errors, _ = validate_places([make(verification="trust-me")])
+    assert any("verification" in e for e in errors)
+
+
 def test_far_coordinates_are_warning_not_error():
     errors, warnings = validate_places([make(lat=28.6, lng=77.2)])
     assert errors == []
