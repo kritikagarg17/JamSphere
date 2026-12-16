@@ -4,6 +4,7 @@ import requests
 from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
+from itinerary import itinerary_bp
 from places import make_repository, places_bp
 from recommend.config import RECOMMENDER_TIMEOUT_S
 from travel import load_area_zone_map, load_travel_matrix, travel_bp
@@ -38,6 +39,7 @@ def create_app(place_repository=None, travel_matrix=None, area_zone_map=None):
 
     app.register_blueprint(places_bp)
     app.register_blueprint(travel_bp)
+    app.register_blueprint(itinerary_bp)
 
     @app.errorhandler(HTTPException)
     def http_error(e):
