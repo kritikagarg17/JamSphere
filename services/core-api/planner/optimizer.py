@@ -62,17 +62,22 @@ def windows(place, weekday):
     return day_windows(place, weekday)
 
 
-def fit(arrive, duration, wins):
+def fit(arrive, duration, wins, max_wait=config.MAX_WAIT_MIN):
     """Earliest (visit_start, window) for a visit that must sit inside one window, or None.
 
     Arriving inside a window with enough time left: start now. Arriving before a window opens:
-    wait if the wait is MAX_WAIT_MIN or less. Otherwise the place does not fit here.
+    wait if the wait is max_wait or less (None = any wait). Otherwise the place does not fit here.
     """
     for s, e in wins:
         begin = max(arrive, s)
-        if begin - arrive <= config.MAX_WAIT_MIN and begin + duration <= e:
+        if (max_wait is None or begin - arrive <= max_wait) and begin + duration <= e:
             return begin, (s, e)
     return None
+
+
+def _max_wait(position):
+    """The first stop may wait any time (the visitor leaves later); later stops use MAX_WAIT_MIN."""
+    return None if position == 0 else config.MAX_WAIT_MIN
 
 
 def _drop(place, reason, detail):
@@ -148,7 +153,7 @@ class _Search:
                 continue
             leg = self.go[i] if last is None else self.between[last][i]
             arrive = t + leg["minutes"]["high"]
-            placed = fit(arrive, p["avg_visit_minutes"], self.wins[i])
+            placed = fit(arrive, p["avg_visit_minutes"], self.wins[i], _max_wait(len(seq)))
             if placed is None:
                 continue
             begin, win = placed
@@ -163,9 +168,9 @@ class _Search:
 def _feasible(search, order):
     """True if visiting pool indices in this order fits hours, waits and the end time."""
     t, last = search.c["start"], None
-    for i in order:
+    for pos, i in enumerate(order):
         leg = search.go[i] if last is None else search.between[last][i]
-        placed = fit(t + leg["minutes"]["high"], search.pool[i]["avg_visit_minutes"], search.wins[i])
+        placed = fit(t + leg["minutes"]["high"], search.pool[i]["avg_visit_minutes"], search.wins[i], _max_wait(pos))
         if placed is None:
             return False
         t, last = placed[0] + search.pool[i]["avg_visit_minutes"], i
@@ -217,6 +222,11 @@ def plan(candidates, constraints, matrix):
 
     stops, legs = [], []
     prev_name = c["start_zone"]
+    # A long wait before the first stop becomes a later departure: leave later, arrive at opening.
+    shift = 0
+    if seq and seq[0][2] - seq[0][1] > config.MAX_WAIT_MIN:
+        shift = seq[0][2] - seq[0][1]
+        seq[0] = (seq[0][0], seq[0][2], *seq[0][2:])
     for order, (i, arrive, begin, depart, win, leg) in enumerate(seq, start=1):
         p = pool[i]
         legs.append(_leg_out(leg, prev_name, p.get("name")))
@@ -238,7 +248,7 @@ def plan(candidates, constraints, matrix):
 
     return {
         "date": c["date"].isoformat(), "weekday": c["weekday"], "start": hhmm(c["start"]),
-        "end": hhmm(c["end"]), "start_zone": c["start_zone"], "end_zone": c["end_zone"],
+        "end": hhmm(c["end"]), "suggested_departure": hhmm(c["start"] + shift), "start_zone": c["start_zone"], "end_zone": c["end_zone"],
         "group": c["group"], "stops": stops, "legs": legs,
         "total_score": round(sum(search.scores[i] for i in chosen), 6),
         "travel_minutes_high": sum(leg["minutes"]["high"] for leg in legs),
