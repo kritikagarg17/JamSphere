@@ -35,5 +35,10 @@ cd services/ai-service && python -m pip install -r requirements.txt && python -m
 ## Data
 All place data lives in `services/core-api/data/places.json`, verified by the author and stamped with `last_verified` and `verified_source`. Run `python validate_places.py` before committing data changes.
 
+To spot-check places by hand (from `services/core-api`):
+1. `python scripts/spotcheck_export.py --limit 30` writes `data/spotcheck.csv` (iconic places first). Open it in Excel and use `maps_link` to compare each row.
+2. Fix only wrong cells. Hours are `06:00-12:00, 16:00-20:00` or `closed`; `n/a` marks exterior-only and event-based places. Set `checked` to `yes` and fill `my_source`.
+3. `python scripts/spotcheck_import.py data/spotcheck.csv` imports checked rows as `spot-checked`. It refuses to write if any cell is invalid or validation fails, and keeps `data/places.json.bak`.
+
 ## Honest limitations
 Filled in during Sprint 6 (fares are approximate, data is verified at a point in time, and so on).
