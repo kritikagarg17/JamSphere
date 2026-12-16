@@ -40,5 +40,24 @@ To spot-check places by hand (from `services/core-api`):
 2. Fix only wrong cells. Hours are `06:00-12:00, 16:00-20:00` or `closed`; `n/a` marks exterior-only and event-based places. Set `checked` to `yes` and fill `my_source`.
 3. `python scripts/spotcheck_import.py data/spotcheck.csv` imports checked rows as `spot-checked`. It refuses to write if any cell is invalid or validation fails, and keeps `data/places.json.bak`.
 
+## Places API (core-api)
+`GET /api/places` returns `{count, total, limit, offset, places}`. All filters combine with AND, unknown params are ignored, and a bad value returns 400.
+
+| Param | Meaning |
+|---|---|
+| `category` | exact category, e.g. `food` |
+| `area` | case-insensitive substring of the area |
+| `kid_friendly`, `senior_friendly` | `true` or `false` |
+| `max_fee` | whole rupees, >= 0. **Places with an unknown fee (`entry_fee_inr: null`) are excluded**, since they cannot be shown to fit |
+| `season` | month (`jan`..`dec`) that must be in `best_season` |
+| `exclude_avoid_season` | `true` drops places whose `avoid_season` has `season`, else the month of `open_at`, else the current IST month |
+| `open_at` | ISO datetime, read as IST (+05:30) if it has no offset. Keeps places with a slot where `start <= time < end` that day. A slot ending at or before its start crosses midnight into the next day. An empty slot list or a `closed_days` entry means closed |
+| `include_irregular` | with `open_at`, `true` keeps `exterior_only` and `event_based` places, which are otherwise excluded |
+| `q` | case-insensitive text match on name, tags and description |
+| `verification` | `unverified`, `spot-checked` or `visited` |
+| `limit`, `offset` | paging; `limit` 1-100 (default 50), `offset` >= 0 |
+
+`GET /api/places/<id>` returns one place or 404. Every error has the shape `{"error": {"code": "...", "message": "..."}}`. Data access goes through `places/repository.py` (`list`, `get`), so storage can change without touching the routes.
+
 ## Honest limitations
 Filled in during Sprint 6 (fares are approximate, data is verified at a point in time, and so on).
