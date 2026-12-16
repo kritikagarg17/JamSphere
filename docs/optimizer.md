@@ -19,6 +19,7 @@
    - arrival = when you left the last stop + the high travel time;
    - the whole visit must sit inside one opening window, and split shifts count as separate windows;
    - arriving early: wait if the place opens within 30 minutes (`MAX_WAIT_MIN`), otherwise that place can't go at this position (it may still fit later in the day);
+   - the first stop is the exception: it may wait any length of time. When that wait is over 30 minutes the visitor simply leaves later, and the plan returns `suggested_departure` (start + wait) with the first stop's wait set to 0;
    - after the visit, the trip must still get back to `end_zone` by `end`.
 5. **Keep the best route:** the highest objective.
    - Scores are scaled so the best open candidate is 1.0, which makes recommender and baseline scores comparable.
@@ -61,10 +62,10 @@ Between zones, the first rule that holds **and** has a numeric fare on that rout
 So shared auto is only used when the route has a numeric shared fare. Each leg carries `mode`, `mode_reason`, `minutes` and `fare_inr` (low and high), `fare_note` (such as "via Sakchi"), and `verification` from the matrix (`estimated` for walks and same-zone hops). The total fare is the sum of the legs: cab and auto fares are per vehicle, shared auto is per person, and entry fees are not included.
 
 ## Output
-`stops` (order, arrive, visit_start, depart, wait_minutes, open_window, access, score), `objective`, `travel_minutes_high`, `legs` (one more than stops: the last one returns to `end_zone`), `total_fare_inr`, `total_score`, `finish`, `dropped` and `notes`.
+`suggested_departure` (equals `start` unless the first stop opens late), `stops` (order, arrive, visit_start, depart, wait_minutes, open_window, access, score), `objective`, `travel_minutes_high`, `legs` (one more than stops: the last one returns to `end_zone`), `total_fare_inr`, `total_score`, `finish`, `dropped` and `notes`.
 
 ## Known limits
 - The penalty counts minutes, not rupees. A cheap long ride and an expensive short one cost the same, and fare only breaks ties.
 - 0.003 per minute is a judgement call. Before the penalty, the Wednesday seniors-and-kids demo went to Burudih Lake for ₹3,625–5,048; with it, it stays in town for ₹967–1,600.
-- The trip starts exactly at `start`. If nothing opens within 30 minutes of the first arrival, the plan is empty rather than leaving later.
+- A long wait is only allowed before the first stop. Between stops the 30-minute limit still holds, so a mid-day gap (for example a place that reopens at 16:00) is not filled with waiting.
 - Matrix times don't depend on the mode, and there are no meal breaks or rest stops.

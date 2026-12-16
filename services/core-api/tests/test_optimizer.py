@@ -108,13 +108,32 @@ def test_wait_rule_constant():
     assert config.MAX_WAIT_MIN == 30
 
 
-@pytest.mark.parametrize("opens,expect_wait", [("09:40", 30), ("09:41", None)])
-def test_wait_up_to_30_minutes_only(opens, expect_wait):
-    r = plan([place("p", hours=(f"{opens}-17:00",))], day(start="09:00", end="12:00"), M)  # arrive 09:10
+@pytest.mark.parametrize("opens,expect_wait", [("10:40", 30), ("10:41", None)])
+def test_later_stops_wait_up_to_30_minutes_only(opens, expect_wait):
+    # first stop 09:00-10:00 (walk-free hop 10 min) -> arrive at the second at 10:10
+    first = place("first", score=2.0, minutes=50, lat=22.80)
+    second = place("second", hours=(f"{opens}-17:00",), minutes=30, lat=22.70)
+    r = plan([first, second], day(start="09:00", end="11:40"), M)
     if expect_wait is None:
-        assert ids(r) == []
+        assert ids(r) == ["first"]
     else:
-        assert r["stops"][0]["wait_minutes"] == expect_wait
+        assert ids(r) == ["first", "second"] and r["stops"][1]["wait_minutes"] == expect_wait
+
+
+@pytest.mark.parametrize("opens,departure,wait", [("09:40", "09:00", 30), ("09:41", "09:31", 0), ("11:00", "10:50", 0)])
+def test_first_stop_any_wait_becomes_suggested_departure(opens, departure, wait):
+    r = plan([place("p", hours=(f"{opens}-17:00",))], day(start="09:00", end="13:00"), M)  # arrive 09:10
+    assert ids(r) == ["p"]
+    s = r["stops"][0]
+    assert r["suggested_departure"] == departure
+    assert s["wait_minutes"] == wait and s["visit_start"] == opens
+    assert m(s["arrive"]) == m(departure) + r["legs"][0]["minutes"]["high"]
+
+
+def test_suggested_departure_equals_start_without_long_wait():
+    r = plan([place("p")], day(start="09:00", end="13:00"), M)
+    assert r["suggested_departure"] == "09:00"
+    assert plan([], day(), M)["suggested_departure"] == "09:00"
 
 
 def test_long_wait_skips_position_but_place_fits_later():
@@ -128,6 +147,7 @@ def test_fit_helper():
     assert fit(600, 60, [(540, 1020)]) == (600, (540, 1020))
     assert fit(500, 60, [(540, 1020)]) is None
     assert fit(510, 60, [(540, 1020)]) == (540, (540, 1020))
+    assert fit(500, 60, [(540, 1020)], max_wait=None) == (540, (540, 1020))
 
 
 # --- optimisation ------------------------------------------------------------------
@@ -306,13 +326,16 @@ def test_property_every_stop_inside_opening_hours(seed):
     r = plan(ps, cons, M)
     by_id = {p["id"]: p for p in ps}
     weekday = r["weekday"]
-    t = m(cons["start"])
+    t = m(r["suggested_departure"])
+    assert t >= m(cons["start"])
     assert len(r["stops"]) <= cons["max_stops"]
-    for stop, leg in zip(r["stops"], r["legs"]):
+    for n, (stop, leg) in enumerate(zip(r["stops"], r["legs"])):
         p = by_id[stop["id"]]
         arrive, begin, depart = m(stop["arrive"]), m(stop["visit_start"]), m(stop["depart"])
         assert arrive == t + leg["minutes"]["high"]
-        assert 0 <= begin - arrive <= config.MAX_WAIT_MIN
+        assert 0 <= begin - arrive <= config.MAX_WAIT_MIN  # a longer first wait is moved into the departure
+        if n == 0 and t > m(cons["start"]):
+            assert begin == arrive
         assert depart - begin == p["avg_visit_minutes"]
         assert p["access"] != "event_based"
         if p["access"] != "exterior_only":
@@ -373,9 +396,10 @@ def _brute_force_best(ps, cons):
     for k in range(1, min(cons["max_stops"], len(usable)) + 1):
         for perm in permutations(usable, k):
             t, prev, obj, ok = start, None, 0.0, True
-            for p in perm:
+            for pos, p in enumerate(perm):
                 leg = choose_leg(prev["zone"] if prev else home, p["zone"], prev, p, group, M)
-                placed = fit(t + leg["minutes"]["high"], p["avg_visit_minutes"], windows(p, weekday))
+                placed = fit(t + leg["minutes"]["high"], p["avg_visit_minutes"], windows(p, weekday),
+                             None if pos == 0 else config.MAX_WAIT_MIN)
                 if placed is None:
                     ok = False
                     break

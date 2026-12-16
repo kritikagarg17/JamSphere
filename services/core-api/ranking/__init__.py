@@ -1,4 +1,5 @@
-"""Ranking module. Public interface: rank, filter_places, parse_query, GROUPS, MONTHS, WEIGHTS."""
-from .baseline import GROUPS, MONTHS, WEIGHTS, filter_places, parse_query, rank
+"""Ranking module. Public interface: rank, filter_places, filtered_counts, parse_query, FILTER_REASONS,
+GROUPS, MONTHS, WEIGHTS."""
+from .baseline import FILTER_REASONS, GROUPS, MONTHS, WEIGHTS, filter_places, filtered_counts, parse_query, rank
 
-__all__ = ["rank", "filter_places", "parse_query", "GROUPS", "MONTHS", "WEIGHTS"]
+__all__ = ["rank", "filter_places", "filtered_counts", "parse_query", "FILTER_REASONS", "GROUPS", "MONTHS", "WEIGHTS"]

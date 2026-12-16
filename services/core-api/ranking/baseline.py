@@ -39,16 +39,26 @@ def _month(value):
     return key
 
 
-def _allowed(place, groups, month, exclude):
-    if place.get("id") in exclude or place.get("access") in DROPPED_ACCESS:
-        return False
+FILTER_REASONS = ("excluded", "event_based", "kids", "seniors", "season")
+
+
+def _filter_reason(place, groups, month, exclude):
+    """First hard rule that removes the place (in FILTER_REASONS order), or None if it stays."""
+    if place.get("id") in exclude:
+        return "excluded"
+    if place.get("access") in DROPPED_ACCESS:
+        return "event_based"
     if "kids" in groups and place.get("kid_friendly") is not True:
-        return False
+        return "kids"
     if "seniors" in groups and place.get("senior_friendly") is not True:
-        return False
+        return "seniors"
     if month and month in [str(m).lower()[:3] for m in place.get("avoid_season") or []]:
-        return False
-    return True
+        return "season"
+    return None
+
+
+def _allowed(place, groups, month, exclude):
+    return _filter_reason(place, groups, month, exclude) is None
 
 
 def parse_query(query):
@@ -72,6 +82,18 @@ def filter_places(places, query):
     q = parse_query(query)
     groups, exclude = set(q["group"]), set(q["exclude_ids"])
     return [p for p in places if _allowed(p, groups, q["month"], exclude)]
+
+
+def filtered_counts(places, query):
+    """How many places each hard rule removes, e.g. {"event_based": 3, "kids": 12}. Zero counts omitted."""
+    q = parse_query(query)
+    groups, exclude = set(q["group"]), set(q["exclude_ids"])
+    counts = {}
+    for p in places:
+        reason = _filter_reason(p, groups, q["month"], exclude)
+        if reason:
+            counts[reason] = counts.get(reason, 0) + 1
+    return {r: counts[r] for r in FILTER_REASONS if r in counts}
 
 
 def rank(places, query):

@@ -22,12 +22,13 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 **Status: done.** 34 spot-checked of 131 places; PRs #1, #2, #3. See `docs/sprint-1-review.md`.
 
 ## Sprint 2: Brain
-- [x] S2-1 (CC) Keyword-search baseline (needed for evaluation)
-- [x] S2-2 (CC) Content-based recommender (TF-IDF on tags and description, plus constraint filters)
-- [x] S2-3 (CC) Travel times and fares between zones (12-zone matrix, areas mapped to zones), `GET /api/travel`, `GET /api/zones`
-- [x] S2-4 (CC) Itinerary optimizer: time windows, visit durations, travel times, arrival and departure bounds
-- S2-5 (CC) `POST /api/itinerary`, with unit tests for closed place, impossible time, and empty result
+- [x] S2-1 (CC) Keyword-search baseline (needed for evaluation) ([#6](https://github.com/kritikagarg17/jamsphere/pull/6))
+- [x] S2-2 (CC) Content-based recommender (TF-IDF on tags and description, plus constraint filters) ([#7](https://github.com/kritikagarg17/jamsphere/pull/7))
+- [x] S2-3 (CC) Travel times and fares between zones (12-zone matrix, areas mapped to zones), `GET /api/travel`, `GET /api/zones` ([#5](https://github.com/kritikagarg17/jamsphere/pull/5))
+- [x] S2-4 (CC) Itinerary optimizer: time windows, visit durations, travel times, arrival and departure bounds ([#8](https://github.com/kritikagarg17/jamsphere/pull/8))
+- [x] S2-5 (CC) `POST /api/itinerary`, with unit tests for closed place, impossible time, and empty result ([#9](https://github.com/kritikagarg17/jamsphere/pull/9))
 **Done when:** itineraries are always feasible against the data.
+**Status: done.** See `docs/sprint-2-review.md`.
 
 ## Sprint 3: Face
 - S3-1 (CC) Design system and layout shell
@@ -35,6 +36,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - S3-3 (CC) Plan My Day form and timeline result
 - S3-4 (CC) Map with react-leaflet
 - S3-5 (CC) Playwright screenshot review against the design brief
+- S3-6 (CC) Food stop: when the day is longer than 6 hours, reserve a 45-minute food stop that starts between 12:30 and 14:00 (a food place from the ranked list if one fits, otherwise a marked free slot), with optimizer tests
 **Done when:** it looks distinct at 375px and 1280px, and a stranger can plan a day without help.
 
 ## Sprint 4: AI layer

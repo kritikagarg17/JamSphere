@@ -111,7 +111,26 @@ curl "http://localhost:5000/api/travel?from_zone=Sonari&to_zone=Dalma%20Hills"
 If you edit `area_zone_map.csv` in Excel, save as CSV UTF-8 and use zone names exactly as in `travel_matrix.csv`.
 
 ## Day planner (core-api)
-`planner.plan(candidates, constraints, matrix)` builds a timed day plan from ranked places: exact search over the best 8, opening hours and split shifts respected, waits of up to 30 minutes, and a return leg to the start zone. Each leg has a mode, a mode_reason, time and fare ranges, and verification. See `docs/optimizer.md`.
+`planner.plan(candidates, constraints, matrix)` builds a timed day plan from ranked places: exact search over the best 8, opening hours and split shifts respected, waits of up to 30 minutes between stops, any wait before the first stop (returned as `suggested_departure`), and a return leg to the start zone. Each leg has a mode, a mode_reason, time and fare ranges, and verification. See `docs/optimizer.md`.
+
+## Itinerary API (core-api)
+`POST /api/itinerary` runs the whole pipeline: hard filters (excluded ids, event-based places, kids, seniors, season to avoid), then the recommender in ai-service (keyword baseline if it is down or misbehaves), then the optimizer over the top 20 ranked places.
+
+| field | required | meaning |
+|---|---|---|
+| `date` | yes | `YYYY-MM-DD`; sets the weekday for opening hours and the month for `avoid_season` |
+| `start_time`, `end_time` | yes | `HH:MM`, end after start |
+| `start_zone` | yes | a zone from `GET /api/zones`; the trip starts and ends here |
+| `group` | yes | one or more of `kids`, `seniors`, `couple`, `friends`, `solo` |
+| `interests` | yes | non-empty list, for example `["heritage", "food"]` |
+| `exclude_ids` | no | place ids to leave out |
+| `max_stops` | no | 1-8, default 6 |
+
+The response has `itinerary` (stops, legs, `suggested_departure`, `finish`, `total_fare_inr`), `dropped` (each ranked place that did not make it, with a reason), `filtered_counts` (places removed by hard rules, counted by reason, not listed), `source` (`recommender` or `baseline`) with `fallback_reason`, `note` (times are approximate), `notes`, and `verification_mix` (how many stops are unverified, spot-checked or visited). Every stop carries its `verification` and `last_verified`. Bad input returns 400 `{"error": {"code": "invalid_parameter" | "missing_parameter" | "invalid_body", "message": ...}}`.
+
+```bash
+curl -X POST "http://localhost:5000/api/itinerary" -H "Content-Type: application/json" -d '{"date": "2026-12-19", "start_time": "09:00", "end_time": "18:00", "start_zone": "Tatanagar Station", "group": ["couple"], "interests": ["heritage", "food"], "max_stops": 5}'
+```
 
 ## Storage backends (core-api)
 Places are read through a repository chosen by `DATA_BACKEND`: `json` (default, reads `data/places.json`, used by CI and tests) or `mysql`. API responses are byte-identical in both; `tests/test_mysql_storage.py` checks every list filter and every place id.
