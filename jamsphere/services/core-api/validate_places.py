@@ -1,0 +1,82 @@
+"""Validate data/places.json. Exit code 1 if any error is found (used in CI)."""
+import json
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+REQUIRED = [
+    "id", "name", "category", "tags", "description", "lat", "lng", "area",
+    "opening_hours", "avg_visit_minutes", "entry_fee_inr", "best_season",
+    "kid_friendly", "senior_friendly", "last_verified", "verified_source",
+]
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$")
+# Generous box around Jamshedpur including Dalma and Dimna. Outside it gives a warning, not an error.
+LAT_RANGE, LNG_RANGE = (22.5, 23.2), (85.9, 86.6)
+
+DEFAULT_PATH = Path(__file__).parent / "data" / "places.json"
+
+
+def validate_places(places):
+    errors, warnings, seen = [], [], set()
+    for p in places:
+        pid = p.get("id", "<missing id>")
+        for field in REQUIRED:
+            if field not in p:
+                errors.append(f"{pid}: missing '{field}'")
+        if pid in seen:
+            errors.append(f"{pid}: duplicate id")
+        seen.add(pid)
+
+        if isinstance(p.get("lat"), (int, float)) and isinstance(p.get("lng"), (int, float)):
+            in_box = LAT_RANGE[0] <= p["lat"] <= LAT_RANGE[1] and LNG_RANGE[0] <= p["lng"] <= LNG_RANGE[1]
+            if not in_box:
+                warnings.append(f"{pid}: coordinates outside the expected area, double-check")
+        elif "lat" in p or "lng" in p:
+            errors.append(f"{pid}: lat/lng must be numbers")
+
+        hours = p.get("opening_hours")
+        if isinstance(hours, dict):
+            for day in DAYS:
+                if day not in hours:
+                    errors.append(f"{pid}: no opening_hours for {day}")
+                    continue
+                for slot in hours[day]:
+                    if not TIME_RE.match(slot):
+                        errors.append(f"{pid}: bad time format '{slot}' on {day}")
+
+        minutes = p.get("avg_visit_minutes")
+        if "avg_visit_minutes" in p and (not isinstance(minutes, (int, float)) or minutes <= 0):
+            errors.append(f"{pid}: avg_visit_minutes must be a positive number")
+
+        if "category" in p and not p["category"]:
+            errors.append(f"{pid}: category must not be empty")
+
+        verified = p.get("last_verified")
+        if verified is not None:
+            try:
+                date.fromisoformat(verified)
+            except (TypeError, ValueError):
+                errors.append(f"{pid}: last_verified must be YYYY-MM-DD")
+    return errors, warnings
+
+
+def main(path=DEFAULT_PATH):
+    with open(path, encoding="utf-8") as f:
+        places = json.load(f)
+    errors, warnings = validate_places(places)
+    print(f"Checked {len(places)} places.")
+    for w in warnings:
+        print(f" warning: {w}")
+    if errors:
+        print(f"{len(errors)} problem(s):")
+        for e in errors:
+            print(f" - {e}")
+        return 1
+    print("All good.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PATH))

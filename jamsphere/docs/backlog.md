@@ -1,0 +1,61 @@
+# JamSphere Backlog
+
+Agile, solo, 2-3 day sprints. Copy each story into a GitHub issue on a Projects board (Backlog, In progress, Review, Done). Each story is one Claude Code session or branch.
+
+Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
+
+## Sprint 0: Foundation
+- S0-1 (CC) Repo skeleton, CI, Docker Compose, two service stubs with health endpoints
+- S0-2 (CC) Scaffold `frontend` with Vite, React, Tailwind, shadcn/ui; design tokens from the design brief
+- S0-3 (YOU) Create GitHub repo, push, create Projects board and issues from this backlog
+- S0-4 (YOU) Finish `docs/design-brief.md` choices and add 3 reference screenshots
+- S0-5 (YOU) Install Claude Code tools (see `prompts/00-claude-code-setup.md`)
+**Done when:** repo is live, CI is green, `docker compose up` starts both services.
+
+## Sprint 1: Data and API
+- S1-1 (YOU) Fill `places.json` with 30+ verified places, using `data/places.template.json`
+- S1-2 (CC) `GET /api/places` with filters: category, open_at, kid_friendly, senior_friendly, max_fee
+- S1-3 (CC) `GET /api/places/<id>` and structured error responses
+- S1-4 (CC) Load places into MySQL, with a seed script that runs the validator first
+- S1-5 (CC) Validator in CI so bad data cannot be merged
+**Done when:** the API serves 30+ verified places and filters work with tests.
+
+## Sprint 2: Brain
+- S2-1 (CC) Keyword-search baseline (needed for evaluation)
+- S2-2 (CC) Content-based recommender (TF-IDF on tags and description, plus constraint filters)
+- S2-3 (CC) Travel-time matrix between places (static table first, YOU provide realistic minutes and fare ranges)
+- S2-4 (CC) Itinerary optimizer: time windows, visit durations, travel times, arrival and departure bounds
+- S2-5 (CC) `POST /api/itinerary`, with unit tests for closed place, impossible time, and empty result
+**Done when:** itineraries are always feasible against the data.
+
+## Sprint 3: Face
+- S3-1 (CC) Design system and layout shell
+- S3-2 (CC) Discover screen and place detail
+- S3-3 (CC) Plan My Day form and timeline result
+- S3-4 (CC) Map with react-leaflet
+- S3-5 (CC) Playwright screenshot review against the design brief
+**Done when:** it looks distinct at 375px and 1280px, and a stranger can plan a day without help.
+
+## Sprint 4: AI layer
+- S4-1 (CC) ai-service: LLM explanations grounded on the shortlisted places
+- S4-2 (CC) Validation step: reject any place ID not in the database
+- S4-3 (CC) core-api to ai-service client with timeout and fallback (itinerary without explanations)
+- S4-4 (CC) RAG chat over curated local notes (YOU write the notes: transport, seasons, tips)
+- S4-5 (CC) Hallucination test harness over 100 generated itineraries
+**Done when:** the planner works with ai-service stopped, and zero invented places appear in tests.
+
+## Sprint 5: Trust and PWA
+- S5-1 (CC) Last-verified badge and staleness warning
+- S5-2 (CC) One-tap visitor reports (open, crowded, closed) with rate limiting
+- S5-3 (CC) Save and share itinerary by link
+- S5-4 (CC) PWA with offline itinerary
+- S5-5 (CC) Admin page for places and reports
+**Done when:** a saved itinerary opens in airplane mode.
+
+## Sprint 6: Proof
+- S6-1 (YOU) Write 50 visitor scenarios
+- S6-2 (CC) Evaluation script: keyword vs recommender vs recommender plus optimizer, on relevance and feasibility
+- S6-3 (CC) Deploy (frontend on Vercel, services on Render or similar) and a production Docker setup
+- S6-4 (YOU) Test with 15-20 real people and record feedback
+- S6-5 (YOU) README with architecture diagram, case study, 90-second demo video, resume bullets using real measured numbers
+**Done when:** live link, real evaluation numbers, honest limitations section.
