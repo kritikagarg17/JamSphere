@@ -1,0 +1,28 @@
+"""Optimizer constants and travel-mode rules. Change values here only."""
+
+DEFAULT_MAX_STOPS = 6
+SEARCH_POOL = 8          # exact search runs over the best this-many open candidates
+MAX_WAIT_MIN = 30        # wait for opening only if it is this many minutes or fewer
+
+# Walking, only inside one zone and only for groups without seniors.
+WALK_MAX_KM = 0.5        # straight-line distance between the two places
+WALK_SPEED_KMH = 4.0
+WALK_ROAD_FACTOR = 1.3   # straight line to street distance
+WALK_SLOW_FACTOR = 1.25  # high estimate = low x this
+
+# Mode rules between zones, checked in order. A rule applies when its condition holds AND the
+# mode has a numeric fare on that route. Conditions are defined in planner/modes.py.
+CROSS_ZONE_MODE_RULES = [
+    ("cab", "seniors_in_group", "seniors in group"),
+    ("cab", "cab_recommended", "cab recommended for this route"),
+    ("cab", "destination_needs_cab", "this place needs a cab"),
+    ("reserved_auto", "kids_in_group", "kids in group: a reserved auto, not a shared one"),
+    ("shared_auto", "always", "shared auto runs on this route"),
+    ("reserved_auto", "always", "no shared auto on this route"),
+    ("cab", "always", "no auto fare known for this route"),
+]
+SAME_ZONE_WALK_REASON = "short walk inside the zone"
+SAME_ZONE_HOP_REASON = "short auto hop inside the zone"
+
+MODES = ("walk", "shared_auto", "reserved_auto", "cab")
+FARE_NOTE = "Cab and reserved auto fares are per vehicle; shared auto is per person. Entry fees are not included."
