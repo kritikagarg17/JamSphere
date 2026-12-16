@@ -10,7 +10,8 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 # Field weights, applied by repeating each field's tokens (same weights as the baseline).
 FIELD_REPEATS = {"tags": 3, "category": 2, "description": 1}
 
-# Words added to the query for each group, at GROUP_WEIGHT of an interest word.
+# Words added to the query for each group. Each group's words share GROUP_TOTAL_WEIGHT,
+# half of one interest word, so a group can reorder matches but never outweigh an interest.
 # Recommender only: the baseline does not use these.
 GROUP_TERMS = {
     "kids": ("family", "park", "picnic", "zoo", "boating"),
@@ -19,7 +20,7 @@ GROUP_TERMS = {
     "friends": ("adventure", "street", "cafe", "trek"),
     "solo": ("walking", "museum", "cafe", "quiet"),
 }
-GROUP_WEIGHT = 0.5
+GROUP_TOTAL_WEIGHT = 0.5
 
 # Small popularity nudge. With interests, only places that match are returned at all. Capped so it never outweighs relevance.
 BOOSTS = {"iconic": 0.03, "local_favorite": 0.02, "hidden_gem": 0.02}
@@ -60,13 +61,14 @@ def _allowed(c, groups, exclude):
 
 
 def query_weights(interests, groups):
-    weights = {}
-    for i in interests:
-        for t in tokens(i):
-            weights[t] = 1.0
+    interest_words = {t for i in interests for t in tokens(i)}
+    weights = dict.fromkeys(interest_words, 1.0)
     for g in sorted(groups):
+        each = GROUP_TOTAL_WEIGHT / len(GROUP_TERMS[g])
         for t in GROUP_TERMS[g]:
-            weights.setdefault(_norm(t), GROUP_WEIGHT)
+            t = _norm(t)
+            if t not in interest_words:
+                weights[t] = max(weights.get(t, 0.0), each)
     return weights
 
 

@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from main import app  # noqa: E402
-from recommender import BOOST_CAP, BOOSTS, GROUP_TERMS, RecommendRequest, rank  # noqa: E402
+from recommender import BOOST_CAP, BOOSTS, GROUP_TERMS, GROUP_TOTAL_WEIGHT, RecommendRequest, rank  # noqa: E402
+from recommender.rank import query_weights  # noqa: E402
 
 client = TestClient(app)
 
@@ -62,7 +63,7 @@ def test_group_terms_add_weight_but_not_new_matches_for_interests():
 
 
 def test_group_terms_raise_a_matching_place():
-    cs = [cand("a", tags=["food"]), cand("b", tags=["food", "quiet"])]
+    cs = [cand("a", tags=["food", "shopping"]), cand("b", tags=["food", "quiet"])]
     assert ids(post(interests=["food"], candidates=cs)) == ["a", "b"]
     assert ids(post(interests=["food"], group=["seniors"], candidates=cs)) == ["b", "a"]
 
@@ -116,6 +117,18 @@ def test_boost_cannot_beat_a_clearly_better_match():
     weak_plain = next(x for x in plain if x["id"] == "weak")["score"]
     weak_boosted = next(x for x in res if x["id"] == "weak")["score"]
     assert weak_boosted - weak_plain == pytest.approx(BOOST_CAP, abs=1e-6)
+
+
+@pytest.mark.parametrize("group", sorted(GROUP_TERMS))
+def test_each_group_shares_a_capped_total_weight(group):
+    w = query_weights(["food"], {group})
+    group_total = sum(v for t, v in w.items() if t != "food")
+    assert group_total == pytest.approx(GROUP_TOTAL_WEIGHT)
+    assert GROUP_TOTAL_WEIGHT < w["food"]
+
+
+def test_group_word_that_is_also_an_interest_keeps_interest_weight():
+    assert query_weights(["cafe"], {"couple"})["cafe"] == 1.0
 
 
 def test_group_terms_constant_covers_every_group():

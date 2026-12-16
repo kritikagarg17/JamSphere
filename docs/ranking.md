@@ -65,7 +65,7 @@ The service is stateless and reads no database: it ranks only the candidates it 
 ## How it scores
 1. **Documents.** Each candidate's tags are repeated 3 times, its category twice and its description once, the same field weights as the baseline. Words are split the same way (lowercase, hyphens split, plural "s" dropped).
 2. **TF-IDF.** A `TfidfVectorizer` (with `sublinear_tf`) is fitted on that request's candidates. A word that appears in few places (`dosa`) counts for more than one that appears in many (`food`).
-3. **Query.** Every interest word has weight 1. The group adds the words below at weight 0.5 (`GROUP_WEIGHT`). Each word is multiplied by its IDF and the vector is normalised.
+3. **Query.** Every interest word has weight 1. The group adds the words below. Each group's words share a total weight of 0.5 (`GROUP_TOTAL_WEIGHT`), so seniors' four words get 0.125 each and kids' five get 0.1. A group can reorder matches but never outweigh one interest. A group word that is also an interest keeps weight 1. Each word is multiplied by its IDF and the vector is normalised.
 4. **Similarity.** The score is the cosine similarity between the query and each place, usually 0.1 to 0.4 for a short query.
 5. **Boost.** iconic +0.03, local favourite +0.02, hidden gem +0.02, capped at +0.05 in total (`BOOSTS`, `BOOST_CAP`). The cap is kept small so a famous place can't beat a clearly better match.
 6. **Filter.** With interests given, a place must match at least one interest word. Group words reorder the matches but never add a place on their own. With no interests, places are ordered by boost, then id.
@@ -104,9 +104,9 @@ Otherwise it returns `source: "recommender"`. Both sources return `{id, score, m
 | group | filter only | filter, plus `GROUP_TERMS` in the query |
 | popularity | only when interests are empty | bounded boost, at most +0.05 |
 
-Example, food + heritage, seniors, December: the baseline ties Bistupur Jama Masjid with Café Regal at 6, because one passing mention of "food stalls" in the mosque's description earns a point. The recommender ranks quiet, spiritual heritage places first, because the seniors words reward them and `food` (in 46 of 131 places) has a low IDF.
+Example, food + heritage, seniors, December: the baseline ties Bistupur Jama Masjid with Café Regal at 6, because one passing mention of "food stalls" in the mosque's description earns a point. The recommender puts Birla Temple, Kali Bari Mandir and Jama Masjid on top (0.20 to 0.23): the capped seniors words nudge quiet places up, and `food` (in 46 of 131 places) has a low IDF, so heritage matches still lead.
 
 ## Known limits
 - Still bag-of-words: no synonyms ("biryani" is not "food") and no meaning.
-- The seniors list has four words, so its total weight (4 × 0.5) equals two interests and can outweigh them. Tune `GROUP_WEIGHT` once there is evaluation data.
+- `GROUP_TOTAL_WEIGHT = 0.5` is a judgement call, chosen so the group nudges and never leads. Tune it once there is evaluation data.
 - IDF is fitted per request, so the same place can score differently when the candidate set changes. Ordering for a given request is still deterministic.
