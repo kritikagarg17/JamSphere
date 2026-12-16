@@ -56,3 +56,21 @@ def is_open(place: dict, when: datetime) -> bool:
         if end <= start and t < end:  # crossed midnight from yesterday
             return True
     return False
+
+
+def day_windows(place: dict, day: str) -> list[tuple[int, int]]:
+    """Open windows on a weekday as (start, end) minutes within 0..1440, sorted.
+
+    A slot crossing midnight is cut at 24:00, and yesterday's crossing slot adds 00:00..end.
+    Returns [] for exterior_only and event_based places: callers decide how to treat them.
+    """
+    if place.get("access") in IRREGULAR_ACCESS:
+        return []
+    yesterday = DAYS[(DAYS.index(day) - 1) % 7]
+    out = []
+    for start, end in _slots(place, day):
+        out.append((start, end) if end > start else (start, 24 * 60))
+    for start, end in _slots(place, yesterday):
+        if end <= start and end > 0:
+            out.append((0, end))
+    return sorted(out)
