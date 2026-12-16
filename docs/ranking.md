@@ -52,3 +52,61 @@ A word counts once per field, so a description that repeats "food" five times ea
 - Exact words only. "Biryani" does not match "food" unless the place is tagged or categorised as food. The recommender should handle meaning, not just spelling.
 - Many ties. For `food, heritage` with seniors in December, several places score 6 and the id decides between them. Popularity, distance and opening hours are not considered here; the optimizer handles time and distance.
 - Interests are not weighted against each other: a place strong on one interest can outrank one that is moderate on both.
+
+# Recommender (ai-service)
+
+`POST /recommend` in `services/ai-service` ranks candidates with scikit-learn. core-api calls it through `recommend/client.py` and falls back to the baseline above when it can't be used.
+
+## Request and response
+Request: `interests`, `group`, `month`, `exclude_ids` and `candidates`, a list of places with `id, name, category, tags, description, kid_friendly, senior_friendly, iconic, local_favorite, hidden_gem`. A bad body returns 422. Response: `{"results": [{id, score, matched_terms}]}`, best first, ties broken by id.
+
+The service is stateless and reads no database: it ranks only the candidates it is sent, so it cannot return a place core-api does not know.
+
+## How it scores
+1. **Documents.** Each candidate's tags are repeated 3 times, its category twice and its description once, the same field weights as the baseline. Words are split the same way (lowercase, hyphens split, plural "s" dropped).
+2. **TF-IDF.** A `TfidfVectorizer` (with `sublinear_tf`) is fitted on that request's candidates. A word that appears in few places (`dosa`) counts for more than one that appears in many (`food`).
+3. **Query.** Every interest word has weight 1. The group adds the words below at weight 0.5 (`GROUP_WEIGHT`). Each word is multiplied by its IDF and the vector is normalised.
+4. **Similarity.** The score is the cosine similarity between the query and each place, usually 0.1 to 0.4 for a short query.
+5. **Boost.** iconic +0.03, local favourite +0.02, hidden gem +0.02, capped at +0.05 in total (`BOOSTS`, `BOOST_CAP`). The cap is kept small so a famous place can't beat a clearly better match.
+6. **Filter.** With interests given, a place must match at least one interest word. Group words reorder the matches but never add a place on their own. With no interests, places are ordered by boost, then id.
+
+`GROUP_TERMS` (in `recommender/rank.py`, recommender only; the baseline does not use them):
+
+| group | words |
+|---|---|
+| kids | family, park, picnic, zoo, boating |
+| seniors | quiet, peaceful, spiritual, garden |
+| couple | sunset, cafe, lake, romantic |
+| friends | adventure, street, cafe, trek |
+| solo | walking, museum, cafe, quiet |
+
+These are our own choices, picked from words that appear in place tags and descriptions, not learned from data.
+
+## Hard rules and fallback
+core-api applies the baseline's hard rules (`filter_places`) before calling: it drops `event_based` places, applies the kids/seniors flags, the `avoid_season` month and `exclude_ids`. ai-service checks the kids/seniors flags and `exclude_ids` again as a safety net. The month is validated but not used for scoring, because candidates do not carry `avoid_season`.
+
+The client waits `RECOMMENDER_TIMEOUT_S` (3 s, `recommend/config.py`; `AI_TIMEOUT_S` overrides it). It falls back to the baseline and returns `source: "baseline"` with a `fallback_reason` when:
+- the call times out or cannot connect;
+- the response is not 200;
+- the body is not valid JSON or is the wrong shape;
+- it holds an id that was not sent, or a duplicate id;
+- a score is not a finite number.
+
+Otherwise it returns `source: "recommender"`. Both sources return `{id, score, matched_terms, access}`.
+
+## Baseline vs recommender
+| | baseline | recommender |
+|---|---|---|
+| runs in | core-api, always | ai-service, may be down |
+| word value | fixed per field | per field, times rarity (IDF) |
+| score | whole numbers, many ties | 0 to ~1, few ties |
+| long descriptions | a word counts once | sublinear term frequency, normalised by length |
+| group | filter only | filter, plus `GROUP_TERMS` in the query |
+| popularity | only when interests are empty | bounded boost, at most +0.05 |
+
+Example, food + heritage, seniors, December: the baseline ties Bistupur Jama Masjid with Café Regal at 6, because one passing mention of "food stalls" in the mosque's description earns a point. The recommender ranks quiet, spiritual heritage places first, because the seniors words reward them and `food` (in 46 of 131 places) has a low IDF.
+
+## Known limits
+- Still bag-of-words: no synonyms ("biryani" is not "food") and no meaning.
+- The seniors list has four words, so its total weight (4 × 0.5) equals two interests and can outweigh them. Tune `GROUP_WEIGHT` once there is evaluation data.
+- IDF is fitted per request, so the same place can score differently when the candidate set changes. Ordering for a given request is still deterministic.
