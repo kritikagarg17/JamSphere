@@ -23,7 +23,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 
 ## Sprint 2: Brain
 - [x] S2-1 (CC) Keyword-search baseline (needed for evaluation)
-- S2-2 (CC) Content-based recommender (TF-IDF on tags and description, plus constraint filters)
+- [x] S2-2 (CC) Content-based recommender (TF-IDF on tags and description, plus constraint filters)
 - [x] S2-3 (CC) Travel times and fares between zones (12-zone matrix, areas mapped to zones), `GET /api/travel`, `GET /api/zones`
 - S2-4 (CC) Itinerary optimizer: time windows, visit durations, travel times, arrival and departure bounds
 - S2-5 (CC) `POST /api/itinerary`, with unit tests for closed place, impossible time, and empty result

@@ -51,6 +51,29 @@ def _allowed(place, groups, month, exclude):
     return True
 
 
+def parse_query(query):
+    """Normalise a query dict. Raises ValueError on an unknown group or month."""
+    query = query or {}
+    groups = query.get("group") or []
+    groups = {groups} if isinstance(groups, str) else set(groups)
+    unknown = groups - GROUPS
+    if unknown:
+        raise ValueError(f"unknown group {sorted(unknown)}; use {sorted(GROUPS)}")
+    return {
+        "interests": [str(i) for i in query.get("interests") or []],
+        "group": sorted(groups),
+        "month": _month(query.get("month")),
+        "exclude_ids": sorted(set(query.get("exclude_ids") or [])),
+    }
+
+
+def filter_places(places, query):
+    """Hard rules only: the places any ranker may return for this query."""
+    q = parse_query(query)
+    groups, exclude = set(q["group"]), set(q["exclude_ids"])
+    return [p for p in places if _allowed(p, groups, q["month"], exclude)]
+
+
 def rank(places, query):
     """Rank places for a query.
 
@@ -60,20 +83,11 @@ def rank(places, query):
     With interests, places scoring 0 are dropped. Without interests, every allowed place is
     returned with score 0, ordered iconic, then local favourite, then id.
     """
-    query = query or {}
-    interests = sorted({w for i in query.get("interests") or [] for w in _words(i)})
-    groups = query.get("group") or []
-    groups = {groups} if isinstance(groups, str) else set(groups)
-    unknown = groups - GROUPS
-    if unknown:
-        raise ValueError(f"unknown group {sorted(unknown)}; use {sorted(GROUPS)}")
-    month = _month(query.get("month"))
-    exclude = set(query.get("exclude_ids") or [])
+    q = parse_query(query)
+    interests = sorted({w for i in q["interests"] for w in _words(i)})
 
     results = []
-    for place in places:
-        if not _allowed(place, groups, month, exclude):
-            continue
+    for place in filter_places(places, q):
         fields = _field_words(place)
         score, matched = 0, []
         for word in interests:

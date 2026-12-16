@@ -5,6 +5,7 @@ from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
 from places import make_repository, places_bp
+from recommend.config import RECOMMENDER_TIMEOUT_S
 from travel import load_area_zone_map, load_travel_matrix, travel_bp
 
 
@@ -16,7 +17,7 @@ def create_app(place_repository=None, travel_matrix=None, area_zone_map=None):
         area_zone_map if area_zone_map is not None else load_area_zone_map(app.config["TRAVEL_MATRIX"].zones)
     )
     app.config["AI_SERVICE_URL"] = os.getenv("AI_SERVICE_URL", "http://localhost:8000")
-    app.config["AI_TIMEOUT_S"] = float(os.getenv("AI_TIMEOUT_S", "3"))
+    app.config["AI_TIMEOUT_S"] = RECOMMENDER_TIMEOUT_S
 
     @app.get("/health")
     def health():
