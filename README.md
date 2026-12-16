@@ -110,6 +110,9 @@ curl "http://localhost:5000/api/travel?from_zone=Sonari&to_zone=Dalma%20Hills"
 
 If you edit `area_zone_map.csv` in Excel, save as CSV UTF-8 and use zone names exactly as in `travel_matrix.csv`.
 
+## Day planner (core-api)
+`planner.plan(candidates, constraints, matrix)` builds a timed day plan from ranked places: exact search over the best 8, opening hours and split shifts respected, waits of up to 30 minutes, and a return leg to the start zone. Each leg has a mode, a mode_reason, time and fare ranges, and verification. See `docs/optimizer.md`.
+
 ## Storage backends (core-api)
 Places are read through a repository chosen by `DATA_BACKEND`: `json` (default, reads `data/places.json`, used by CI and tests) or `mysql`. API responses are byte-identical in both; `tests/test_mysql_storage.py` checks every list filter and every place id.
 
