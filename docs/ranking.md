@@ -85,7 +85,7 @@ These are our own choices, picked from words that appear in place tags and descr
 ## Hard rules and fallback
 core-api applies the baseline's hard rules (`filter_places`) before calling: it drops `event_based` places, applies the kids/seniors flags, the `avoid_season` month and `exclude_ids`. ai-service checks the kids/seniors flags and `exclude_ids` again as a safety net. The month is validated but not used for scoring, because candidates do not carry `avoid_season`.
 
-The client waits `RECOMMENDER_TIMEOUT_S` (3 s, `recommend/config.py`; `AI_TIMEOUT_S` overrides it). It falls back to the baseline and returns `source: "baseline"` with a `fallback_reason` when:
+The client waits `RECOMMENDER_TIMEOUT_S` (4 s, `recommend/config.py`; `AI_TIMEOUT_S` overrides it). On a timeout or connection error it also wakes ai-service in the background (`recommend/warmup.py`, see `docs/deploy.md`). It falls back to the baseline and returns `source: "baseline"` with a `fallback_reason` when:
 - the call times out or cannot connect;
 - the response is not 200;
 - the body is not valid JSON or is the wrong shape;

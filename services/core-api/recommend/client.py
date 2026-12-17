@@ -7,7 +7,7 @@ import requests
 from ranking import filter_places, parse_query
 from ranking import rank as baseline_rank
 
-from . import config
+from . import config, warmup
 
 log = logging.getLogger(__name__)
 
@@ -67,8 +67,10 @@ def recommend(places, query, base_url, timeout=None):
         resp = requests.post(base_url.rstrip("/") + config.RECOMMEND_PATH, json=payload,
                              timeout=config.RECOMMENDER_TIMEOUT_S if timeout is None else timeout)
     except requests.Timeout:
+        warmup.wake(base_url)  # probably asleep: wake it for the next plan, never wait for it
         return _baseline(places, q, "timeout")
     except requests.RequestException as e:
+        warmup.wake(base_url)
         return _baseline(places, q, f"connection_error: {type(e).__name__}")
     if resp.status_code != 200:
         return _baseline(places, q, f"http_{resp.status_code}")

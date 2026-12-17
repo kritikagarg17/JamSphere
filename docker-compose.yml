@@ -5,7 +5,7 @@ services:
       - "5000:5000"
     environment:
       AI_SERVICE_URL: http://ai-service:8000
-      AI_TIMEOUT_S: "3"
+      AI_TIMEOUT_S: "4"
       DATA_BACKEND: ${DATA_BACKEND:-json}
       # Overrides the localhost DATABASE_URL in .env: inside compose, MySQL is the "mysql" host.
       DATABASE_URL: mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}?charset=utf8mb4
