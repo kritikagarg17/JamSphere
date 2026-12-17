@@ -25,7 +25,7 @@ docker compose up --build
 # core-api:   http://localhost:5000/health
 # ai-service: http://localhost:8000/health
 ```
-core-api and ai-service share `AI_SERVICE_TOKEN` (the local value in `.env.example` is not a secret). Outside compose, set it in both shells, or plans use the basic ranking. ai-service's `/docs` page is off unless `ENABLE_API_DOCS=1`.
+core-api and ai-service share `AI_SERVICE_TOKEN`. Compose gives both the local default `local-dev-token-not-a-secret` (not a secret; a value in your shell or `.env` overrides it) and publishes their ports on 127.0.0.1 only. Outside compose, set it in both shells, or plans use the basic ranking. ai-service's `/docs` page is off unless `ENABLE_API_DOCS=1`.
 
 Run tests locally:
 ```bash
