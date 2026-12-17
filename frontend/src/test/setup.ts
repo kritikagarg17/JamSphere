@@ -28,6 +28,7 @@ afterEach(() => {
   media.reduce = false
   media.coarse = false
   localStorage.clear()
+  sessionStorage.clear()
   reachability.reset()
   vi.restoreAllMocks()
 })

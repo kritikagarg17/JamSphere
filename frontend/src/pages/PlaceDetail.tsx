@@ -1,6 +1,6 @@
-import { Flag, MapPin, Share2 } from 'lucide-react'
+import { ArrowLeft, Flag, MapPin, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { Chip } from '../components/Chip'
@@ -17,6 +17,7 @@ import { VerificationBadge } from '../components/VerificationBadge'
 import { api as defaultApi, ApiError, type ApiClient, type Place } from '../lib/api'
 import { categoryLabel } from '../lib/categories'
 import { formatFee, formatMinutes } from '../lib/format'
+import { cameFromPlan } from '../lib/planSession'
 import { hoursSummary, openState, type OpenState } from '../lib/hours'
 import { Page } from './Page'
 
@@ -35,6 +36,7 @@ function nowText(s: OpenState): string | null {
 /** Place detail: photos with credits, practical facts, the sourced story and the Last verified postmark. */
 export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pick<ApiClient, 'place'>; now?: Date }) {
   const { id = '' } = useParams()
+  const fromPlan = cameFromPlan(useLocation().state)
   const [now] = useState(() => nowProp ?? new Date())
   const [loaded, setLoaded] = useState<Loaded | null>(null)
 
@@ -82,6 +84,11 @@ export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pi
   const season = p.best_season?.length ? `${MONTH(p.best_season[0])} to ${MONTH(p.best_season[p.best_season.length - 1])}` : null
   return (
     <Page lines={[p.name]} lead={p.area ? <span className="inline-flex items-center gap-1.5"><MapPin {...ICON} size={18} />{p.area}</span> : undefined}>
+      {fromPlan && (
+        <Link to="/plan" className="mb-4 inline-flex min-h-11 items-center gap-2 font-medium text-leaf hover:underline">
+          <ArrowLeft {...ICON} /> Back to my plan
+        </Link>
+      )}
       <div className="grid gap-4 md:grid-cols-[1.5fr_1fr] md:items-start">
         <div className="flex flex-col gap-4">
           <PhotoGallery place={p} />

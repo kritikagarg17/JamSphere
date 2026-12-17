@@ -8,7 +8,12 @@ import { createApiClient, type ItineraryRequest, type ItineraryResponse, type Le
 import { istToday } from './lib/hours'
 import { defaultForm, INTERESTS, mapApiError, validate } from './lib/planForm'
 import { listSaved, SAVED_KEY, savePlan } from './lib/savedPlans'
+import { clearPlanSession, readPlanSession, SESSION_KEY, writePlanSession } from './lib/planSession'
 import { Plan } from './pages/Plan'
+import { PlaceDetail } from './pages/PlaceDetail'
+import { makePlace } from './test/fixtures'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { render } from '@testing-library/react'
 import { renderApp, renderWithRouter } from './test/render'
 import { media } from './test/setup'
 
@@ -547,3 +552,139 @@ describe('interest chips', () => {
 })
 
 afterEach(() => vi.restoreAllMocks())
+
+/* ---------- keep the plan for this tab ---------- */
+
+describe('keep the plan for this tab', () => {
+  const places = { place: vi.fn(async (id: string) => makePlace({ id, name: 'Fixture Garden' })) }
+
+  /** /plan and /places/:id in one router, so the visitor can leave the plan and come back. */
+  async function renderTrip(handler: Parameters<typeof server>[0] = () => json(response())) {
+    const s = server(handler)
+    const user = userEvent.setup()
+    const router = createMemoryRouter(
+      [
+        { path: '/plan', element: <Plan client={s.client} now={NOW} /> },
+        { path: '/places/:id', element: <PlaceDetail client={places} now={NOW} /> },
+      ],
+      { initialEntries: ['/plan'] },
+    )
+    render(<RouterProvider router={router} />)
+    await screen.findByText(/from Tatanagar Station/)
+    return { ...s, user, router }
+  }
+
+  async function buildAndOpenStop(user: ReturnType<typeof userEvent.setup>) {
+    await fillAndBuild(user)
+    await screen.findByRole('link', { name: 'Fixture Garden' })
+    await user.click(screen.getByRole('link', { name: 'Fixture Garden' }))
+    await screen.findByRole('link', { name: 'Back to my plan' })
+  }
+
+  it('restores the form and the plan after the place page and its Back to my plan link', async () => {
+    const { user, fetch } = await renderTrip()
+    await buildAndOpenStop(user)
+    await user.click(screen.getByRole('link', { name: 'Back to my plan' }))
+    expect(await screen.findByRole('link', { name: 'Fixture Garden' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Fixture Tower' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit plan' }))
+    const dialog = screen.getByRole('dialog', { name: 'Your day' })
+    expect(within(dialog).getByRole('button', { name: 'Kids' })).toHaveAttribute('aria-pressed', 'true')
+    expect(itineraryCalls(fetch)).toHaveLength(1)
+  })
+
+  it('restores the plan after the browser Back button', async () => {
+    const { user, router } = await renderTrip()
+    await buildAndOpenStop(user)
+    await act(() => router.navigate(-1))
+    expect(await screen.findByRole('link', { name: 'Fixture Tower' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New plan' })).toBeInTheDocument()
+  })
+
+  it('New plan clears the form, the plan and the stored session', async () => {
+    const { user } = await renderTrip()
+    await fillAndBuild(user)
+    await screen.findByRole('link', { name: 'Fixture Garden' })
+    expect(readPlanSession()?.result).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'New plan' }))
+    expect(screen.queryByRole('link', { name: 'Fixture Garden' })).toBeNull()
+    expect(readPlanSession()?.result).toBeNull()
+    expect(readPlanSession()?.form).toEqual(defaultForm(NOW, 'Tatanagar Station'))
+    await user.click(screen.getByRole('button', { name: 'Edit plan' }))
+    expect(within(screen.getByRole('dialog', { name: 'Your day' })).getByRole('button', { name: 'Kids' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('keeps the chosen start zone but never the shared position or the dot', async () => {
+    const NEAR = { latitude: 22.81234, longitude: 86.16789 }
+    Object.defineProperty(navigator, 'geolocation', {
+      value: { getCurrentPosition: (ok: PositionCallback) => ok({ coords: NEAR } as GeolocationPosition) },
+      configurable: true,
+    })
+    try {
+      const { user, router } = await renderTrip()
+      await user.click(screen.getByRole('button', { name: /A family day/ }))
+      const dialog = screen.getByRole('dialog', { name: 'Your day' })
+      await user.click(within(dialog).getByRole('button', { name: 'Use my location' }))
+      await user.click(within(dialog).getByRole('button', { name: 'Build my day' }))
+      await screen.findByRole('link', { name: 'Fixture Garden' })
+      const raw = sessionStorage.getItem(SESSION_KEY) ?? ''
+      expect(raw).toContain('Fixture Town')
+      expect(raw).not.toMatch(/22\.81|86\.16|latitude|longitude/)
+      await act(() => router.navigate('/places/fixture-garden'))
+      await act(() => router.navigate('/plan'))
+      await screen.findByRole('link', { name: 'Fixture Garden' })
+      expect(screen.getByRole('region', { name: 'Map of your plan' }).querySelector('.js-here')).toBeNull()
+      expect(screen.getByText(/from Fixture Town/)).toBeInTheDocument()
+    } finally {
+      delete (navigator as { geolocation?: unknown }).geolocation
+    }
+  })
+
+  it('a failed rebuild keeps the last good plan in the session', async () => {
+    let fail = false
+    const { user } = await renderTrip(() => (fail ? json({ error: { code: 'boom', message: 'x' } }, 500) : json(response())))
+    await fillAndBuild(user)
+    await screen.findByRole('link', { name: 'Fixture Garden' })
+    fail = true
+    await user.click(screen.getByRole('button', { name: 'Edit plan' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Your day' })).getByRole('button', { name: 'Build my day' }))
+    await screen.findByRole('alert')
+    expect(readPlanSession()?.result?.itinerary.stops).toHaveLength(2)
+  })
+
+  it('still plans when sessionStorage throws, and stores nothing', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    const { user, fetch } = await renderTrip()
+    await fillAndBuild(user)
+    expect(await screen.findByRole('link', { name: 'Fixture Garden' })).toBeInTheDocument()
+    expect(itineraryCalls(fetch)).toHaveLength(1)
+    expect(() => clearPlanSession()).not.toThrow()
+  })
+
+  it('ignores a corrupt or old stored session', async () => {
+    for (const bad of ['{not json', JSON.stringify({ v: 2, form: {} }), JSON.stringify({ v: 1, form: { date: 3 } })]) {
+      sessionStorage.setItem(SESSION_KEY, bad)
+      expect(readPlanSession()).toBeNull()
+    }
+    await renderTrip()
+    expect(screen.getByText(/from Tatanagar Station/)).toBeInTheDocument()
+  })
+
+  it('stores only the form fields, even if something else is passed in', () => {
+    const form = { ...defaultForm(NOW, 'Fixture Town'), here: { lat: 22.81234, lng: 86.16789 } }
+    writePlanSession({ form, result: null, saved: false })
+    expect(sessionStorage.getItem(SESSION_KEY)).not.toContain('22.81')
+    expect(readPlanSession()?.form).toEqual(defaultForm(NOW, 'Fixture Town'))
+  })
+
+  it('shows Back to my plan only when the place was opened from a plan', async () => {
+    renderWithRouter(<PlaceDetail client={places} now={NOW} />, { path: '/places/:id', at: '/places/fixture-garden' })
+    await screen.findByRole('heading', { name: /Fixture Garden/ })
+    expect(screen.queryByRole('link', { name: 'Back to my plan' })).toBeNull()
+  })
+})
