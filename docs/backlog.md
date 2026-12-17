@@ -39,6 +39,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - S3-6 (CC) Jamshedpur Story gallery
 - S3-7 (CC) Search and place stories data
 - Planner: (CC) Food stop: when the day is longer than 6 hours, reserve a 45-minute food stop that starts between 12:30 and 14:00 (a food place from the ranked list if one fits, otherwise a marked free slot), with optimizer tests
+- API: (CC) `GET /api/interests` returning the interest words the ranker understands, each with how many places match, so the planner chips come from data instead of the hardcoded list in `frontend/src/lib/planForm.ts`
 **Done when:** it looks distinct at 375px and 1280px, and a stranger can plan a day without help.
 
 ## Sprint 4: AI layer
