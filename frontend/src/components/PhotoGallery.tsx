@@ -1,7 +1,6 @@
-import { ExternalLink } from 'lucide-react'
 import type { Place } from '../lib/api'
 import { PHOTO_FIT, PHOTO_FRAME, photoSrc, sketchFor } from '../lib/media'
-import { ICON } from './icons'
+import { PhotoCredit } from './PhotoCredit'
 import { SketchPlaceholder } from './SketchPlaceholder'
 
 /** Photos with a credit line under each. With none, a pen sketch and a plain note; never a stock or guessed photo. */
@@ -33,19 +32,7 @@ export function PhotoGallery({ place }: { place: Pick<Place, 'name' | 'category'
             />
             <figcaption className="flex flex-col gap-0.5 font-mono text-xs text-sepia">
               {ph.caption && <span className="text-ink">{ph.caption}</span>}
-              <span>
-                Photo: {ph.credit} · {ph.license}
-                {ph.source_url && (
-                  <>
-                    {' · '}
-                    <a href={ph.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline decoration-sepia/40 underline-offset-2 hover:text-leaf-deep">
-                      source
-                      <ExternalLink {...ICON} size={12} />
-                      <span className="sr-only">(opens in a new tab)</span>
-                    </a>
-                  </>
-                )}
-              </span>
+              <PhotoCredit photo={ph} />
             </figcaption>
           </figure>
         </li>

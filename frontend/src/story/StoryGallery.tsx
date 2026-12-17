@@ -3,10 +3,12 @@ import { motion, useScroll, useTransform, type PanInfo } from 'motion/react'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { ICON } from '../components/icons'
+import { PhotoCredit } from '../components/PhotoCredit'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
 import type { Chapter } from '../lib/api'
+import { photoSrc } from '../lib/media'
 import { useReducedMotion } from '../lib/motion'
-import { excerpt, sketchFor } from './excerpt'
+import { excerpt, firstPhoto, sketchFor } from './excerpt'
 
 const DRAG_CLICK_PX = 6
 
@@ -25,17 +27,21 @@ function Frame({ chapter, index, total, scroller, still }: {
 }) {
   const ref = useRef<HTMLLIElement>(null)
   const { scrollXProgress } = useScroll({ container: scroller, target: ref, axis: 'x', offset: ['start end', 'end start'] })
-  // Gentle parallax: the sketch drifts a few pixels inside its mat, the plaque a little the other way.
+  // Gentle parallax: the photo or sketch drifts a few pixels inside its mat, the plaque a little the other way.
   const sketchX = useTransform(scrollXProgress, [0, 1], [18, -18])
   const plaqueX = useTransform(scrollXProgress, [0, 1], [-6, 6])
   const titleId = `frame-${chapter.chapter_id}`
   const line = excerpt(chapter.history)
+  const photo = firstPhoto(chapter)
+  const to = `/story/${encodeURIComponent(chapter.chapter_id)}`
   return (
     <li ref={ref} data-frame className="w-[78vw] max-w-[21rem] shrink-0 md:w-[22rem] md:max-w-none">
       <Hanger />
+      {/* The frame repeats the plaque's link for pointer users; it is skipped by keyboard and screen readers. */}
       <Link
-        to={`/story/${encodeURIComponent(chapter.chapter_id)}`}
-        aria-labelledby={titleId}
+        to={to}
+        tabIndex={-1}
+        aria-hidden="true"
         draggable={false}
         className="group block rounded-[10px] outline-offset-4"
       >
@@ -43,14 +49,34 @@ function Frame({ chapter, index, total, scroller, still }: {
           <div className="bg-white p-3 md:p-4">
             <div className="relative aspect-[4/3] overflow-hidden bg-card">
               <motion.div className="absolute inset-[-8%]" style={still ? undefined : { x: sketchX }}>
-                <SketchPlaceholder variant={sketchFor(index)} fit="cover" className="h-full w-full" />
+                {photo ? (
+                  <img
+                    src={photoSrc(photo)}
+                    alt=""
+                    loading={index < 2 ? 'eager' : 'lazy'}
+                    draggable={false}
+                    data-frame-photo
+                    className="h-full w-full object-cover object-center"
+                  />
+                ) : (
+                  <SketchPlaceholder variant={sketchFor(index)} fit="cover" className="h-full w-full" />
+                )}
               </motion.div>
             </div>
           </div>
         </div>
+      </Link>
+      {photo ? (
+        <p className="mt-2 text-center font-mono text-[0.7rem] text-sepia">
+          {photo.caption && <span className="sr-only">{photo.caption}. </span>}
+          <PhotoCredit photo={photo} />
+        </p>
+      ) : (
         <p className="mt-2 text-center font-mono text-[0.7rem] uppercase tracking-[0.12em] text-sepia" aria-hidden="true">
           Pen sketch, decoration only
         </p>
+      )}
+      <Link to={to} aria-labelledby={titleId} draggable={false} className="group block rounded-2xl outline-offset-4">
         <motion.div className="paper-card mx-3 mt-3 rounded-2xl border border-sepia/15 p-4 shadow-soft" style={still ? undefined : { x: plaqueX }}>
           <p className="font-mono text-xs text-sepia">
             Chapter {index + 1} of {total}
