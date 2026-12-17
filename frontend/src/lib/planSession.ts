@@ -1,5 +1,5 @@
 import type { ItineraryResponse } from './api'
-import { FIELDS, type PlanForm } from './planForm'
+import { FIELDS, TRIP_IDEAS, type PlanForm } from './planForm'
 
 /**
  * The /plan form and its latest plan for this browser tab (sessionStorage), so leaving
@@ -19,6 +19,8 @@ export interface PlanSession {
   form: PlanForm
   result: ItineraryResponse | null
   saved: boolean
+  /** The trip idea the form was filled from, if not edited since. */
+  idea?: string | null
 }
 
 function storage(): Storage | null {
@@ -53,12 +55,13 @@ export function readPlanSession(): PlanSession | null {
   try {
     const raw = storage()?.getItem(SESSION_KEY)
     if (!raw) return null
-    const parsed = JSON.parse(raw) as { v?: unknown; form?: unknown; result?: unknown; saved?: unknown }
+    const parsed = JSON.parse(raw) as { v?: unknown; form?: unknown; result?: unknown; saved?: unknown; idea?: unknown }
     if (parsed?.v !== 1) return null
     const form = pickForm(parsed.form)
     if (!form) return null
     const result = isResult(parsed.result) ? parsed.result : null
-    return { form, result, saved: result !== null && parsed.saved === true }
+    const idea = TRIP_IDEAS.some((t) => t.id === parsed.idea) ? (parsed.idea as string) : null
+    return { form, result, saved: result !== null && parsed.saved === true, idea }
   } catch {
     return null
   }
@@ -68,7 +71,7 @@ export function writePlanSession(s: PlanSession): void {
   try {
     const form = pickForm(s.form)
     if (!form) return
-    storage()?.setItem(SESSION_KEY, JSON.stringify({ v: 1, form, result: s.result, saved: s.saved }))
+    storage()?.setItem(SESSION_KEY, JSON.stringify({ v: 1, form, result: s.result, saved: s.saved, idea: s.idea ?? null }))
   } catch {
     // Blocked or full storage: the planner keeps working without it.
   }
