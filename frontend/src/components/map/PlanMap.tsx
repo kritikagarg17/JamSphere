@@ -1,14 +1,14 @@
-import { House } from 'lucide-react'
+import { Flag, LocateOff } from 'lucide-react'
 import type { Map as LeafletMap, Marker as LeafletMarker } from 'leaflet'
 import { animate } from 'motion'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Marker, Polyline, useMap, useMapEvents } from 'react-leaflet'
-import type { Stop, Zone } from '../../lib/api'
+import type { LatLng, Stop, Zone } from '../../lib/api'
 import { boundsOf, partialPath, routePoints, stopPins, zonePins, type Point } from '../../lib/mapData'
 import { useReducedMotion } from '../../lib/motion'
 import { ICON } from '../icons'
 import { BaseMap } from './BaseMap'
-import { nameMarker, stopIcon, ZONE_WORDS, zoneIcon, zoneTitle } from './pins'
+import { hereIcon, nameMarker, stopIcon, ZONE_WORDS, zoneIcon, zoneTitle } from './pins'
 
 // noClip: a handful of points, and the line must reach pins near the edge while it draws on.
 const ROUTE = { color: '#1D4ED8', weight: 3.5, opacity: 0.9, dashArray: '0.5 8', lineCap: 'round' as const, interactive: false, noClip: true }
@@ -20,6 +20,9 @@ type Props = {
   endZone: string
   activeId: string | null
   onSelect: (id: string) => void
+  /** The visitor's position, only while they share it. Never sent anywhere. */
+  here?: LatLng | null
+  onRemoveHere?: () => void
   className?: string
 }
 
@@ -47,12 +50,16 @@ function LabelsByZoom() {
 }
 
 /** The plan on a map: numbered pins, a straight dotted line in visit order, start and end at zone centres. */
-export function PlanMap({ stops, zones, startZone, endZone, activeId, onSelect, className = '' }: Props) {
+export function PlanMap({ stops, zones, startZone, endZone, activeId, onSelect, here = null, onRemoveHere, className = '' }: Props) {
   const reduce = useReducedMotion()
   const { pins, missing } = useMemo(() => stopPins(stops), [stops])
   const ends = useMemo(() => zonePins(zones, startZone, endZone), [zones, startZone, endZone])
   const route = useMemo(() => routePoints(pins, ends), [pins, ends])
-  const bounds = useMemo(() => boundsOf(route.length ? route : pins.map((p) => [p.lat, p.lng])), [route, pins])
+  const bounds = useMemo(() => {
+    const pts: Point[] = route.length ? [...route] : pins.map((p) => [p.lat, p.lng])
+    if (here) pts.push([here.lat, here.lng])
+    return boundsOf(pts)
+  }, [route, pins, here])
 
   // Icons are rebuilt only when the plan or the highlighted stop changes.
   const icons = useMemo(() => new Map(pins.map((p) => [p.id, stopIcon(p.order, p.name, p.id === activeId)])), [pins, activeId])
@@ -73,6 +80,8 @@ export function PlanMap({ stops, zones, startZone, endZone, activeId, onSelect, 
       label="Map of your plan"
       bounds={bounds}
       padRight={150}
+      // The legend stack: route, start/end area and, while shared, You are here.
+      padBottom={40 + 44 * ((pins.length ? 2 : 0) + (here ? 1 : 0))}
       onMap={(m) => (map.current = m)}
       className={className}
       failHint="The timeline lists every stop in order."
@@ -86,12 +95,24 @@ export function PlanMap({ stops, zones, startZone, endZone, activeId, onSelect, 
           )}
           {ends.map((z) => (
             <span key={z.kind} className="inline-flex items-center gap-1.5 rounded-full border border-sepia/20 bg-card/95 px-2.5 py-1 font-mono text-[0.72rem] text-ink shadow-soft">
-              <House {...ICON} size={14} className="shrink-0 text-leaf-deep" />
+              <Flag {...ICON} size={14} className="shrink-0 text-ink" />
               <span>
                 <b className="font-semibold">{ZONE_WORDS[z.kind]}</b> · {z.label}
               </span>
             </span>
           ))}
+          {here && (
+            <span className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-sepia/20 bg-card/95 py-0.5 pl-2.5 pr-1 font-mono text-[0.72rem] text-ink shadow-soft">
+              <span aria-hidden="true" className="size-2.5 rounded-full border-2 border-white bg-volt ring-1 ring-ink/30" />
+              You are here
+              {onRemoveHere && (
+                <button type="button" onClick={onRemoveHere} className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 font-sans text-xs font-semibold text-leaf hover:underline">
+                  <LocateOff {...ICON} size={14} />
+                  Remove my location
+                </button>
+              )}
+            </span>
+          )}
           {missing.length > 0 && (
             <span className="rounded-full border border-sepia/20 bg-card/95 px-2.5 py-1 font-mono text-[0.72rem] text-ink shadow-soft">
               Not on the map (no location recorded): {missing.join(', ')}
@@ -112,6 +133,7 @@ export function PlanMap({ stops, zones, startZone, endZone, activeId, onSelect, 
           title={zoneTitle(z)}
         />
       ))}
+      {here && <Marker position={[here.lat, here.lng]} icon={hereIcon()} keyboard={false} zIndexOffset={-50} title="You are here" />}
       {pins.map((p) => (
         <Marker
           key={p.id}

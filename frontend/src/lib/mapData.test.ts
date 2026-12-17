@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { makePlace } from '../test/fixtures'
 import type { Stop, Zone } from './api'
 import { formatDateLong } from './format'
-import { boundsOf, escapeHtml, partialPath, placePins, routePoints, stopPins, zonePins, type Point } from './mapData'
+import { boundsOf, distanceKm, escapeHtml, nearestZone, partialPath, placePins, routePoints, stopPins, zonePins, type Point } from './mapData'
 
 /* Fictional coordinates; these are fixtures, not real places. */
 const stop = (id: string, order: number, lat: number | null, lng: number | null) =>
@@ -171,5 +171,34 @@ describe('formatDateLong', () => {
     process.env.TZ = 'America/Los_Angeles'
     expect(formatDateLong('2026-12-19')).toBe('Sat 19 Dec 2026')
     process.env.TZ = tz
+  })
+})
+
+describe('nearestZone (Use my location)', () => {
+  // North (22.9, 86.1) and South (22.7, 86.3) are about 30 km apart; Empty has no centre.
+  it('picks the closest zone centre when the visitor is inside town', () => {
+    expect(nearestZone({ lat: 22.89, lng: 86.11 }, ZONES)?.zone).toBe('North')
+    expect(nearestZone({ lat: 22.72, lng: 86.27 }, ZONES)?.zone).toBe('South')
+  })
+
+  it('counts exactly the limit as near, and just past it as outside', () => {
+    const north = ZONES[0].centre!
+    const step = (km: number) => ({ lat: north.lat + (km / 6371) * (180 / Math.PI), lng: north.lng }) // due north of North
+    expect(distanceKm(step(25), north)).toBeCloseTo(25, 6)
+    const exact = step(25)
+    expect(nearestZone(exact, ZONES, distanceKm(exact, north))?.zone).toBe('North')
+    expect(nearestZone(step(24.9), ZONES)?.zone).toBe('North')
+    expect(nearestZone(step(25.1), ZONES)).toBeNull()
+  })
+
+  it('is null outside Jamshedpur, without zones, or for a bad position', () => {
+    expect(nearestZone({ lat: 23.34, lng: 85.31 }, ZONES)).toBeNull() // about 100 km away
+    expect(nearestZone({ lat: 22.9, lng: 86.1 }, [ZONES[2]])).toBeNull()
+    expect(nearestZone({ lat: 22.9, lng: 86.1 }, null)).toBeNull()
+    expect(nearestZone({ lat: Number.NaN, lng: 86.1 }, ZONES)).toBeNull()
+  })
+
+  it('reports the distance in km', () => {
+    expect(nearestZone({ lat: 22.9, lng: 86.1 }, ZONES)).toEqual({ zone: 'North', km: 0 })
   })
 })

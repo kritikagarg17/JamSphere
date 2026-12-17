@@ -16,7 +16,7 @@ import { media } from './test/setup'
 
 const ZONES = [
   { name: 'Tatanagar Station', areas: ['Parsudih / Tatanagar'], centre: { lat: 22.77, lng: 86.2 } },
-  { name: 'Fixture Town', areas: ['North Fixture', 'South Fixture'] },
+  { name: 'Fixture Town', areas: ['North Fixture', 'South Fixture'], centre: { lat: 22.82, lng: 86.17 } },
 ]
 
 function stop(over: Partial<Stop> & { id: string; order: number }): Stop {
@@ -372,6 +372,104 @@ describe('plan map', () => {
     await fillAndBuild(second.user)
     await screen.findByRole('button', { name: 'Stop 1: Fixture Garden' })
     expect(draw()).toHaveLength(0)
+  })
+})
+
+/* ---------- use my location ---------- */
+
+describe('use my location', () => {
+  // A fictional position near Fixture Town's centre; its digits must never leave the page.
+  const NEAR = { latitude: 22.81234, longitude: 86.16789 }
+  type Answer = { ok: typeof NEAR } | { code: 1 | 2 | 3 }
+  function fakeGeo(answer: Answer) {
+    const geo = {
+      getCurrentPosition: vi.fn((ok: PositionCallback, fail: PositionErrorCallback) => {
+        if ('ok' in answer) ok({ coords: answer.ok } as GeolocationPosition)
+        else fail({ code: answer.code, message: 'x' } as GeolocationPositionError)
+      }),
+      watchPosition: vi.fn(),
+      clearWatch: vi.fn(),
+    }
+    Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true })
+    return geo
+  }
+  afterEach(() => {
+    delete (navigator as { geolocation?: unknown }).geolocation
+  })
+
+  /** A trip idea fills group and interests, and opens the sheet (mobile layout in tests). */
+  async function openSheet(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: /A family day/ }))
+    return screen.getByRole('dialog', { name: 'Your day' })
+  }
+
+  it('never asks on its own; one click asks once, sets the nearest area and shows the dot', async () => {
+    const geo = fakeGeo({ ok: NEAR })
+    const { user } = await renderPlan()
+    expect(geo.getCurrentPosition).not.toHaveBeenCalled()
+    const dialog = await openSheet(user)
+    expect(within(dialog).getByText('Location works only on secure pages (HTTPS or localhost).')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Use my location' }))
+    expect(geo.getCurrentPosition).toHaveBeenCalledTimes(1)
+    expect(geo.watchPosition).not.toHaveBeenCalled()
+    expect(within(dialog).getByLabelText('Start and end in')).toHaveValue('Fixture Town')
+    expect(within(dialog).getByText('Nearest area: Fixture Town. Your location stays on your device.')).toBeInTheDocument()
+
+    const map = screen.getByRole('region', { name: 'Map of your plan' })
+    expect(map.querySelector('.js-here')).not.toBeNull()
+    await user.click(within(map).getByRole('button', { name: 'Remove my location' }))
+    expect(map.querySelector('.js-here')).toBeNull()
+    expect(within(map).queryByText('You are here')).toBeNull()
+    expect(within(dialog).getByLabelText('Start and end in')).toHaveValue('Fixture Town') // the zone stays
+  })
+
+  it('outside Jamshedpur: says so and changes nothing', async () => {
+    fakeGeo({ ok: { latitude: 23.34, longitude: 85.31 } })
+    const { user } = await renderPlan()
+    const dialog = await openSheet(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Use my location' }))
+    expect(within(dialog).getByText('You seem to be outside Jamshedpur. Pick a start area from the list.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Start and end in')).toHaveValue('Tatanagar Station')
+    expect(document.querySelector('.js-here')).toBeNull()
+  })
+
+  it.each([
+    [1, 'Location permission was refused. Pick a start area from the list.'],
+    [2, 'Your position could not be found right now. Pick a start area from the list.'],
+    [3, 'Finding your position took too long. Try again, or pick a start area from the list.'],
+  ] as const)('error code %i gives a plain message and the form keeps working', async (code, message) => {
+    fakeGeo({ code })
+    const { user, fetch } = await renderPlan()
+    const dialog = await openSheet(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Use my location' }))
+    expect(within(dialog).getByText(message)).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Start and end in')).toHaveValue('Tatanagar Station')
+    await user.click(within(dialog).getByRole('button', { name: 'Build my day' }))
+    expect(itineraryCalls(fetch)).toHaveLength(1)
+  })
+
+  it('without the Geolocation API it says so instead of failing', async () => {
+    const { user } = await renderPlan()
+    const dialog = await openSheet(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Use my location' }))
+    expect(within(dialog).getByText('This browser cannot share a location here. Pick a start area from the list.')).toBeInTheDocument()
+  })
+
+  it('the position never reaches the network or storage; only the zone name does', async () => {
+    fakeGeo({ ok: NEAR })
+    const { user, fetch } = await renderPlan()
+    const dialog = await openSheet(user)
+    await user.click(within(dialog).getByRole('button', { name: 'Use my location' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Build my day' }))
+    await screen.findByRole('region', { name: /^Your plan$/ })
+
+    const sent = fetch.mock.calls.map(([url, init]) => `${String(url)} ${String(init?.body ?? '')}`).join('\n')
+    const stored = Object.keys(localStorage).map((k) => `${k}=${localStorage.getItem(k)}`).join('\n')
+    for (const digits of ['22.81234', '86.16789', '22.812', '86.167']) {
+      expect(sent).not.toContain(digits)
+      expect(stored).not.toContain(digits)
+    }
+    expect(JSON.parse(String(itineraryCalls(fetch)[0][1]?.body)).start_zone).toBe('Fixture Town')
   })
 })
 

@@ -1,7 +1,8 @@
-import { CalendarDays, Check, CircleAlert, Clock, Compass, Heart, ListOrdered, MapPin, Route, Users } from 'lucide-react'
+import { CalendarDays, Check, CircleAlert, Clock, Compass, Heart, ListOrdered, LocateFixed, MapPin, Route, Users } from 'lucide-react'
 import { useId, type ReactNode, type RefObject } from 'react'
 import type { Zone } from '../../lib/api'
 import { formatDateLong } from '../../lib/format'
+import { LOCATE_MESSAGES, SECURE_NOTE, type LocateState } from '../../lib/useMyLocation'
 import { GROUPS, INTERESTS, MAX_STOPS, type Field, type FieldErrors, type PlanForm as Form } from '../../lib/planForm'
 import { ICON } from '../icons'
 
@@ -15,6 +16,27 @@ type Props = {
   summaryRef?: RefObject<HTMLDivElement | null>
   busy: boolean
   onSubmit: () => void
+  /** "Use my location": asks the browser once per click; only the nearest zone is used. */
+  location?: { state: LocateState; locate: () => void }
+}
+
+function LocateStatus({ state }: { state: LocateState }) {
+  if (state.kind === 'idle') return null
+  const text =
+    state.kind === 'locating'
+      ? 'Finding your position…'
+      : state.kind === 'found'
+        ? LOCATE_MESSAGES.found(state.zone)
+        : state.kind === 'outside'
+          ? LOCATE_MESSAGES.outside
+          : state.message
+  const plain = state.kind === 'locating' || state.kind === 'found'
+  return (
+    <p className={`mt-1.5 flex items-start gap-1.5 rounded-lg px-2.5 py-1.5 text-sm ${plain ? 'bg-leaf-deep text-white' : 'bg-white font-medium text-ink'}`}>
+      {plain ? <LocateFixed {...ICON} size={16} className="mt-0.5 shrink-0" /> : <CircleAlert {...ICON} size={16} className="mt-0.5 shrink-0 text-signal" />}
+      {text}
+    </p>
+  )
 }
 
 const input =
@@ -66,8 +88,9 @@ function toggle<T>(list: T[], item: T): T[] {
 }
 
 /** The planner form, drawn on a leaf panel (the rail on desktop, the bottom sheet on mobile). */
-export function PlanForm({ form, onChange, zones, zonesFailed, errors, summary, summaryRef, busy, onSubmit }: Props) {
+export function PlanForm({ form, onChange, zones, zonesFailed, errors, summary, summaryRef, busy, onSubmit, location }: Props) {
   const uid = useId()
+  const secureId = useId()
   const id = (f: Field) => `${uid}-${f}`
   const err = (f: Field) => `${uid}-${f}-error`
   const a11y = (f: Field) => ({ 'aria-invalid': !!errors[f], 'aria-describedby': errors[f] ? err(f) : undefined })
@@ -133,9 +156,23 @@ export function PlanForm({ form, onChange, zones, zonesFailed, errors, summary, 
       </div>
 
       <div>
-        <Label icon={<MapPin {...ICON} />} htmlFor={id('start_zone')}>
-          Start and end in
-        </Label>
+        <div className="flex flex-wrap items-end justify-between gap-x-2">
+          <Label icon={<MapPin {...ICON} />} htmlFor={id('start_zone')}>
+            Start and end in
+          </Label>
+          {location && (
+            <button
+              type="button"
+              onClick={location.locate}
+              disabled={location.state.kind === 'locating'}
+              aria-describedby={secureId}
+              className="mb-0.5 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/60 px-3 text-sm font-semibold text-white hover:bg-leaf-deep disabled:opacity-70"
+            >
+              <LocateFixed {...ICON} size={16} />
+              Use my location
+            </button>
+          )}
+        </div>
         <select
           id={id('start_zone')}
           className={input}
@@ -158,6 +195,16 @@ export function PlanForm({ form, onChange, zones, zonesFailed, errors, summary, 
           </p>
         )}
         <FieldError id={err('start_zone')} message={errors.start_zone ?? (zonesFailed ? 'Starting areas did not load. Check your connection and reload.' : undefined)} />
+        {location && (
+          <>
+            <div aria-live="polite">
+              <LocateStatus state={location.state} />
+            </div>
+            <p id={secureId} className="mt-1.5 font-mono text-xs text-white">
+              {SECURE_NOTE}
+            </p>
+          </>
+        )}
       </div>
 
       <fieldset aria-describedby={errors.group ? err('group') : undefined}>
