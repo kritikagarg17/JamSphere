@@ -2,6 +2,7 @@
 from datetime import datetime
 
 from .hours import IRREGULAR_ACCESS, IST, is_open, to_ist
+from .text import matches as text_matches
 
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 VERIFICATION = ("unverified", "spot-checked", "visited")
@@ -97,12 +98,6 @@ def reference_month(params, now=None) -> str:
     return MONTHS[to_ist(when).month - 1]
 
 
-def _matches_text(place, needle):
-    needle = needle.lower()
-    hay = [place.get("name") or "", place.get("description") or ""] + list(place.get("tags") or [])
-    return any(needle in h.lower() for h in hay)
-
-
 def apply_filters(places: list[dict], params: dict, now=None) -> list[dict]:
     out = []
     avoid_month = reference_month(params, now) if params.get("exclude_avoid_season") else None
@@ -125,7 +120,7 @@ def apply_filters(places: list[dict], params: dict, now=None) -> list[dict]:
             continue
         if "verification" in params and p.get("verification", "unverified") != params["verification"]:
             continue
-        if "q" in params and not _matches_text(p, params["q"]):
+        if "q" in params and not text_matches(p, params["q"]):
             continue
         if "open_at" in params:
             if p.get("access") in IRREGULAR_ACCESS:

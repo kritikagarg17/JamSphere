@@ -40,12 +40,19 @@ cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /healt
 ```
 - Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/story`, `/saved`; anything else shows the 404 page.
 - `src/lib/api.ts` is the typed client for places, zones, travel and itinerary. Errors arrive as `ApiError` with the server's `code`; when core-api cannot be reached a banner says so.
-- `src/lib/features.ts` holds feature flags (`whyThisStop`, `chat`, `report`, `share`); their slots render only when on.
+- `src/lib/features.ts` holds feature flags (`whyThisStop`, `chat`, `report`, `share`, `map`); their slots render only when on.
+- Search: the nav field and the Discover field show results as you type (250 ms debounce) through `GET /api/places?q=`. Press `/` anywhere to focus search.
+- Open and closed states (`src/lib/hours.ts`) are always computed in IST (fixed +05:30), never in the browser's time zone, the same rule as core-api.
+- Place detail shows photos with their credit line, or a pen sketch when there are none, plus the sourced story parts and the Last verified postmark.
 - Colour tokens live in `src/design/tokens.ts` and `src/index.css`. `npm run contrast` rewrites `docs/contrast.md`, and a test fails if a used pair drops below WCAG AA.
 - Fonts are self-hosted with @fontsource; nothing loads from a font CDN.
 
 ## Data
 All place data lives in `services/core-api/data/places.json`, verified by the author and stamped with `last_verified` and `verified_source`. Run `python validate_places.py` before committing data changes.
+
+Photos and stories are kept in two CSV files so `places.json` is never edited by hand. Rows whose `place_id` starts with `example-` are templates and are skipped. `validate_places.py` checks both files, and the API never serves a row that fails:
+- `data/place_media.csv`: `place_id, file, caption, credit, license, source_url`. `credit` and `license` are required. `file` is a path under `frontend/public/media/` or a full URL.
+- `data/place_stories.csv`: `place_id, history, culture, food_notes, source_url, source_note`. One row per place, with `source_url` and `source_note` required. Write only what the source says and leave a column empty otherwise.
 
 To spot-check places by hand (from `services/core-api`):
 1. `python scripts/spotcheck_export.py --limit 30` writes `data/spotcheck.csv` (iconic places first). Open it in Excel and use `maps_link` to compare each row.
@@ -65,9 +72,11 @@ To spot-check places by hand (from `services/core-api`):
 | `exclude_avoid_season` | `true` drops places whose `avoid_season` has `season`, else the month of `open_at`, else the current IST month |
 | `open_at` | ISO datetime, read as IST (+05:30) if it has no offset. Keeps places with a slot where `start <= time < end` that day. A slot ending at or before its start crosses midnight into the next day. An empty slot list or a `closed_days` entry means closed |
 | `include_irregular` | with `open_at`, `true` keeps `exterior_only` and `event_based` places, which are otherwise excluded |
-| `q` | case-insensitive text match on name, tags and description |
+| `q` | case-insensitive keywords over name, area, tags, category and aliases (not description). Every word must start a word of the place, so `dim` finds Dimna; a trailing plural `s` is ignored, so `lakes` finds lake |
 | `verification` | `unverified`, `spot-checked` or `visited` |
 | `limit`, `offset` | paging; `limit` 1-100 (default 50), `offset` >= 0 |
+
+Every place in both endpoints also carries `photos` (a list, empty when none) and `story` (`{history, culture, food_notes, source_url, source_note}` or `null`), merged from the CSVs below.
 
 `GET /api/places/<id>` returns one place or 404. Every error has the shape `{"error": {"code": "...", "message": "..."}}`. Data access goes through `places/repository.py` (`list`, `get`), so storage can change without touching the routes. See Storage backends below.
 

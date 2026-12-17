@@ -1,9 +1,14 @@
-"""Validate data/places.json. Exit code 1 if any error is found (used in CI)."""
+"""Validate data/places.json, data/place_media.csv and data/place_stories.csv. Exit code 1 on any error (used in CI)."""
 import json
 import re
 import sys
 from datetime import date
 from pathlib import Path
+
+from places.media import (
+    MEDIA_COLUMNS, MEDIA_PATH, STORIES_PATH, STORY_COLUMNS, is_example, media_row_errors, read_rows,
+    story_row_errors,
+)
 
 REQUIRED = [
     "id", "name", "category", "tags", "description", "lat", "lng", "area",
@@ -67,11 +72,36 @@ def validate_places(places):
     return errors, warnings
 
 
-def main(path=DEFAULT_PATH):
+def validate_media(path, place_ids):
+    """Errors in place_media.csv. Example rows are skipped."""
+    rows, errors = read_rows(path, MEDIA_COLUMNS)
+    for line, row in rows:
+        if not is_example(row):
+            errors += [f"{Path(path).name} line {line}: {e}" for e in media_row_errors(row, place_ids)]
+    return errors
+
+
+def validate_stories(path, place_ids):
+    """Errors in place_stories.csv. Example rows are skipped; one story row per place."""
+    rows, errors = read_rows(path, STORY_COLUMNS)
+    seen = set()
+    for line, row in rows:
+        if is_example(row):
+            continue
+        errors += [f"{Path(path).name} line {line}: {e}" for e in story_row_errors(row, place_ids)]
+        if row["place_id"] in seen:
+            errors.append(f"{Path(path).name} line {line}: second story row for '{row['place_id']}'")
+        seen.add(row["place_id"])
+    return errors
+
+
+def main(path=DEFAULT_PATH, media_path=MEDIA_PATH, stories_path=STORIES_PATH):
     with open(path, encoding="utf-8") as f:
         places = json.load(f)
     errors, warnings = validate_places(places)
-    print(f"Checked {len(places)} places.")
+    ids = {p.get("id") for p in places}
+    errors += validate_media(media_path, ids) + validate_stories(stories_path, ids)
+    print(f"Checked {len(places)} places, {Path(media_path).name} and {Path(stories_path).name}.")
     for w in warnings:
         print(f" warning: {w}")
     if errors:

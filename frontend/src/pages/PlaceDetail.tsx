@@ -1,4 +1,4 @@
-import { Flag, MapPin } from 'lucide-react'
+import { Flag, MapPin, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { Button } from '../components/Button'
@@ -7,22 +7,34 @@ import { Chip } from '../components/Chip'
 import { EmptyState } from '../components/EmptyState'
 import { Feature } from '../components/Feature'
 import { ICON } from '../components/icons'
+import { PhotoGallery } from '../components/PhotoGallery'
 import { Postmark } from '../components/Postmark'
 import { Skeleton } from '../components/Skeleton'
+import { StorySection } from '../components/StorySection'
 import { TypewriterFact, TypewriterFacts } from '../components/TypewriterFact'
 import { VerificationBadge } from '../components/VerificationBadge'
 import { api as defaultApi, ApiError, type ApiClient, type Place } from '../lib/api'
+import { categoryLabel } from '../lib/categories'
 import { formatFee, formatMinutes } from '../lib/format'
-import { hoursSummary } from '../lib/hours'
+import { hoursSummary, openState, type OpenState } from '../lib/hours'
 import { Page } from './Page'
 
 type Loaded = { id: string } & ({ status: 'ok'; place: Place } | { status: 'error'; error: ApiError })
 
 const MONTH = (m: string) => m[0].toUpperCase() + m.slice(1)
 
-/** Place detail v0: practical info and the Last verified postmark. Photos and the full layout come in S3-2. */
-export function PlaceDetail({ client = defaultApi }: { client?: Pick<ApiClient, 'place'> }) {
+/** Right now, in IST. exterior_only and event_based places are never called open or closed. */
+function nowText(s: OpenState): string | null {
+  if (s.kind === 'open') return `Open till ${s.until} IST`
+  if (s.kind === 'closed') return 'Closed now (IST)'
+  if (s.kind === 'not-applicable') return 'No regular opening hours'
+  return null
+}
+
+/** Place detail: photos with credits, practical facts, the sourced story and the Last verified postmark. */
+export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pick<ApiClient, 'place'>; now?: Date }) {
   const { id = '' } = useParams()
+  const [now] = useState(() => nowProp ?? new Date())
   const [loaded, setLoaded] = useState<Loaded | null>(null)
 
   useEffect(() => {
@@ -69,33 +81,48 @@ export function PlaceDetail({ client = defaultApi }: { client?: Pick<ApiClient, 
   const season = p.best_season?.length ? `${MONTH(p.best_season[0])} to ${MONTH(p.best_season[p.best_season.length - 1])}` : null
   return (
     <Page lines={[p.name]} lead={p.area ? <span className="inline-flex items-center gap-1.5"><MapPin {...ICON} size={18} />{p.area}</span> : undefined}>
-      <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
-        <Card className="flex flex-col gap-5">
-          <div className="flex flex-wrap gap-2">
-            {p.iconic && <Chip tone="leaf">Iconic</Chip>}
-            {p.local_favorite && <Chip tone="spark">Local favourite</Chip>}
-            {p.hidden_gem && <Chip tone="steel">Hidden gem</Chip>}
-            {p.category?.map((c) => <Chip key={c}>{c}</Chip>)}
-          </div>
-          {p.description && <p className="text-lg leading-relaxed text-ink">{p.description}</p>}
-          <TypewriterFacts>
-            <TypewriterFact label="Entry" value={formatFee(p.entry_fee_inr)} />
-            <TypewriterFact label="Time to spend" value={formatMinutes(p.avg_visit_minutes)} />
-            <TypewriterFact label="Best months" value={season} />
-            <TypewriterFact label="Hours" value={hoursSummary(p)} />
-          </TypewriterFacts>
-          {p.visitor_tip && <p className="border-l-2 border-leaf pl-4 text-ink">{p.visitor_tip}</p>}
-        </Card>
-        <Card className="flex flex-col items-center gap-4 text-center">
+      <div className="grid gap-4 md:grid-cols-[1.5fr_1fr] md:items-start">
+        <div className="flex flex-col gap-4">
+          <PhotoGallery place={p} />
+          <Card className="flex flex-col gap-5">
+            <div className="flex flex-wrap gap-2">
+              {p.iconic && <Chip tone="leaf">Iconic</Chip>}
+              {p.local_favorite && <Chip tone="spark">Local favourite</Chip>}
+              {p.hidden_gem && <Chip tone="steel">Hidden gem</Chip>}
+              {p.category?.map((c) => <Chip key={c}>{categoryLabel(c)}</Chip>)}
+              <span className="md:hidden">
+                <VerificationBadge status={p.verification} lastVerified={p.last_verified} />
+              </span>
+            </div>
+            {p.description && <p className="text-lg leading-relaxed text-ink">{p.description}</p>}
+            <TypewriterFacts>
+              <TypewriterFact label="Entry" value={formatFee(p.entry_fee_inr)} />
+              <TypewriterFact label="Time to spend" value={formatMinutes(p.avg_visit_minutes)} />
+              <TypewriterFact label="Best months" value={season} />
+              <TypewriterFact label="Hours" value={hoursSummary(p)} />
+              <TypewriterFact label="Right now" value={nowText(openState(p, now))} />
+            </TypewriterFacts>
+            {p.visitor_tip && <p className="border-l-2 border-leaf pl-4 text-ink">{p.visitor_tip}</p>}
+          </Card>
+          <StorySection story={p.story} />
+        </div>
+        <Card className="flex flex-col items-center gap-4 text-center md:sticky md:top-24">
           <Postmark lastVerified={p.last_verified} status={p.verification} size={150} />
           <VerificationBadge status={p.verification} lastVerified={p.last_verified} />
           {p.verified_source && <p className="font-mono text-xs text-sepia">Source: {p.verified_source}</p>}
           {p.verification !== 'visited' && p.verification !== 'spot-checked' && (
-            <p className="text-sm text-ink">Not checked in person yet. Confirm the hours before you go.</p>
+            <p role="note" className="rounded-2xl border border-steel/30 bg-steel-soft px-4 py-3 text-sm text-ink">
+              Unverified: nobody has checked these details yet. Confirm the hours and fee before you go.
+            </p>
           )}
           <Feature name="report">
             <Button variant="secondary" icon={<Flag {...ICON} />}>
               Report a change
+            </Button>
+          </Feature>
+          <Feature name="share">
+            <Button variant="secondary" icon={<Share2 {...ICON} />}>
+              Share
             </Button>
           </Feature>
         </Card>

@@ -1,0 +1,3 @@
+place_id,file,caption,credit,license,source_url
+example-photo-row,example/jubilee-park-gate.jpg,EXAMPLE ROW: skipped by the validator and the API. Copy the shape; replace every field.,EXAMPLE: photographer's name as they want it shown,EXAMPLE: CC BY-SA 4.0,https://example.org/where-the-photo-was-found
+example-photo-row-no-source,example/dimna-lake-shore.jpg,EXAMPLE ROW: source_url may be empty for your own photos. Credit and license are always required.,EXAMPLE: your own name,EXAMPLE: CC BY 4.0,

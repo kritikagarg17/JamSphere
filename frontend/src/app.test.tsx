@@ -6,6 +6,7 @@ import { createApiClient, reachability, type Place } from './lib/api'
 import { Home } from './pages/Home'
 import { PlaceDetail } from './pages/PlaceDetail'
 import { media } from './test/setup'
+import { fakeServer, makePlace } from './test/fixtures'
 import { renderApp, renderWithRouter } from './test/render'
 
 function stubFetch(handler: (url: string) => Response | Promise<Response>) {
@@ -47,12 +48,13 @@ describe('routes and shell', () => {
   })
 
   it('search sends the query to Discover', async () => {
-    stubFetch(() => ok({ status: 'ok' }))
+    vi.spyOn(globalThis, 'fetch').mockImplementation(fakeServer([makePlace({ id: 'dimna-lake', name: 'Dimna Lake' })]))
     const { router } = renderApp('/')
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Search places' }), 'Dimna Lake{enter}')
     expect(router.state.location.pathname).toBe('/discover')
     expect(router.state.location.search).toBe('?q=Dimna%20Lake')
-    expect(await screen.findByText('Looking for “Dimna Lake”')).toBeInTheDocument()
+    expect(await screen.findByRole('searchbox', { name: 'Search places on Discover' })).toHaveValue('Dimna Lake')
+    expect(await screen.findByText('1 place matching “Dimna Lake”')).toBeInTheDocument()
   })
 })
 
@@ -105,7 +107,7 @@ describe('PlaceDetail', () => {
     expect(client.place).toHaveBeenCalledWith('jubilee-park', expect.any(AbortSignal))
     expect(screen.getByRole('img', { name: 'Last checked 16 Dec 2026, spot-checked' })).toBeInTheDocument()
     expect(screen.getByText('2 h')).toBeInTheDocument()
-    expect(screen.getAllByText('Not known yet')).toHaveLength(2) // fee and hours
+    expect(screen.getAllByText('Not known yet')).toHaveLength(3) // fee, hours and right now
     expect(screen.queryByRole('button', { name: 'Report a change' })).toBeNull()
     expect(screen.queryByText(/score/i)).toBeNull()
   })

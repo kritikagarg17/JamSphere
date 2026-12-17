@@ -185,7 +185,7 @@ describe('Skeleton', () => {
 
 describe('Feature', () => {
   it('renders the slot only when the flag is on', () => {
-    const flags = { whyThisStop: true, chat: false, report: false, share: false }
+    const flags = { whyThisStop: true, chat: false, report: false, share: false, map: false }
     render(
       <>
         <Feature name="whyThisStop" flags={flags}>

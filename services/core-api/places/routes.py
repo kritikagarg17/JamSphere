@@ -14,6 +14,10 @@ def _repo():
     return current_app.config["PLACE_REPOSITORY"]
 
 
+def _media():
+    return current_app.config["PLACE_MEDIA"]
+
+
 @places_bp.get("/api/places")
 def list_places():
     try:
@@ -22,7 +26,7 @@ def list_places():
         return error(400, "invalid_parameter", str(e))
     matched = apply_filters(_repo().list(), params)
     start, limit = params["offset"], params["limit"]
-    page = matched[start:start + limit]
+    page = _media().enrich(matched[start:start + limit])
     return jsonify(count=len(page), total=len(matched), limit=limit, offset=start, places=page)
 
 
@@ -31,4 +35,4 @@ def get_place(place_id):
     place = _repo().get(place_id)
     if place is None:
         return error(404, "place_not_found", f"No place with id '{place_id}'")
-    return jsonify(place)
+    return jsonify(_media().enrich([place])[0])

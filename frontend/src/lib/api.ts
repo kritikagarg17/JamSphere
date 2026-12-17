@@ -13,6 +13,24 @@ export type Range = { low: number | null; high: number | null }
 
 export type ApiErrorBody = { error: { code: string; message: string } }
 
+/** A photo row from place_media.csv. credit and license are always present. */
+export interface Photo {
+  file: string
+  caption: string | null
+  credit: string
+  license: string
+  source_url: string | null
+}
+
+/** A story row from place_stories.csv. Text fields are null when the source says nothing about them. */
+export interface Story {
+  history: string | null
+  culture: string | null
+  food_notes: string | null
+  source_url: string
+  source_note: string
+}
+
 /** Fields are null when the data does not know them; null fee means unknown, not free. */
 export interface Place {
   id: string
@@ -44,6 +62,11 @@ export interface Place {
   last_verified: string | null
   verified_source: string | null
   verification: Verification | null
+  aliases?: string[] | null
+  /** From place_media.csv; empty when there are none. Older servers may omit it. */
+  photos?: Photo[]
+  /** From place_stories.csv; null when there is no sourced story. */
+  story?: Story | null
 }
 
 export interface PlaceList {
@@ -233,6 +256,15 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
     health: (signal?: AbortSignal) => request<{ status: string; service: string }>('/health', { signal }),
     places: (filters: PlaceFilters = {}, signal?: AbortSignal) =>
       request<PlaceList>(withQuery('/api/places', filters as Query), { signal }),
+    /** Every matching place, fetched page by page (the API caps a page at 100). */
+    async allPlaces(filters: Omit<PlaceFilters, 'limit' | 'offset'> = {}, signal?: AbortSignal): Promise<Place[]> {
+      const out: Place[] = []
+      for (;;) {
+        const page = await request<PlaceList>(withQuery('/api/places', { ...filters, limit: 100, offset: out.length } as Query), { signal })
+        out.push(...page.places)
+        if (page.count === 0 || out.length >= page.total) return out
+      }
+    },
     place: (id: string, signal?: AbortSignal) => request<Place>(`/api/places/${encodeURIComponent(id)}`, { signal }),
     zones: (signal?: AbortSignal) => request<{ count: number; zones: Zone[] }>('/api/zones', { signal }),
     travel: (fromZone: string, toZone: string, signal?: AbortSignal) =>

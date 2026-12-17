@@ -1,0 +1,3 @@
+place_id,history,culture,food_notes,source_url,source_note
+example-story-row,"EXAMPLE ROW: skipped by the validator and the API. Write only what the source says, in your own words.","EXAMPLE: leave a column empty when the source says nothing about it.",,https://example.org/the-page-you-read,"EXAMPLE: publisher, page title and the date you read it"
+example-story-row-food,,,"EXAMPLE: food_notes alone is fine. Name dishes or stalls only if the source names them.",https://example.org/another-source,EXAMPLE: one source per row; use the best single source

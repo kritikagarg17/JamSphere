@@ -41,6 +41,6 @@ describe('hoursSummary', () => {
 
 describe('FEATURES', () => {
   it('ships with every unfinished slot off', () => {
-    expect(FEATURES).toEqual({ whyThisStop: false, chat: false, report: false, share: false })
+    expect(FEATURES).toEqual({ whyThisStop: false, chat: false, report: false, share: false, map: false })
   })
 })
