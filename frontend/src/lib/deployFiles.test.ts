@@ -23,7 +23,8 @@ describe('Cloudflare Pages files', () => {
     expect(rules(text)[0]).toBe('/*')
     expect(text).toMatch(/^\s+X-Content-Type-Options: nosniff$/m)
     expect(text).toMatch(/^\s+Referrer-Policy: strict-origin-when-cross-origin$/m)
-    expect(text).toMatch(/^\s+Permissions-Policy: geolocation=\(self\)$/m)
+    expect(text).toMatch(/^\s+Permissions-Policy: geolocation=\(self\), camera=\(\), microphone=\(\), payment=\(\), usb=\(\), serial=\(\), bluetooth=\(\), midi=\(\)$/m)
+    expect(text).toMatch(/^\s+Strict-Transport-Security: max-age=31536000$/m)
   })
 
   it('_headers sets a CSP that allows only what the app uses', () => {
@@ -35,7 +36,7 @@ describe('Cloudflare Pages files', () => {
     expect(csp['script-src']).toEqual(["'self'"])
     expect(csp['style-src']).toEqual(["'self'"])
     expect(csp['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https://api.maptiler.com', 'https://tile.openstreetmap.org'])
-    expect(csp['connect-src']).toEqual(["'self'", 'https://api.maptiler.com', 'https://*.onrender.com'])
+    expect(csp['connect-src']).toEqual(["'self'", 'https://*.onrender.com'])
     expect(csp['object-src']).toEqual(["'none'"])
     expect(csp['frame-ancestors']).toEqual(["'none'"])
     expect(line).not.toMatch(/unsafe-inline|unsafe-eval|\*\s|\* ;/)

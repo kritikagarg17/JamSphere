@@ -1,11 +1,13 @@
 # Cloudflare Pages response headers for every path. See docs/security.md.
 # CSP: only what the app loads. Scripts and styles are the built files (no inline code). Images: own files,
 # /media, data:/blob: (map and 3D canvases), MapTiler tiles and logo, and OpenStreetMap tiles, which are only
-# used when VITE_MAP_TILE_URL is unset. connect-src: same origin, MapTiler, and the core-api on Render
-# (tighten *.onrender.com to the real core-api URL after deploy, docs/deploy.md).
+# used when VITE_MAP_TILE_URL is unset. connect-src: same origin and the core-api on Render (tiles and the
+# logo load as images, so MapTiler is not needed there; tighten *.onrender.com to the real core-api URL after
+# deploy, docs/deploy.md). Permissions-Policy turns off every browser feature the app does not use.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(self)
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), serial=(), bluetooth=(), midi=()
+  Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://api.maptiler.com https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://api.maptiler.com https://*.onrender.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://api.maptiler.com https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://*.onrender.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

@@ -11,11 +11,13 @@ import { defineConfig, devices } from '@playwright/test'
  */
 const py = process.env.PYTHON ?? 'python'
 const reuse = !process.env.CI
+// Shared core-api / ai-service token for the test stack only; not a secret.
+const E2E_TOKEN = 'e2e-only-not-a-secret'
 const api = (port: number, ai: string) => ({
   command: `${py} -m flask --app app run --port ${port}`,
   cwd: '../services/core-api',
   url: `http://127.0.0.1:${port}/health`,
-  env: { DATA_BACKEND: 'json', AI_SERVICE_URL: ai, AI_TIMEOUT_S: '2' },
+  env: { DATA_BACKEND: 'json', AI_SERVICE_URL: ai, AI_TIMEOUT_S: '2', AI_SERVICE_TOKEN: E2E_TOKEN },
   reuseExistingServer: reuse,
   timeout: 60_000,
 })
@@ -44,6 +46,7 @@ export default defineConfig({
       command: `${py} -m uvicorn main:app --port 8050`,
       cwd: '../services/ai-service',
       url: 'http://127.0.0.1:8050/health',
+      env: { AI_SERVICE_TOKEN: E2E_TOKEN },
       reuseExistingServer: reuse,
       timeout: 60_000,
     },
