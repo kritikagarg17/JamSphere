@@ -186,7 +186,7 @@ describe('/story/:chapterId', () => {
     expect(screen.getByText(SIX[0].history!)).toBeInTheDocument()
     expect(screen.getByText('Fixture culture 1.')).toBeInTheDocument()
     expect(screen.queryByText('Food and authentic things')).toBeNull()
-    const source = screen.getByRole('link', { name: /Fixture source 1/ })
+    const source = screen.getByRole('link', { name: /^example\.org/ })
     expect(source).toHaveAttribute('href', 'https://example.org/1')
     expect(source).toHaveAttribute('rel', expect.stringContaining('noopener'))
     expect(screen.getByRole('link', { name: /Back to the story gallery/ })).toHaveAttribute('href', '/story')
