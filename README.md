@@ -30,7 +30,19 @@ Run tests locally:
 ```bash
 cd services/core-api && python -m pip install -r requirements.txt && python -m pytest -q
 cd services/ai-service && python -m pip install -r requirements.txt && python -m pytest -q
+cd frontend && npm ci && npm test
 ```
+
+## Frontend
+React, Vite, TypeScript and Tailwind in `frontend/`, styled by `docs/design-brief.md`. Start core-api on port 5000, then:
+```bash
+cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /health proxied to core-api
+```
+- Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/story`, `/saved`; anything else shows the 404 page.
+- `src/lib/api.ts` is the typed client for places, zones, travel and itinerary. Errors arrive as `ApiError` with the server's `code`; when core-api cannot be reached a banner says so.
+- `src/lib/features.ts` holds feature flags (`whyThisStop`, `chat`, `report`, `share`); their slots render only when on.
+- Colour tokens live in `src/design/tokens.ts` and `src/index.css`. `npm run contrast` rewrites `docs/contrast.md`, and a test fails if a used pair drops below WCAG AA.
+- Fonts are self-hosted with @fontsource; nothing loads from a font CDN.
 
 ## Data
 All place data lives in `services/core-api/data/places.json`, verified by the author and stamped with `last_verified` and `verified_source`. Run `python validate_places.py` before committing data changes.
