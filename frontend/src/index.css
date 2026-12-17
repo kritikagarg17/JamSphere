@@ -185,10 +185,25 @@
   flex: none;
   width: 30px;
   height: 30px;
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--color-card);
-  border: 2px solid var(--color-leaf-deep);
-  color: var(--color-leaf-deep);
+  border: 1.5px solid var(--color-sepia);
+  color: var(--color-ink);
+}
+
+/* "You are here": a small volt dot with a white ring, shown only while the visitor shares a position. */
+.leaflet-marker-icon.js-here {
+  display: grid;
+  place-items: center;
+}
+.js-here__dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-volt);
+  border: 3px solid var(--color-white);
+  box-shadow: 0 0 0 1px rgb(35 31 26 / 0.35), 0 1px 4px rgb(35 31 26 / 0.35);
 }
 
 /* Discover: small category dots with a 28px hit area. */

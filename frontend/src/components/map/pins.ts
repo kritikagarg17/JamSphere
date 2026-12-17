@@ -1,9 +1,12 @@
 import L, { type Marker } from 'leaflet'
 import { escapeHtml, type ZonePin } from '../../lib/mapData'
 
-/** Lucide "house" at stroke 2, inlined because divIcons take HTML strings. */
-const HOUSE =
-  '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'
+/**
+ * Lucide "flag" at stroke 2, inlined because divIcons take HTML strings. A flag marks an area, not a person:
+ * nothing on the map may suggest we know where the visitor is unless they chose to share it.
+ */
+const FLAG =
+  '<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg>'
 
 /** Numbered spark pin with the place name beside it. */
 export function stopIcon(order: number, name: string, active: boolean) {
@@ -15,7 +18,7 @@ export function stopIcon(order: number, name: string, active: boolean) {
   })
 }
 
-const ZONE_WORD: Record<ZonePin['kind'], string> = { start: 'Start', end: 'End', 'start-end': 'Start and end' }
+const ZONE_WORD: Record<ZonePin['kind'], string> = { start: 'Start area', end: 'End area', 'start-end': 'Start and end area' }
 
 export const ZONE_WORDS = ZONE_WORD
 
@@ -27,9 +30,18 @@ export function zoneTitle(z: ZonePin) {
 export const zoneIcon = () =>
   L.divIcon({
     className: 'js-zone',
-    html: `<span class="js-zone__dot">${HOUSE}</span>`,
+    html: `<span class="js-zone__dot">${FLAG}</span>`,
     iconSize: [30, 30],
     iconAnchor: [15, 15],
+  })
+
+/** The visitor's own position, only ever shown after they chose to share it. */
+export const hereIcon = () =>
+  L.divIcon({
+    className: 'js-here',
+    html: '<span class="js-here__dot"></span>',
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
   })
 
 /** Category colours for Discover pins. Every fill carries an ink ring so it reads on any tile. */

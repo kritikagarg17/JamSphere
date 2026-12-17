@@ -16,11 +16,11 @@ export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 /** Fits the view to the bounds whenever they change. */
-function FitBounds({ bounds, maxZoom, padRight }: { bounds: Bounds | null } & Fit) {
+function FitBounds({ bounds, maxZoom, padRight, padBottom }: { bounds: Bounds | null } & Fit) {
   const map = useMap()
   // Keyed by value, so a new array with the same corners does not refit.
   const key = JSON.stringify(bounds)
-  useEffect(() => fitTo(map, JSON.parse(key) as Bounds | null, { maxZoom, padRight }), [map, key, maxZoom, padRight])
+  useEffect(() => fitTo(map, JSON.parse(key) as Bounds | null, { maxZoom, padRight, padBottom }), [map, key, maxZoom, padRight, padBottom])
   return null
 }
 
@@ -89,6 +89,8 @@ type Props = {
   maxZoom?: number
   /** Room on the right when fitting, for pin names that sit beside their pins. */
   padRight?: number
+  /** Room at the bottom when fitting, for legends that sit over the map. */
+  padBottom?: number
   /** Static thumbnail: no dragging, zooming or keyboard panning. */
   still?: boolean
   className?: string
@@ -101,7 +103,7 @@ type Props = {
 }
 
 /** The shared map frame: OSM tiles with attribution, a muted volt tint, and a plain message if tiles fail. */
-export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, still = false, className = '', failHint, overlay, onMap, children }: Props) {
+export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, padBottom = 56, still = false, className = '', failHint, overlay, onMap, children }: Props) {
   const loaded = useRef(0)
   const [failed, setFailed] = useState(false)
   const touch = useMediaQuery('(pointer: coarse)')
@@ -160,7 +162,7 @@ export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, still = fa
             },
           }}
         />
-        <FitBounds bounds={bounds} maxZoom={maxZoom} padRight={padRight} />
+        <FitBounds bounds={bounds} maxZoom={maxZoom} padRight={padRight} padBottom={padBottom} />
         <KeepSized />
         {!still && <Gestures touch={touch} onUsed={used} onOneFinger={oneFinger} />}
         {children}
@@ -172,7 +174,7 @@ export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, still = fa
           aria-label="Reset view"
           title="Reset view"
           disabled={!bounds}
-          onClick={() => map.current && fitTo(map.current, bounds, { maxZoom, padRight }, true)}
+          onClick={() => map.current && fitTo(map.current, bounds, { maxZoom, padRight, padBottom }, true)}
           className="absolute left-[0.6rem] top-[5.5rem] z-[500] grid size-11 place-items-center rounded-xl border border-sepia/25 bg-card text-ink shadow-soft hover:bg-white disabled:opacity-50"
         >
           <Fullscreen {...ICON} size={18} />
