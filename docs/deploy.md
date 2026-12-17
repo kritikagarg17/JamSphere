@@ -1,0 +1,86 @@
+# Deploying JamSphere on free hosting
+
+| Part | Host | Plan | From |
+|---|---|---|---|
+| frontend | Cloudflare Pages | Free | `frontend/` (static build) |
+| core-api | Render web service | Free, Singapore | `services/core-api/Dockerfile` |
+| ai-service | Render web service | Free, Singapore | `services/ai-service/Dockerfile` |
+
+`render.yaml` at the repo root is the Render Blueprint. Places come from `data/places.json` (`DATA_BACKEND=json`), so no database is needed. No value in this repo is secret; every key lives in the host dashboards.
+
+## How the free tier behaves
+- A free Render service sleeps after 15 minutes without traffic and takes about a minute to wake.
+- The site sends `GET /health` to core-api as soon as it opens, without waiting for an answer. That call also starts waking ai-service in the background.
+- A request that takes more than 3 s, or fails with a network error or 502/503/504, shows "The server is waking up on free hosting. This can take up to a minute." The site then retries with backoff (1, 2, 4, 8, then every 15 s) for up to 90 s before showing the normal error with Try again. A 4xx or any other 5xx is never retried.
+- core-api waits at most `AI_TIMEOUT_S` (4 s) for ai-service. If ai-service is asleep, the plan uses the basic ranking with the usual note, and core-api wakes ai-service in the background (one ping at a time, at most once every 30 s) so the next plan can use it.
+- Render's free hours are shared across the workspace. Two services awake all month use more than the allowance, so let them sleep. Do not add an uptime pinger.
+- Memory is 512 MB, so gunicorn runs 1 worker with 2 threads and a 60 s timeout.
+
+## 1. Render: core-api and ai-service
+1. Push the branch you deploy (normally `main`) to GitHub.
+2. Go to dashboard.render.com > New > Blueprint and connect `kritikagarg17/jamsphere`. Render finds `render.yaml` and lists `jamsphere-core-api` and `jamsphere-ai-service`, both free, in Singapore.
+3. Render asks for the two values marked `sync: false`. It asks only on this first creation:
+   - `CORS_ORIGINS`: the Pages origin, exact, with no trailing slash, for example `https://jamsphere.pages.dev`. Add a custom domain after a comma if you have one. A `*` is refused at startup. If you don't know the Pages URL yet, enter a placeholder and change it in step 3 of the Pages section.
+   - `AI_SERVICE_URL`: the ai-service public URL, `https://jamsphere-ai-service.onrender.com` (check the real one on the service page). Free services cannot receive private-network traffic, so it must be the public URL.
+4. Click Apply. Wait for both services to show Live. The health check path for each is `/health`.
+5. Check them:
+   - `https://<core-api>.onrender.com/health` returns `{"status":"ok","service":"core-api"}`.
+   - `https://<core-api>.onrender.com/health/deps` shows `"ai_service":"up"` (the first call may say down while ai-service wakes).
+   - `https://<core-api>.onrender.com/api/places?limit=1` returns one place.
+
+To change a value later, open the service > Environment, edit it and save. That redeploys the service. Edits to `sync: false` values in `render.yaml` are ignored after the first creation.
+
+## 2. MapTiler production key (optional; without it the maps use OSM tiles)
+Use a separate key for production. Never reuse the development key.
+1. cloud.maptiler.com > Account > API keys > New key, named for example `jamsphere-production`.
+2. In the key's settings, under Allowed HTTP origins, add only the live domains, one per line, without protocol or port: `jamsphere.pages.dev`, plus your custom domain if you use one. **Do not add `localhost`.** Development uses its own key with `localhost` in `frontend/.env.local`.
+3. Save. The key is visible in the browser bundle; the origin restriction is what protects it.
+
+## 3. Cloudflare Pages: frontend
+1. dash.cloudflare.com > Workers & Pages > Create > Pages > Connect to Git, then pick `kritikagarg17/jamsphere`.
+2. Build settings:
+
+   | Setting | Value |
+   |---|---|
+   | Framework preset | Vite (or None) |
+   | Production branch | `main` |
+   | Root directory | `frontend` |
+   | Build command | `npm run build` |
+   | Build output directory | `dist` |
+
+3. Environment variables (Production). They are build-time values, baked into the bundle:
+
+   | Variable | Value |
+   |---|---|
+   | `NODE_VERSION` | `22` (same as CI) |
+   | `VITE_API_BASE` | `https://<core-api>.onrender.com`, with no trailing slash |
+   | `VITE_MAP_TILE_URL` | `https://api.maptiler.com/maps/streets-v4/{z}/{x}/{y}.png?key=<production key>`, or empty for OSM |
+   | `VITE_MAP_TILE_SIZE` | `512` with the URL above, otherwise empty |
+   | `VITE_MAP_ATTRIBUTION` | `<a href="https://www.maptiler.com/copyright/">&copy; MapTiler</a>` when MapTiler is used |
+   | `VITE_MAP_LOGO_URL`, `VITE_MAP_LOGO_LINK` | as in `frontend/.env.example` (MapTiler free plan needs the logo) |
+
+4. Save and Deploy. Note the URL (for example `https://jamsphere.pages.dev`), and make sure `CORS_ORIGINS` on core-api matches it exactly.
+5. `frontend/public/_redirects` sends `/discover`, `/plan`, `/story`, `/saved`, `/places/*`, `/story/*` and `/saved/*` to the app shell, so a refresh or a shared link works. It deliberately has no `/*` rule, because Pages follows redirects even when a real file exists, so a catch-all would answer the JS and photos with HTML. Other unknown paths fall back to `index.html` through Pages' own SPA rule and show the app's Not found page. A test (`src/lib/deployFiles.test.ts`) fails if a route is added without a rule.
+6. `frontend/public/_headers` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Permissions-Policy: geolocation=(self)` on every path.
+
+Changing a `VITE_` variable needs a new deployment: Deployments > latest > Retry deployment.
+
+## Pre-launch checklist
+- [ ] CI is green on the commit being deployed (core-api, ai-service, frontend).
+- [ ] `python validate_places.py` passes. Unverified places still show their status.
+- [ ] Render: both services are Live in Singapore, and `/health` on each returns ok.
+- [ ] `CORS_ORIGINS` is the exact Pages origin (https, no trailing slash, no `*`).
+- [ ] `AI_SERVICE_URL` is the ai-service public https URL. `/health/deps` reports `up`.
+- [ ] Pages: `VITE_API_BASE` points to core-api. Opening the site shows no CORS errors in the console.
+- [ ] Refresh works on `/story`, `/plan`, `/discover`, a `/places/<id>` page and a `/story/<chapter>` page.
+- [ ] Response headers on the site include the three headers above (DevTools > Network > the document).
+- [ ] MapTiler production key: origins are the live domain only, with no localhost, and the credit and logo show on the map.
+- [ ] Cold start: after 20 minutes idle, open `/plan` and make a plan. The waking note appears, then the plan arrives. If ai-service was asleep, the plan shows the basic-ranking note. The next plan uses the recommender.
+- [ ] Phone check at 375px on the live URL.
+- [ ] No `.env` or key in the repo (`git grep -nI "key="` finds only placeholders).
+
+## Rolling back
+- **Frontend:** Cloudflare Pages > the project > Deployments, pick the last good deployment, then the three-dot menu > Rollback to this deployment. It is instant, with no rebuild.
+- **core-api or ai-service:** Render > the service > Events (or Deploys), find the last good deploy and click Rollback. Render redeploys that image. While rolled back, turn off Auto-Deploy in Settings so the next push does not undo it.
+- **Through Git:** revert the bad commit on `main` (`git revert <sha>` and push). Both hosts rebuild from it. This is the lasting fix after a dashboard rollback.
+- **Config only:** if a bad environment value caused it, put the old value back in the dashboard. Render redeploys on save; Pages needs Retry deployment.
