@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from app import create_app  # noqa: E402
 from places.repository import InMemoryPlaceRepository  # noqa: E402
-from story import StoryChapters  # noqa: E402
+from story import StoryChapters, StoryMedia  # noqa: E402
 from story.chapters import CHAPTERS_PATH  # noqa: E402
 
 HEAD = "chapter_id,title,history,culture,food_notes,source_url,source_note\n"
@@ -17,7 +17,8 @@ TWO = 'ch-2,Second,"More history.",,"Fixture food.",https://example.org/b,Fixtur
 def client(tmp_path, text=HEAD + ONE + TWO):
     path = tmp_path / "chapters.csv"
     path.write_text(text, encoding="utf-8")
-    app = create_app(InMemoryPlaceRepository([]), story_chapters=StoryChapters(path))
+    app = create_app(InMemoryPlaceRepository([]), story_chapters=StoryChapters(path),
+                     story_media=StoryMedia(tmp_path / "no-mapping.csv"))
     return app.test_client()
 
 
@@ -27,7 +28,7 @@ def test_lists_chapters_in_file_order_with_nulls(tmp_path):
     assert [c["chapter_id"] for c in body["chapters"]] == ["ch-1", "ch-2"]
     first = body["chapters"][0]
     assert first["food_notes"] is None
-    assert set(first) == {"chapter_id", "title", "history", "culture", "food_notes", "source_url", "source_note"}
+    assert set(first) == {"chapter_id", "title", "history", "culture", "food_notes", "source_url", "source_note", "photos"}
 
 
 def test_gets_one_chapter(tmp_path):
