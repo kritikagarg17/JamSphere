@@ -117,14 +117,17 @@ type Props = {
   /** Give a label when the sketch carries meaning; without one it is decorative and hidden from screen readers. */
   label?: string
   className?: string
+  /** contain (default) shows the whole drawing; cover fills the box and crops around the centre, like object-fit: cover. */
+  fit?: 'contain' | 'cover'
 }
 
 /** Pen-and-ink sketch for empty and loading states. Sepia lines on whatever surface it sits on. */
-export function SketchPlaceholder({ variant, label, className = '' }: Props) {
+export function SketchPlaceholder({ variant, label, className = '', fit = 'contain' }: Props) {
   const Drawing = DRAWINGS[variant]
   return (
     <svg
       viewBox="0 0 320 160"
+      preserveAspectRatio={fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'}
       className={`text-sepia ${className}`}
       role={label ? 'img' : undefined}
       aria-label={label}

@@ -1,0 +1,36 @@
+import { render, screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { PHOTO_FIT, PHOTO_FRAME } from '../lib/media'
+import { PhotoGallery } from './PhotoGallery'
+
+const FRAME = ['aspect-[4/3]', 'max-h-[40vh]', 'md:aspect-[16/10]', 'md:max-h-[60vh]']
+const photo = { file: 'jubilee.jpg', caption: null, credit: 'A. Photographer', license: 'CC BY-SA 4.0', source_url: 'https://example.org/p' }
+
+describe('PhotoGallery size limits', () => {
+  it('frame is 4:3 capped at 40vh on phones and 16:10 capped at 60vh on desktop, cropped to the centre', () => {
+    for (const c of FRAME) expect(PHOTO_FRAME.split(' ')).toContain(c)
+    expect(PHOTO_FIT.split(' ')).toEqual(['object-cover', 'object-center'])
+  })
+
+  it('limits every photo and keeps credit, licence and source link under it', () => {
+    render(<PhotoGallery place={{ name: 'Jubilee Park', category: ['nature'], photos: [photo, { ...photo, file: 'b.jpg' }] }} />)
+    const imgs = screen.getAllByRole('img')
+    expect(imgs).toHaveLength(2)
+    for (const img of imgs) {
+      for (const c of [...FRAME, 'object-cover', 'object-center']) expect(img).toHaveClass(c)
+      const caption = img.closest('figure')!.querySelector('figcaption')!
+      expect(caption).toHaveTextContent('Photo: A. Photographer · CC BY-SA 4.0')
+      expect(caption.querySelector('a')).toHaveAttribute('href', photo.source_url)
+      expect(img.compareDocumentPosition(caption) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
+  })
+
+  it('limits the sketch placeholder the same way and crops it to fill', () => {
+    const { container } = render(<PhotoGallery place={{ name: 'Dimna Lake', category: ['nature'], photos: [] }} />)
+    const frame = container.querySelector('[data-photo-frame]')!
+    for (const c of FRAME) expect(frame).toHaveClass(c)
+    const svg = screen.getByRole('img', { name: /pen sketch/i })
+    expect(svg).toHaveAttribute('preserveAspectRatio', 'xMidYMid slice')
+    expect(svg).toHaveClass('h-full', 'w-full')
+  })
+})
