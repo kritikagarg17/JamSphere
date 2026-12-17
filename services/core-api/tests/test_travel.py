@@ -239,3 +239,28 @@ def test_api_travel_unknown_zone_404(client):
     assert r.status_code == 404
     err = r.get_json()["error"]
     assert err["code"] == "zone_not_found" and "Atlantis" in err["message"]
+
+
+# --- zone centres (S3-4) -------------------------------------------------------------
+
+def test_zone_centre_is_average_of_its_places_and_skips_missing_coordinates():
+    from travel import zone_centres
+    places = [{"area": "Kadma", "lat": 22.80, "lng": 86.10}, {"area": "Kadma", "lat": 22.82, "lng": 86.14},
+              {"area": "Kadma", "lat": None, "lng": None}, {"area": "Atlantis", "lat": 1.0, "lng": 1.0}]
+    assert zone_centres(places, {"Kadma": "Kadma"}) == {"Kadma": {"lat": 22.81, "lng": 86.12}}
+
+
+def test_api_zone_centre_is_null_when_zone_has_no_places():
+    from places.repository import InMemoryPlaceRepository
+    area_map = load_area_zone_map(MATRIX.zones)
+    places = [{"id": "a", "area": "Kadma", "lat": 22.8, "lng": 86.1}]
+    app = create_app(place_repository=InMemoryPlaceRepository(places), travel_matrix=MATRIX, area_zone_map=area_map)
+    zones = {z["name"]: z for z in app.test_client().get("/api/zones").get_json()["zones"]}
+    kadma = area_map["Kadma"]
+    assert zones[kadma]["centre"] == {"lat": 22.8, "lng": 86.1}
+    assert all(z["centre"] is None for name, z in zones.items() if name != kadma)
+
+
+def test_api_zones_real_data_every_zone_has_a_centre(client):
+    zones = client.get("/api/zones").get_json()["zones"]
+    assert all(z["centre"] and 22 < z["centre"]["lat"] < 23.5 and 85.5 < z["centre"]["lng"] < 87 for z in zones)
