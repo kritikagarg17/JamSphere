@@ -8,15 +8,17 @@ from itinerary import itinerary_bp
 from places import make_repository, places_bp
 from places.media import PlaceMedia
 from recommend.config import RECOMMENDER_TIMEOUT_S
-from story import StoryChapters, story_bp
+from story import StoryChapters, StoryMedia, story_bp
 from travel import load_area_zone_map, load_travel_matrix, travel_bp
 
 
-def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, place_media=None, story_chapters=None):
+def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, place_media=None, story_chapters=None,
+               story_media=None):
     app = Flask(__name__)
     app.config["PLACE_REPOSITORY"] = place_repository or make_repository()
     app.config["PLACE_MEDIA"] = place_media or PlaceMedia()
     app.config["STORY_CHAPTERS"] = story_chapters or StoryChapters()
+    app.config["STORY_MEDIA"] = story_media or StoryMedia()
     app.config["TRAVEL_MATRIX"] = travel_matrix or load_travel_matrix()
     app.config["AREA_ZONE_MAP"] = (
         area_zone_map if area_zone_map is not None else load_area_zone_map(app.config["TRAVEL_MATRIX"].zones)

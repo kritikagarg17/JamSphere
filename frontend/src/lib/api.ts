@@ -31,7 +31,14 @@ export interface Story {
   source_note: string
 }
 
-/** A row from story_chapters.csv. Text fields are null when the CSV cell is empty. No year or photo exists. */
+/** A chapter's picture from story_chapter_media.csv; photo comes from place_media.csv and is null when that row is missing. */
+export interface ChapterPhoto {
+  place_id: string
+  order: number
+  photo: Photo | null
+}
+
+/** A row from story_chapters.csv. Text fields are null when the CSV cell is empty. No year exists. */
 export interface Chapter {
   chapter_id: string
   title: string
@@ -40,6 +47,8 @@ export interface Chapter {
   food_notes: string | null
   source_url: string
   source_note: string
+  /** In story_chapter_media.csv order. Missing in old responses. */
+  photos?: ChapterPhoto[]
 }
 
 /** Fields are null when the data does not know them; null fee means unknown, not free. */
