@@ -36,7 +36,9 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - S3-3 (CC) Plan My Day form and timeline result
 - S3-4 (CC) Map with react-leaflet
 - S3-5 (CC) Playwright screenshot review against the design brief
-- S3-6 (CC) Food stop: when the day is longer than 6 hours, reserve a 45-minute food stop that starts between 12:30 and 14:00 (a food place from the ranked list if one fits, otherwise a marked free slot), with optimizer tests
+- S3-6 (CC) Jamshedpur Story gallery
+- S3-7 (CC) Search and place stories data
+- Planner: (CC) Food stop: when the day is longer than 6 hours, reserve a 45-minute food stop that starts between 12:30 and 14:00 (a food place from the ranked list if one fits, otherwise a marked free slot), with optimizer tests
 **Done when:** it looks distinct at 375px and 1280px, and a stranger can plan a day without help.
 
 ## Sprint 4: AI layer
@@ -45,6 +47,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - S4-3 (CC) core-api to ai-service client with timeout and fallback (itinerary without explanations)
 - S4-4 (CC) RAG chat over curated local notes (YOU write the notes: transport, seasons, tips)
 - S4-5 (CC) Hallucination test harness over 100 generated itineraries
+- S4-6 (CC) Natural-language query parser and voice search (browser speech to text feeds the same parser)
 **Done when:** the planner works with ai-service stopped, and zero invented places appear in tests.
 
 ## Sprint 5: Trust and PWA
@@ -53,7 +56,12 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - S5-3 (CC) Save and share itinerary by link
 - S5-4 (CC) PWA with offline itinerary
 - S5-5 (CC) Admin page for places and reports
+- S5-6 (CC) Visitor feedback: thumbs up or down on plans, and comments on places
 **Done when:** a saved itinerary opens in airplane mode.
+
+## Later
+- (CC) Visitor photo upload with admin moderation
+- (CC) Photo search on the 13 iconic landmarks with a pretrained model, reported with an honest accuracy number
 
 ## Sprint 6: Proof
 - S6-1 (YOU) Write 50 visitor scenarios
