@@ -36,3 +36,10 @@ def get_place(place_id):
     if place is None:
         return error(404, "place_not_found", f"No place with id '{place_id}'")
     return jsonify(_media().enrich([place])[0])
+
+
+@places_bp.get("/api/site-photos")
+def site_photos():
+    """Read-only site photos from place_media.csv, the only source of their file, caption, credit and licence."""
+    photos = _media().site_photos()
+    return jsonify(count=len(photos), photos=photos)
