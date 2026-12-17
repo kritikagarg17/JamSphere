@@ -1,7 +1,8 @@
 place_id,file,caption,credit,license,source_url
 example-photo-row,example/jubilee-park-gate.jpg,EXAMPLE ROW: skipped by the validator and the API. Copy the shape; replace every field.,EXAMPLE: photographer's name as they want it shown,EXAMPLE: CC BY-SA 4.0,https://example.org/where-the-photo-was-found
 example-photo-row-no-source,example/dimna-lake-shore.jpg,EXAMPLE ROW: source_url may be empty for your own photos. Credit and license are always required.,EXAMPLE: your own name,EXAMPLE: CC BY 4.0,
-jamshedpur-hero,jamshedpur-hero.jpg,"Sunset on a road in Sonari, Jamshedpur",Adi 290117 via Wikimedia Commons,CC BY-SA 4.0,"https://commons.wikimedia.org/wiki/File:Colorful_Sunset_in_Jamshedpur,_India.jpg"
+jamshedpur-hero,jamshedpur-hero.jpg,"Jamshedpur Steel City, 18 July 2013",Ashokinder via Wikimedia Commons,CC BY-SA 3.0,https://commons.wikimedia.org/wiki/File:Steel_city.jpg
+jamshedpur-sunset,jamshedpur-sunset.jpg,"Sunset on a road in Sonari, Jamshedpur",Adi 290117 via Wikimedia Commons,CC BY-SA 4.0,"https://commons.wikimedia.org/wiki/File:Colorful_Sunset_in_Jamshedpur,_India.jpg"
 jamshedpur-city-view,jamshedpur-city-view.jpg,"Aerial view of Jamshedpur, October 2025",Indiametropolis via Wikimedia Commons,CC BY-SA 4.0,https://commons.wikimedia.org/wiki/File:Jamshedpur_City_View.jpg
 jubilee-park,jubilee-park.jpg,"Gardens and open green lawns inside Jubilee Park, Jamshedpur",Shadab Ali via Wikimedia Commons,CC BY-SA 4.0,https://commons.wikimedia.org/wiki/File:A_green_oasis_in_city_of_steel_Jamshedpur_01.jpg
 dimna-lake,dimna-lake.jpg,Wide landscape view of Dimna Lake backed by the Dalma hills near Jamshedpur,Aratrik Dasgupta via Wikimedia Commons,CC BY-SA 4.0,"https://commons.wikimedia.org/wiki/File:Dimna_Lake,_Jamshedpur.jpg"

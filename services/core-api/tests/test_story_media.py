@@ -74,7 +74,7 @@ def test_real_mapping_matches_the_agreed_order():
         rows = list(csv.DictReader(f))
     got = [(r["chapter_id"], r["place_id"], r["order"]) for r in rows]
     assert got == [
-        ("chapter-1", "jamshedpur-hero", "1"), ("chapter-1", "jamshedpur-city-view", "2"),
+        ("chapter-1", "jamshedpur-hero", "1"), ("chapter-1", "jamshedpur-city-view", "2"), ("chapter-1", "jamshedpur-sunset", "3"),
         ("chapter-2", "jubilee-park", "1"), ("chapter-2", "russi-modi-centre-for-excellence-rmce", "2"),
         ("chapter-3", "dalma-wildlife-sanctuary-hilltop-shiva-temple", "1"), ("chapter-3", "dimna-lake", "2"),
         ("chapter-4", "keenan-stadium", "1"), ("chapter-4", "jrd-tata-sports-complex", "2"),

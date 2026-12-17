@@ -52,12 +52,16 @@ describe('Home: postcard hero', () => {
     const hero = within(await screen.findByTestId('home-photo')).getByRole('img', { name: 'Fixture sunset' })
     expect(hero).toHaveAttribute('src', '/media/jamshedpur-hero.jpg')
     expect(hero).toHaveAttribute('fetchpriority', 'high')
-    expect(hero).toHaveAttribute('width', '1280')
-    expect(hero).toHaveAttribute('height', '720')
+    expect(hero).toHaveAttribute('width', '960')
+    expect(hero).toHaveAttribute('height', '359')
+    // Wide 7:2 banner, image anchored to the top so the title printed on the photo's lower edge is cropped out.
+    expect(hero).toHaveClass('object-cover', 'object-top')
+    expect(hero.closest('[class*="aspect-[7/2]"]')).not.toBeNull()
     expect(hero).not.toHaveAttribute('loading')
     expect(hero.parentElement!.className).toContain('grain')
     const credit = screen.getByTestId('hero-credit')
     expect(credit).toHaveTextContent('Photo: Fixture Person · CC BY-SA 4.0')
+    expect(credit.closest('.sr-only, [class*="max-md:sr-only"], .hidden')).toBeNull() // never hidden at any width
     expect(within(credit).getByRole('link', { name: /source/ })).toHaveAttribute('href', 'https://example.org/hero')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Build your dayin Jamshedpur.')
     expect(screen.getAllByRole('link', { name: 'Plan my day' })[0]).toHaveAttribute('href', '/plan')

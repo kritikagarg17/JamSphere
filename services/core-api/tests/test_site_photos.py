@@ -55,6 +55,20 @@ def test_read_only(tmp_path):
 def test_real_csv_has_hero_with_credit_and_license():
     photos = create_app().test_client().get("/api/site-photos").get_json()["photos"]
     by_id = {p["id"]: p for p in photos}
-    assert set(by_id) == {"jamshedpur-hero", "jamshedpur-city-view"}
+    assert set(by_id) == {"jamshedpur-hero", "jamshedpur-city-view", "jamshedpur-sunset"}
     for p in by_id.values():
         assert p["credit"] and p["license"] and p["file"]
+
+
+def test_real_csv_hero_is_the_steel_city_and_the_sunset_keeps_its_credit():
+    by_id = {p["id"]: p for p in create_app().test_client().get("/api/site-photos").get_json()["photos"]}
+    assert by_id["jamshedpur-hero"] == {
+        "id": "jamshedpur-hero", "file": "jamshedpur-hero.jpg", "caption": "Jamshedpur Steel City, 18 July 2013",
+        "credit": "Ashokinder via Wikimedia Commons", "license": "CC BY-SA 3.0",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Steel_city.jpg",
+    }
+    sunset = by_id["jamshedpur-sunset"]
+    assert (sunset["file"], sunset["credit"], sunset["license"], sunset["source_url"]) == (
+        "jamshedpur-sunset.jpg", "Adi 290117 via Wikimedia Commons", "CC BY-SA 4.0",
+        "https://commons.wikimedia.org/wiki/File:Colorful_Sunset_in_Jamshedpur,_India.jpg",
+    )

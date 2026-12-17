@@ -1,7 +1,7 @@
 import type { Chapter, Photo, Place } from './api'
 import { CATEGORIES } from './categories'
 
-/** Ids of the two site photos in place_media.csv (SITE_PHOTO_IDS in core-api). */
+/** Site photo ids shown on Home, from place_media.csv (SITE_PHOTO_IDS in core-api). */
 export const HERO_ID = 'jamshedpur-hero'
 export const CITY_VIEW_ID = 'jamshedpur-city-view'
 
