@@ -41,37 +41,41 @@ const ok = <T,>(v: T | Error | null): T | null => (v === null || v instanceof Er
 
 /* ---- 1. Postcard hero ------------------------------------------------------------------ */
 
-function HeroPhoto({ photo, failed }: { photo: SitePhoto | null; failed: boolean }) {
-  if (!photo && !failed) return <Skeleton className="h-[45vh] w-full rounded-[1.75rem] md:h-full" label="Loading the photo" />
+/**
+ * Banner frame. The steel city photo is 960x359 with its title printed across the lower right; a 7:2 frame with
+ * the image anchored to the top keeps about the upper 76 % of it, so the printed text falls outside the frame
+ * at every width. Phones get it edge to edge.
+ */
+const BANNER = 'relative -mx-4 aspect-[7/2] overflow-hidden bg-steel-soft md:mx-0 md:rounded-[1.75rem] md:shadow-soft'
+
+function HeroBanner({ photo, failed }: { photo: SitePhoto | null; failed: boolean }) {
+  if (!photo && !failed) return <Skeleton className={`${BANNER} !rounded-none md:!rounded-[1.75rem]`} label="Loading the photo" />
   if (!photo) {
     return (
-      <figure
-        className="relative flex h-[42vh] flex-col overflow-hidden rounded-[1.75rem] border border-leaf/15 bg-leaf-soft p-4 shadow-soft md:h-full md:p-8"
-        data-testid="home-sketch"
-      >
-        <SketchPlaceholder variant="dalma" className="w-full max-md:hidden" />
-        <SketchPlaceholder variant="roundabout" className="min-h-0 w-full flex-1 md:-mt-4" />
-        <figcaption className="font-mono text-xs text-ink md:text-sm">No photo yet: the Dalma ridge and a roundabout, drawn in pen.</figcaption>
+      <figure className={`${BANNER} flex items-end gap-4 border-y border-leaf/15 !bg-leaf-soft px-4 md:border md:px-8`} data-testid="home-sketch">
+        <SketchPlaceholder variant="steelworks" className="h-full min-w-0 flex-1" />
+        <figcaption className="max-w-[12rem] pb-3 font-mono text-xs text-ink md:pb-6 md:text-sm">No photo yet: the steel works, drawn in pen.</figcaption>
       </figure>
     )
   }
   return (
-    <figure className="relative h-[45vh] overflow-hidden rounded-[1.75rem] bg-steel-soft shadow-soft md:h-full" data-testid="home-photo">
-      <div className="grain absolute inset-0">
-        <img
-          src={photoSrc(photo)}
-          {...mediaSize(photo)}
-          alt={photo.caption ?? 'Jamshedpur'}
-          fetchPriority="high"
-          decoding="async"
-          className="h-full w-full object-cover object-[50%_60%]"
-        />
+    <figure className="flex flex-col gap-1.5" data-testid="home-photo">
+      <div className={BANNER}>
+        <div className="grain absolute inset-0">
+          <img
+            src={photoSrc(photo)}
+            {...mediaSize(photo)}
+            alt={photo.caption ?? 'Jamshedpur'}
+            fetchPriority="high"
+            decoding="async"
+            className="h-full w-full object-cover object-top"
+          />
+        </div>
       </div>
-      <figcaption className="absolute inset-x-3 bottom-3 z-10 flex flex-col items-start gap-1">
-        {photo.caption && (
-          <span className="rounded-full bg-ink/80 px-3 py-1 font-mono text-xs text-card">{photo.caption}</span>
-        )}
-        <span className="rounded-2xl bg-card/95 px-3 py-1 font-mono text-[0.7rem] leading-snug text-ink" data-testid="hero-credit">
+      {/* Credit and licence always visible: under the banner on phones, on its top edge from md up. */}
+      <figcaption className="z-20 font-mono text-[0.7rem] leading-snug text-sepia md:absolute md:left-4 md:top-4 md:max-w-[calc(100%-2rem)] md:rounded-2xl md:bg-card/95 md:px-3 md:py-1 md:text-ink">
+        {photo.caption && <span className="max-md:sr-only">{photo.caption} · </span>}
+        <span data-testid="hero-credit">
           <PhotoCredit photo={photo} />
         </span>
       </figcaption>
@@ -82,7 +86,7 @@ function HeroPhoto({ photo, failed }: { photo: SitePhoto | null; failed: boolean
 /** The small tilted print on the paper panel. Square source, so it never runs full width. */
 function Polaroid({ photo }: { photo: SitePhoto }) {
   return (
-    <figure className="w-32 shrink-0 -rotate-[4deg] bg-white p-1.5 pb-1 shadow-lift md:w-48 md:p-2 md:pb-1.5" data-testid="home-polaroid">
+    <figure className="w-32 shrink-0 -rotate-[4deg] bg-white p-1.5 pb-1 shadow-lift md:w-44 md:p-2 md:pb-1.5" data-testid="home-polaroid">
       <div className="grain aspect-square overflow-hidden">
         <img src={photoSrc(photo)} {...mediaSize(photo)} alt={photo.caption ?? 'Jamshedpur from above'} loading="lazy" decoding="async" className="h-full w-full object-cover" />
       </div>
@@ -93,22 +97,22 @@ function Polaroid({ photo }: { photo: SitePhoto }) {
   )
 }
 
+/**
+ * Wide banner across the top, the paper panel overlapping its lower edge from md up (directly below it on phones).
+ * Headline, lead and Plan my day come first in the panel so the button stays above the fold.
+ */
 function Hero({ hero, cityView, photosFailed }: { hero: SitePhoto | null; cityView: SitePhoto | null; photosFailed: boolean }) {
   return (
-    <section aria-label="Welcome" className="grid gap-3 md:h-[calc(100dvh-6.5rem)] md:max-h-[820px] md:min-h-[620px] md:grid-cols-[1.1fr_1fr] md:gap-4">
-      <HeroPhoto photo={hero} failed={photosFailed} />
-      <Card className="relative flex flex-col gap-5 overflow-hidden !p-6 max-md:!pt-4 md:!p-9">
-        <div className="flex items-start justify-between gap-3">
-          {cityView ? <Polaroid photo={cityView} /> : <span />}
-          <Postmark cancel size={72} tilt={-8} className="shrink-0 md:h-[112px] md:w-auto" />
-        </div>
-        <div className="flex flex-col gap-4">
+    <section aria-label="Welcome" className="relative flex flex-col gap-3 md:gap-0">
+      <HeroBanner photo={hero} failed={photosFailed} />
+      <Card className="relative z-10 grid gap-5 !p-5 md:mx-6 md:-mt-10 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-8 md:!p-9 lg:mx-10">
+        <div className="flex flex-col gap-4 md:col-start-2 md:row-start-1">
           <RevealHeadline
             lines={['Build your day', 'in Jamshedpur.']}
             className="font-display text-[2.6rem] font-extrabold leading-[0.92] tracking-[-0.045em] text-leaf-deep sm:text-6xl xl:text-7xl"
           />
           <FadeUp step={2}>
-            <p className="max-w-md text-lg text-ink">
+            <p className="max-w-xl text-lg text-ink">
               Say how long you have and who is with you. We line up the stops, the autos between them and roughly what each leg costs.
             </p>
           </FadeUp>
@@ -118,7 +122,17 @@ function Hero({ hero, cityView, photosFailed }: { hero: SitePhoto | null; cityVi
             </Button>
           </FadeUp>
         </div>
-        <FadeUp step={4} className="mt-auto flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-4 md:contents">
+          {cityView ? (
+            <div className="md:col-start-1 md:row-start-1 md:-mt-20">
+              <Polaroid photo={cityView} />
+            </div>
+          ) : (
+            <span className="md:hidden" />
+          )}
+          <Postmark cancel size={72} tilt={-8} className="shrink-0 md:col-start-3 md:row-start-1 md:h-[104px] md:w-auto" />
+        </div>
+        <FadeUp step={4} className="flex flex-col gap-3 md:col-span-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-t border-dashed border-sepia/30 pt-3 font-mono text-sm text-ink">
             <p>Jamshedpur, Jharkhand</p>
             <p lang="hi">इस्पात · उद्योग · आधुनिकता</p>
