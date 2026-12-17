@@ -7,6 +7,7 @@ import { ICON } from './icons'
 import { Logo } from './Logo'
 import { EASE_EXPO, LINE_STAGGER, useFontsReady, useReducedMotion } from '../lib/motion'
 import { SearchSlot } from './SearchSlot'
+import { useSlashFocus } from '../lib/useSlashFocus'
 
 const DESKTOP_NAV = [
   { to: '/', label: 'Home', end: true },
@@ -45,6 +46,7 @@ const pill = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export function Shell() {
+  useSlashFocus()
   return (
     <div className="flex min-h-dvh flex-col">
       <a

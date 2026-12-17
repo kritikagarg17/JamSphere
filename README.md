@@ -40,7 +40,10 @@ cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /healt
 ```
 - Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/story`, `/saved`; anything else shows the 404 page.
 - `src/lib/api.ts` is the typed client for places, zones, travel and itinerary. Errors arrive as `ApiError` with the server's `code`; when core-api cannot be reached a banner says so.
-- `src/lib/features.ts` holds feature flags (`whyThisStop`, `chat`, `report`, `share`); their slots render only when on.
+- `src/lib/features.ts` holds feature flags (`whyThisStop`, `chat`, `report`, `share`, `map`); their slots render only when on.
+- Search: the nav field and the Discover field show results as you type (250 ms debounce) through `GET /api/places?q=`. Press `/` anywhere to focus search.
+- Open and closed states (`src/lib/hours.ts`) are always computed in IST (fixed +05:30), never in the browser's time zone, the same rule as core-api.
+- Place detail shows photos with their credit line, or a pen sketch when there are none, plus the sourced story parts and the Last verified postmark.
 - Colour tokens live in `src/design/tokens.ts` and `src/index.css`. `npm run contrast` rewrites `docs/contrast.md`, and a test fails if a used pair drops below WCAG AA.
 - Fonts are self-hosted with @fontsource; nothing loads from a font CDN.
 
