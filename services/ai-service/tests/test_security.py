@@ -7,7 +7,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from main import app  # noqa: E402
+from conftest import AUTH  # noqa: E402
+from main import app, docs_settings, token_ok  # noqa: E402
 from ratelimit import LimitMiddleware, RateLimiter, Rule, client_ip  # noqa: E402
 
 CANDIDATE = {"id": "fort", "name": "Fort", "tags": ["heritage"]}
@@ -73,7 +74,7 @@ def test_streamed_body_over_the_cap_is_413():
     assert r.status_code == 413
 
 
-client = TestClient(app)
+client = TestClient(app, headers=AUTH)
 
 
 def test_validation_error_does_not_echo_input():
@@ -99,5 +100,68 @@ def test_unknown_route_uses_error_shape():
     assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
 
 
-def test_docs_and_debug():
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"])
+def test_api_docs_are_off_by_default(path):
     assert app.debug is False
+    assert client.get(path).status_code == 404
+
+
+@pytest.mark.parametrize("flag, off", [("", True), ("0", True), ("true", True), (" 1 ", False), ("1", False)])
+def test_docs_flag_turns_docs_on_only_when_exactly_1(flag, off):
+    settings = docs_settings(flag)
+    assert (settings == {"docs_url": None, "redoc_url": None, "openapi_url": None}) is off
+    assert settings == {} or off
+
+
+def test_docs_flag_default_reads_the_environment(monkeypatch):
+    monkeypatch.delenv("ENABLE_API_DOCS", raising=False)
+    assert docs_settings()["openapi_url"] is None
+    monkeypatch.setenv("ENABLE_API_DOCS", "1")
+    assert docs_settings() == {}
+
+
+# --- service token ---------------------------------------------------------------
+
+@pytest.mark.parametrize("headers", [{}, {"X-Service-Token": "wrong"}, {"X-Service-Token": ""},
+                                     {"X-Service-Token": "test-only-token-and-more"}])
+def test_recommend_needs_the_service_token(headers):
+    r = TestClient(app).post("/recommend", json={"candidates": [CANDIDATE]}, headers=headers)
+    assert r.status_code == 401 and r.json()["error"]["code"] == "unauthorized"
+    assert "test-only-token" not in r.text
+
+
+def test_token_is_checked_before_the_body_is_parsed():
+    r = TestClient(app).post("/recommend", content=b"not json", headers={"content-type": "application/json"})
+    assert r.status_code == 401
+
+
+def test_right_token_is_accepted():
+    assert client.post("/recommend", json={"candidates": [CANDIDATE]}).status_code == 200
+
+
+def test_no_configured_token_refuses_everything(monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_TOKEN", "")
+    assert not token_ok("")
+    assert client.post("/recommend", json={"candidates": [CANDIDATE]}).status_code == 401
+
+
+def test_health_needs_no_token():
+    assert TestClient(app).get("/health").status_code == 200
+
+
+# --- headers and logs ---------------------------------------------------------------
+
+def test_responses_say_nosniff():
+    assert client.get("/health").headers["x-content-type-options"] == "nosniff"
+    assert client.get("/nope").headers["x-content-type-options"] == "nosniff"
+
+
+def test_4xx_and_429_are_logged_without_query_or_body(caplog):
+    caplog.set_level("WARNING", logger="ai-service.requests")
+    client.post("/recommend?key=hidden", json={"candidates": [{"id": "x", "name": "secret-name", "tags": 5}]})
+    one = limited(capacity=1)
+    one.post("/recommend", json={})
+    assert one.post("/recommend", json={}).status_code == 429
+    text = caplog.text
+    assert "POST /recommend 422" in text and "429" in text
+    assert "hidden" not in text and "secret-name" not in text

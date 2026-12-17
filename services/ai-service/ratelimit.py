@@ -11,15 +11,18 @@ The client IP comes from X-Forwarded-For only for the hops we trust: TRUSTED_PRO
 is used. Entries a client writes itself sit to the left of the trusted hops and are never read.
 """
 import ipaddress
+import logging
 import math
 import os
 import threading
 import time
 from collections import OrderedDict
 
+log = logging.getLogger("ai-service.requests")
+
 MAX_TRACKED_IPS = 10_000
 MAX_FORWARDED_LEN = 1_000  # longer X-Forwarded-For headers are not parsed
-EXEMPT_PATHS = ("/health",)  # /health and /health/... : Render's health check and the frontend's wake call
+EXEMPT_PATHS = ("/health",)  # exactly /health: Render's health check and core-api's wake call
 
 
 class Rule:
@@ -75,7 +78,7 @@ class RateLimiter:
         self._lock = threading.Lock()
 
     def rule_for(self, method, path):
-        if any(path == p or path.startswith(p + "/") for p in EXEMPT_PATHS):
+        if path in EXEMPT_PATHS:
             return None
         for m, prefix, rule in self.rules:
             if (m is None or m == method) and path.startswith(prefix):
@@ -110,8 +113,17 @@ def _json(status, code, message, extra=()):
     return status, headers, body
 
 
+def _safe_path(path):
+    """The path for a log line: at most 200 characters, control characters replaced. Never the query string."""
+    return "".join(c if c.isprintable() else "?" for c in path[:200])
+
+
 class LimitMiddleware:
-    """Pure ASGI: refuses too many requests per IP (429) and bodies over MAX_BODY_BYTES (413)."""
+    """Pure ASGI: refuses too many requests per IP (429) and bodies over MAX_BODY_BYTES (413).
+
+    It also adds X-Content-Type-Options: nosniff to every response and logs every 4xx and 5xx response
+    (method, path, status): no query string, headers, body or client address.
+    """
 
     def __init__(self, app, limiter=None, hops=None, max_body=MAX_BODY_BYTES):
         self.app, self.max_body = app, max_body
@@ -125,6 +137,16 @@ class LimitMiddleware:
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
+        outer_send = send
+
+        async def send(message):
+            if message["type"] == "http.response.start":
+                status = message["status"]
+                message = {**message, "headers": [*message.get("headers", []), (b"x-content-type-options", b"nosniff")]}
+                if status >= 400:
+                    log.warning("%s %s %s", scope["method"], _safe_path(scope["path"]), status)
+            await outer_send(message)
+
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
         rule = None if scope["method"] == "OPTIONS" else self.limiter.rule_for(scope["method"], scope["path"])
         if rule is not None:
