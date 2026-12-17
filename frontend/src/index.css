@@ -306,3 +306,18 @@
     animation: none;
   }
 }
+
+/* Waking-up note: fades in once over 300 ms, then stays still. Nothing loops. */
+@keyframes wake-in {
+  from {
+    opacity: 0;
+  }
+}
+.wake-in {
+  animation: wake-in 300ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wake-in {
+    animation: none;
+  }
+}

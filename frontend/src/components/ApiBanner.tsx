@@ -1,14 +1,27 @@
-import { CloudOff } from 'lucide-react'
-import { useEffect, useSyncExternalStore } from 'react'
-import { api, reachability } from '../lib/api'
+import { CloudOff, Sunrise } from 'lucide-react'
+import { useSyncExternalStore } from 'react'
+import { api, reachability, waking } from '../lib/api'
 import { ICON } from './icons'
 
-/** Shown while core-api is unreachable. Checks once on load; any API call can flip it either way. */
+export const WAKING_MESSAGE = 'The server is waking up on free hosting. This can take up to a minute.'
+
+/**
+ * Server state for the whole app. While a request is slow or being retried, a calm waking note
+ * (leaf-soft, no motion beyond a short fade, none at all with reduced motion). If the server stays
+ * away, the signal banner with Try again. Both are polite status regions, so screen readers hear them.
+ */
 export function ApiBanner({ check = () => api.health() }: { check?: () => Promise<unknown> }) {
   const reachable = useSyncExternalStore(reachability.subscribe, reachability.get)
-  useEffect(() => {
-    check().catch(() => {})
-  }, [check])
+  const isWaking = useSyncExternalStore(waking.subscribe, waking.get)
+  if (isWaking)
+    return (
+      <div role="status" className="wake-in border-b border-leaf/15 bg-leaf-soft text-ink">
+        <div className="mx-auto flex min-h-11 max-w-7xl items-center gap-3 px-4 py-2 text-sm">
+          <Sunrise {...ICON} size={18} className="shrink-0 text-leaf-deep" />
+          <p className="flex-1">{WAKING_MESSAGE}</p>
+        </div>
+      </div>
+    )
   if (reachable) return null
   return (
     <div role="status" className="bg-signal text-white">

@@ -1,8 +1,8 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
-import { ApiBanner } from './components/ApiBanner'
-import { createApiClient, reachability, type Place } from './lib/api'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ApiBanner, WAKING_MESSAGE } from './components/ApiBanner'
+import { createApiClient, reachability, WAKE_DEFAULTS, waking, type Place } from './lib/api'
 import { PlaceDetail } from './pages/PlaceDetail'
 import { fakeServer, makePlace } from './test/fixtures'
 import { renderApp, renderWithRouter } from './test/render'
@@ -91,6 +91,7 @@ describe('ApiBanner', () => {
     const client = createApiClient({ fetch })
     const check = () => client.health()
     render(<ApiBanner check={check} />)
+    await check().catch(() => {})
     expect(await screen.findByRole('status')).toHaveTextContent('The JamSphere server is not answering')
     up = true
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
@@ -98,3 +99,27 @@ describe('ApiBanner', () => {
     expect(reachability.get()).toBe(true)
   })
 })
+
+describe('ApiBanner waking state', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    reachability.reset()
+    waking.reset()
+  })
+
+  it('shows the calm waking note while the server wakes, then the normal banner with Try again', async () => {
+    vi.useFakeTimers()
+    const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+    const client = createApiClient({ fetch, wake: WAKE_DEFAULTS })
+    render(<ApiBanner check={() => client.health()} />)
+    const p = client.zones().catch((e: unknown) => e)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByRole('status')).toHaveTextContent(WAKING_MESSAGE)
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    await act(() => vi.advanceTimersByTimeAsync(91_000))
+    await p
+    expect(screen.getByRole('status')).toHaveTextContent('The JamSphere server is not answering')
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
+  })
+})
+

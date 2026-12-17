@@ -1,0 +1,12 @@
+# Cloudflare Pages: serve the app shell for client routes, so a refresh or a shared link works.
+# Listed one by one on purpose: Pages follows these even when a real file matches, so a catch-all
+# "/* /index.html 200" would also answer /assets/*.js and /media/*.jpg with HTML.
+# Any other unknown path still gets index.html through Pages' own SPA fallback (there is no
+# top-level 404.html), and the app shows its Not found page.
+/discover    /index.html 200
+/plan        /index.html 200
+/story       /index.html 200
+/saved       /index.html 200
+/places/*    /index.html 200
+/story/*     /index.html 200
+/saved/*     /index.html 200
