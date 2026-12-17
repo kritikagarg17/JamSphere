@@ -18,7 +18,7 @@ describe('routes and shell', () => {
     ['/discover', 'Discover'],
     ['/plan', 'Plan my day'],
     ['/story', 'A city planned'],
-    ['/saved', 'Saved trips'],
+    ['/saved', 'My plans'],
     ['/no-such-page', 'This road ends'],
   ])('%s renders its page', async (path, heading) => {
     stubFetch(() => ok({ status: 'ok' }))
@@ -35,7 +35,7 @@ describe('routes and shell', () => {
 
     const main = screen.getByRole('navigation', { name: 'Main' })
     expect(within(main).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Discover', 'Plan my day', 'Story'])
-    expect(screen.getByRole('link', { name: 'Saved' })).toHaveAttribute('href', '/saved')
+    expect(screen.getByRole('link', { name: 'My plans' })).toHaveAttribute('href', '/saved')
     expect(within(main).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
 
     const tabs = screen.getByRole('navigation', { name: 'Tabs' })

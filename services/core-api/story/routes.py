@@ -2,6 +2,7 @@
 from flask import Blueprint, current_app, jsonify
 
 story_bp = Blueprint("story", __name__)
+MAX_ID_LEN = 100
 
 
 def _with_photos(chapter):
@@ -16,6 +17,8 @@ def list_chapters():
 
 @story_bp.get("/api/story/<chapter_id>")
 def get_chapter(chapter_id):
+    if len(chapter_id) > MAX_ID_LEN:
+        return jsonify(error={"code": "chapter_not_found", "message": "No chapter with that id"}), 404
     chapter = current_app.config["STORY_CHAPTERS"].get(chapter_id)
     if chapter is None:
         return jsonify(error={"code": "chapter_not_found", "message": f"No chapter with id '{chapter_id}'"}), 404

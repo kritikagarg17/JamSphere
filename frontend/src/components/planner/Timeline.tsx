@@ -116,7 +116,11 @@ export function SourceNote({ source }: { source: ItineraryResponse['source'] }) 
   return (
     <p className="flex items-center gap-1.5 font-mono text-xs text-steel">
       {source === 'recommender' ? <Sparkles {...ICON} size={14} /> : <CircleDashed {...ICON} size={14} />}
-      {source === 'recommender' ? 'Ranked with the AI recommender' : 'Basic ranking used (AI service unavailable)'}
+      {source === 'recommender'
+        ? 'Ranked with the AI recommender'
+        : source === 'shared'
+          ? 'Stops as shared, re-timed against our data'
+          : 'Basic ranking used (AI service unavailable)'}
     </p>
   )
 }

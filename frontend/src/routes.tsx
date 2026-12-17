@@ -6,6 +6,7 @@ import { NotFound } from './pages/NotFound'
 import { PlaceDetail } from './pages/PlaceDetail'
 import { Plan } from './pages/Plan'
 import { Saved, SavedPlanPage } from './pages/Saved'
+import { SharedPlanPage } from './pages/SharedPlan'
 import { Story } from './pages/Story'
 import { StoryChapter } from './pages/StoryChapter'
 
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
       { path: 'story/:chapterId', Component: StoryChapter },
       { path: 'saved', Component: Saved },
       { path: 'saved/:id', Component: SavedPlanPage },
+      { path: 'share', Component: SharedPlanPage },
       { path: '*', Component: NotFound },
     ],
   },

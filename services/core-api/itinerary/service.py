@@ -1,5 +1,5 @@
 """The itinerary pipeline: hard filters -> recommender (baseline fallback) -> optimizer."""
-from planner import plan
+from planner import plan, plan_sequence
 from ranking import filtered_counts
 from recommend import recommend
 from travel import zone_for_place
@@ -17,14 +17,32 @@ def _verification_mix(stops):
     return mix
 
 
+def _shared(req, places, matrix, area_zone_map):
+    """A shared plan: its own places in its own order, re-timed here. Ids not in the data are left out."""
+    by_id = {p["id"]: p for p in places}
+    known = [by_id[i] for i in req["place_ids"] if i in by_id]
+    unknown = len(req["place_ids"]) - len(known)
+    candidates = [{**p, "zone": zone_for_place(p, area_zone_map)} for p in known]
+    result = plan_sequence(candidates, {"date": req["date"], "start": req["start_time"], "end": req["end_time"],
+                                        "start_zone": req["start_zone"], "group": req["group"]}, matrix)
+    notes = [config.SHARED_NOTE]
+    if unknown:
+        notes.append(config.UNKNOWN_IDS_NOTE.format(count=unknown, s="" if unknown == 1 else "s", were="was" if unknown == 1 else "were"))
+    return result, notes, {"results": [], "source": "shared", "fallback_reason": None}, None
+
+
 def build_itinerary(req, places, matrix, area_zone_map, ai_url, ai_timeout):
     """req: output of validate_request. Returns the response body for POST /api/itinerary."""
+    by_id = {p["id"]: p for p in places}
+    if req.get("place_ids") is not None:
+        result, extra_notes, ranked, counts = _shared(req, places, matrix, area_zone_map)
+        return _response(req, result, extra_notes, ranked, counts, by_id)
+
     query = {"interests": req["interests"], "group": req["group"], "month": req["month"],
              "exclude_ids": req["exclude_ids"]}
     counts = filtered_counts(places, query)
     ranked = recommend(places, query, ai_url, timeout=ai_timeout)
 
-    by_id = {p["id"]: p for p in places}
     candidates = []
     for r in ranked["results"][:config.CANDIDATES]:
         p = by_id[r["id"]]
@@ -33,14 +51,17 @@ def build_itinerary(req, places, matrix, area_zone_map, ai_url, ai_timeout):
     result = plan(candidates, {"date": req["date"], "start": req["start_time"], "end": req["end_time"],
                                "start_zone": req["start_zone"], "group": req["group"],
                                "max_stops": req["max_stops"]}, matrix)
+    return _response(req, result, [], ranked, counts, by_id)
 
+
+def _response(req, result, extra_notes, ranked, counts, by_id):
     for s in result["stops"]:
         p = by_id[s["id"]]
         s.update(area=p.get("area"), verification=p.get("verification") or "unverified",
                  last_verified=p.get("last_verified"), verified_source=p.get("verified_source"),
                  entry_fee_inr=p.get("entry_fee_inr"), lat=p.get("lat"), lng=p.get("lng"))
     dropped = result.pop("dropped")
-    notes = result.pop("notes")
+    notes = result.pop("notes") + extra_notes
     mix = _verification_mix(result["stops"])
     if mix["unverified"]:
         notes.append(config.UNVERIFIED_NOTE)
@@ -50,7 +71,7 @@ def build_itinerary(req, places, matrix, area_zone_map, ai_url, ai_timeout):
     return {
         "itinerary": result,
         "dropped": dropped,
-        "filtered_counts": counts,
+        "filtered_counts": counts if counts is not None else {},
         "source": ranked["source"],
         "fallback_reason": ranked["fallback_reason"],
         "note": config.APPROX_NOTE,

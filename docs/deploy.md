@@ -20,6 +20,7 @@
 1. Push the branch you deploy (normally `main`) to GitHub.
 2. Go to dashboard.render.com > New > Blueprint and connect `kritikagarg17/jamsphere`. Render finds `render.yaml` and lists `jamsphere-core-api` and `jamsphere-ai-service`, both free, in Singapore.
 3. Render asks for the two values marked `sync: false`. It asks only on this first creation:
+   - `TRUSTED_PROXY_HOPS`: `1`, set by `render.yaml` (Render's proxy adds the visitor's IP to `X-Forwarded-For`; the rate limiter trusts that one entry only).
    - `CORS_ORIGINS`: the Pages origin, exact, with no trailing slash, for example `https://jamsphere.pages.dev`. Add a custom domain after a comma if you have one. A `*` is refused at startup. If you don't know the Pages URL yet, enter a placeholder and change it in step 3 of the Pages section.
    - `AI_SERVICE_URL`: the ai-service public URL, `https://jamsphere-ai-service.onrender.com` (check the real one on the service page). Free services cannot receive private-network traffic, so it must be the public URL.
 4. Click Apply. Wait for both services to show Live. The health check path for each is `/health`.
@@ -60,8 +61,9 @@ Use a separate key for production. Never reuse the development key.
    | `VITE_MAP_LOGO_URL`, `VITE_MAP_LOGO_LINK` | as in `frontend/.env.example` (MapTiler free plan needs the logo) |
 
 4. Save and Deploy. Note the URL (for example `https://jamsphere.pages.dev`), and make sure `CORS_ORIGINS` on core-api matches it exactly.
-5. `frontend/public/_redirects` sends `/discover`, `/plan`, `/story`, `/saved`, `/places/*`, `/story/*` and `/saved/*` to the app shell, so a refresh or a shared link works. It deliberately has no `/*` rule, because Pages follows redirects even when a real file exists, so a catch-all would answer the JS and photos with HTML. Other unknown paths fall back to `index.html` through Pages' own SPA rule and show the app's Not found page. A test (`src/lib/deployFiles.test.ts`) fails if a route is added without a rule.
-6. `frontend/public/_headers` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Permissions-Policy: geolocation=(self)` on every path.
+5. `frontend/public/_redirects` sends `/discover`, `/plan`, `/story`, `/saved`, `/share`, `/places/*`, `/story/*` and `/saved/*` to the app shell, so a refresh or a shared link works. It deliberately has no `/*` rule, because Pages follows redirects even when a real file exists, so a catch-all would answer the JS and photos with HTML. Other unknown paths fall back to `index.html` through Pages' own SPA rule and show the app's Not found page. A test (`src/lib/deployFiles.test.ts`) fails if a route is added without a rule.
+6. `frontend/public/_headers` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: geolocation=(self)`, `X-Frame-Options: DENY` and a `Content-Security-Policy` on every path (see `docs/security.md`).
+7. **After the first deploy, tighten the CSP:** in `_headers`, replace `https://*.onrender.com` in `connect-src` with the exact core-api URL (for example `https://jamsphere-core-api.onrender.com`). The wildcard lets the page call any Render app, so it is only a placeholder until the real URL is known. Check `/plan` builds a day afterwards (a CSP block shows as a console error).
 
 Changing a `VITE_` variable needs a new deployment: Deployments > latest > Retry deployment.
 
@@ -73,7 +75,9 @@ Changing a `VITE_` variable needs a new deployment: Deployments > latest > Retry
 - [ ] `AI_SERVICE_URL` is the ai-service public https URL. `/health/deps` reports `up`.
 - [ ] Pages: `VITE_API_BASE` points to core-api. Opening the site shows no CORS errors in the console.
 - [ ] Refresh works on `/story`, `/plan`, `/discover`, a `/places/<id>` page and a `/story/<chapter>` page.
-- [ ] Response headers on the site include the three headers above (DevTools > Network > the document).
+- [ ] Response headers on the site include the headers above, the CSP included (DevTools > Network > the document), and the console shows no CSP violations on `/plan`, `/discover?view=map` and `/story`.
+- [ ] `connect-src` names the real core-api URL, not `*.onrender.com`.
+- [ ] Render: `TRUSTED_PROXY_HOPS=1` on both services (render.yaml sets it), so rate limits count real visitor IPs.
 - [ ] MapTiler production key: origins are the live domain only, with no localhost, and the credit and logo show on the map.
 - [ ] Cold start: after 20 minutes idle, open `/plan` and make a plan. The waking note appears, then the plan arrives. If ai-service was asleep, the plan shows the basic-ranking note. The next plan uses the recommender.
 - [ ] Phone check at 375px on the live URL.

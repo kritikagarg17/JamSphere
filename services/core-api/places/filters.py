@@ -7,6 +7,8 @@ from .text import matches as text_matches
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 VERIFICATION = ("unverified", "spot-checked", "visited")
 DEFAULT_LIMIT, MAX_LIMIT = 50, 100
+MAX_PARAM_LEN = 100        # longer values are refused before any parsing
+MAX_FEE, MAX_OFFSET = 100_000, 100_000
 
 
 class InvalidParam(ValueError):
@@ -71,20 +73,26 @@ PARSERS = {
     "q": _text,
     "kid_friendly": _bool,
     "senior_friendly": _bool,
-    "max_fee": lambda n, r: _int(n, r, 0),
+    "max_fee": lambda n, r: _int(n, r, 0, MAX_FEE),
     "season": _month,
     "exclude_avoid_season": _bool,
     "open_at": _datetime,
     "include_irregular": _bool,
     "verification": _verification,
     "limit": lambda n, r: _int(n, r, 1, MAX_LIMIT),
-    "offset": lambda n, r: _int(n, r, 0),
+    "offset": lambda n, r: _int(n, r, 0, MAX_OFFSET),
 }
 
 
+def _bounded(name, raw):
+    if len(raw) > MAX_PARAM_LEN:
+        raise InvalidParam(name, f"must be at most {MAX_PARAM_LEN} characters")
+    return raw
+
+
 def parse_params(args) -> dict:
-    """Validate known params; unknown params are ignored. Raises InvalidParam."""
-    params = {name: parse(name, args[name]) for name, parse in PARSERS.items() if name in args}
+    """Validate known params (the allowlist is PARSERS); unknown params are never read. Raises InvalidParam."""
+    params = {name: parse(name, _bounded(name, args[name])) for name, parse in PARSERS.items() if name in args}
     params.setdefault("limit", DEFAULT_LIMIT)
     params.setdefault("offset", 0)
     return params

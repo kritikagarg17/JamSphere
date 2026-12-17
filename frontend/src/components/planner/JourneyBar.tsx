@@ -12,7 +12,7 @@ const STEPS = [
 /** Your journey: 0 while choosing, 1 while the route is shaped, 2 when the plan is ready. */
 export function JourneyBar({ step, className = '' }: { step: Step; className?: string }) {
   return (
-    <nav aria-label="Your journey" className={`paper-card rounded-[1.75rem] border border-sepia/10 px-4 py-3 shadow-soft md:px-8 ${className}`}>
+    <nav aria-label="Your journey" className={`paper-card print:hidden rounded-[1.75rem] border border-sepia/10 px-4 py-3 shadow-soft md:px-8 ${className}`}>
       <div className="flex items-center justify-center">
       <p aria-hidden="true" className="hidden border-r border-sepia/20 pr-8 mr-8 font-display text-xl font-bold tracking-[-0.02em] text-ink lg:block">
         Your journey

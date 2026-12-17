@@ -26,6 +26,9 @@ services:
       # (free services cannot receive private network traffic, so use the public URL).
       - key: AI_SERVICE_URL
         sync: false
+      # Render's proxy appends the client address to X-Forwarded-For; the rate limiter trusts that one hop only.
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
 
   - type: web
     name: jamsphere-ai-service
@@ -39,3 +42,6 @@ services:
         - services/ai-service/**
     healthCheckPath: /health
     autoDeploy: true
+    envVars:
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"

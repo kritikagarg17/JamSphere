@@ -1,12 +1,18 @@
-import type { ItineraryResponse } from './api'
+import type { ItineraryRequest, ItineraryResponse } from './api'
 import { FIELDS, TRIP_IDEAS, type PlanForm } from './planForm'
+import { cleanRequest, cleanResponse } from './planSchema'
+import { migrateSavedV1, storage as local } from './savedPlans'
+import { parseJson, str } from './safeJson'
 
 /**
- * The /plan form and its latest plan for this browser tab (sessionStorage), so leaving
- * the page and coming back shows the same day. Closing the tab ends it.
+ * The /plan form and its latest plan on this device (localStorage, versioned key), so leaving the page,
+ * closing the tab or going offline and coming back shows the same day.
  * Only the form fields are kept (the chosen start zone included), never a shared position.
  */
-export const SESSION_KEY = 'jamsphere.planSession'
+export const SESSION_KEY = 'jamsphere.planDraft.v2'
+/** Where v1 kept it, per tab: moved over once by migrateStorage(). */
+export const LEGACY_SESSION_KEY = 'jamsphere.planSession'
+const MAX_DRAFT_CHARS = 96 * 1024
 
 /** Router state on links from a plan stop, so the place page can offer the way back. */
 export const FROM_PLAN = { fromPlan: true } as const
@@ -18,18 +24,15 @@ export function cameFromPlan(state: unknown): boolean {
 export interface PlanSession {
   form: PlanForm
   result: ItineraryResponse | null
-  saved: boolean
+  /** The request that made result. */
+  request: ItineraryRequest | null
+  /** The My plans entry for result, once the visitor saved it. */
+  savedId: string | null
   /** The trip idea the form was filled from, if not edited since. */
   idea?: string | null
 }
 
-function storage(): Storage | null {
-  try {
-    return window.sessionStorage
-  } catch {
-    return null
-  }
-}
+const storage = local
 
 /** Copies only the known form fields, so nothing else can ride along into storage. */
 function pickForm(x: unknown): PlanForm | null {
@@ -39,31 +42,53 @@ function pickForm(x: unknown): PlanForm | null {
   for (const k of FIELDS) {
     const v = f[k]
     const list = k === 'group' || k === 'interests'
-    if (list ? !(Array.isArray(v) && v.every((s) => typeof s === 'string')) : typeof v !== 'string') return null
+    if (list ? !(Array.isArray(v) && v.length <= 20 && v.every((s) => typeof s === 'string' && s.length <= 40)) : typeof v !== 'string' || v.length > 80)
+      return null
     out[k] = list ? [...(v as string[])] : v
   }
   return out as unknown as PlanForm
 }
 
-function isResult(x: unknown): x is ItineraryResponse {
-  const r = x as ItineraryResponse | null
-  return Array.isArray(r?.itinerary?.stops) && Array.isArray(r?.itinerary?.legs)
+function parseDraft(raw: string | null | undefined): PlanSession | null {
+  if (!raw) return null
+  const parsed = parseJson(raw, MAX_DRAFT_CHARS) as { v?: unknown; form?: unknown; result?: unknown; request?: unknown; savedId?: unknown; idea?: unknown } | null
+  if (parsed?.v !== 1) return null
+  const form = pickForm(parsed.form)
+  if (!form) return null
+  const result = parsed.result == null ? null : cleanResponse(parsed.result)
+  const request = result && parsed.request != null ? cleanRequest(parsed.request) : null
+  const savedId = result ? str(parsed.savedId, 40) : null
+  const idea = TRIP_IDEAS.some((t) => t.id === parsed.idea) ? (parsed.idea as string) : null
+  return { form, result, request, savedId: savedId && /^[a-z0-9-]+$/.test(savedId) ? savedId : null, idea }
 }
 
-/** Any storage problem, or a stored value of the wrong shape, reads as nothing stored. */
+/** Any storage problem, or a stored value of the wrong shape or size, reads as nothing stored. */
 export function readPlanSession(): PlanSession | null {
   try {
-    const raw = storage()?.getItem(SESSION_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as { v?: unknown; form?: unknown; result?: unknown; saved?: unknown; idea?: unknown }
-    if (parsed?.v !== 1) return null
-    const form = pickForm(parsed.form)
-    if (!form) return null
-    const result = isResult(parsed.result) ? parsed.result : null
-    const idea = TRIP_IDEAS.some((t) => t.id === parsed.idea) ? (parsed.idea as string) : null
-    return { form, result, saved: result !== null && parsed.saved === true, idea }
+    return parseDraft(storage()?.getItem(SESSION_KEY))
   } catch {
     return null
+  }
+}
+
+/**
+ * One-time move of v1 storage: the per-tab draft in sessionStorage and the v1 saved list.
+ * Safe to call on every start; does nothing once the old keys are gone. Never throws.
+ */
+export function migrateStorage(): void {
+  const store = storage()
+  if (!store) return
+  migrateSavedV1(store)
+  try {
+    const old = window.sessionStorage
+    const raw = old.getItem(LEGACY_SESSION_KEY)
+    if (raw === null) return
+    old.removeItem(LEGACY_SESSION_KEY)
+    if (store.getItem(SESSION_KEY)) return // a newer draft already exists here
+    const draft = parseDraft(raw)
+    if (draft) writePlanSession(draft)
+  } catch {
+    // sessionStorage blocked: nothing to move.
   }
 }
 
@@ -71,7 +96,7 @@ export function writePlanSession(s: PlanSession): void {
   try {
     const form = pickForm(s.form)
     if (!form) return
-    storage()?.setItem(SESSION_KEY, JSON.stringify({ v: 1, form, result: s.result, saved: s.saved, idea: s.idea ?? null }))
+    storage()?.setItem(SESSION_KEY, JSON.stringify({ v: 1, form, result: s.result, request: s.request, savedId: s.savedId, idea: s.idea ?? null }))
   } catch {
     // Blocked or full storage: the planner keeps working without it.
   }

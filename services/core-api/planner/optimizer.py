@@ -259,3 +259,76 @@ def plan(candidates, constraints, matrix):
         "finish": hhmm(finish), "dropped": dropped,
         "notes": ["Times and fares are approximate; travel times use the high estimate.", config.FARE_NOTE],
     }
+
+
+def _unplannable(p, c, matrix):
+    """The prefilter's reasons, for one place: a drop entry, or None if the place can be planned."""
+    if p.get("access") == "event_based":
+        return _drop(p, "event_based", "event-based place: no regular hours to plan around")
+    if not isinstance(p.get("avg_visit_minutes"), int) or p["avg_visit_minutes"] <= 0:
+        return _drop(p, "missing_data", "visit duration unknown")
+    if not matrix.has_zone(p.get("zone")):
+        return _drop(p, "missing_data", f"zone unknown ({p.get('zone')!r})")
+    if not windows(p, c["weekday"]):
+        return _drop(p, "closed", f"closed on {c['date'].strftime('%A')}s")
+    return None
+
+
+def plan_sequence(places, constraints, matrix):
+    """Time a fixed list of places in the given order (a shared plan), with the same rules as plan().
+
+    No ranking and no reordering: each place is kept if it fits opening hours, waits and the end time
+    after the stops before it, otherwise it is dropped with a reason. Returns the same shape as plan().
+    """
+    c = _constraints(constraints or {}, matrix)
+    group, kept, dropped = c["group"], [], []
+    t, prev = c["start"], None
+    for p in places:
+        bad = _unplannable(p, c, matrix)
+        if bad:
+            dropped.append(bad)
+            continue
+        leg = choose_leg(prev["zone"] if prev else c["start_zone"], p["zone"], prev, p, group, matrix)
+        d = p["avg_visit_minutes"]
+        placed = fit(t + leg["minutes"]["high"], d, windows(p, c["weekday"]), _max_wait(len(kept)))
+        if placed is None:
+            dropped.append(_drop(p, "closed", f"not open for {d} min when you would reach it"))
+            continue
+        begin, win = placed
+        back = choose_leg(p["zone"], c["end_zone"], p, None, group, matrix)
+        if begin + d + back["minutes"]["high"] > c["end"]:
+            dropped.append(_drop(p, "out_of_time", "no time left to visit it and get back by the end time"))
+            continue
+        kept.append((p, t + leg["minutes"]["high"], begin, begin + d, win, leg))
+        t, prev = begin + d, p
+
+    shift = 0
+    if kept and kept[0][2] - kept[0][1] > config.MAX_WAIT_MIN:
+        shift = kept[0][2] - kept[0][1]
+        kept[0] = (kept[0][0], kept[0][2], *kept[0][2:])
+    stops, legs, prev_name = [], [], c["start_zone"]
+    for order, (p, arrive, begin, depart, win, leg) in enumerate(kept, start=1):
+        legs.append(_leg_out(leg, prev_name, p.get("name")))
+        stops.append({
+            "order": order, "id": p["id"], "name": p.get("name"), "zone": p["zone"], "access": p.get("access"),
+            "arrive": hhmm(arrive), "visit_start": hhmm(begin), "depart": hhmm(depart),
+            "wait_minutes": begin - arrive, "visit_minutes": p["avg_visit_minutes"],
+            "open_window": None if p.get("access") == EXTERIOR else f"{hhmm(win[0])}-{hhmm(win[1])}",
+        })
+        prev_name = p.get("name")
+    finish = c["start"]
+    if kept:
+        last = kept[-1][0]
+        back = choose_leg(last["zone"], c["end_zone"], last, None, group, matrix)
+        legs.append(_leg_out(back, prev_name, c["end_zone"]))
+        finish = kept[-1][3] + back["minutes"]["high"]
+    return {
+        "date": c["date"].isoformat(), "weekday": c["weekday"], "start": hhmm(c["start"]),
+        "end": hhmm(c["end"]), "suggested_departure": hhmm(c["start"] + shift), "start_zone": c["start_zone"],
+        "end_zone": c["end_zone"], "group": group, "stops": stops, "legs": legs,
+        "travel_minutes_high": sum(leg["minutes"]["high"] for leg in legs),
+        "total_fare_inr": {"low": sum(leg["fare_inr"]["low"] for leg in legs),
+                           "high": sum(leg["fare_inr"]["high"] for leg in legs)},
+        "finish": hhmm(finish), "dropped": dropped,
+        "notes": ["Times and fares are approximate; travel times use the high estimate.", config.FARE_NOTE],
+    }
