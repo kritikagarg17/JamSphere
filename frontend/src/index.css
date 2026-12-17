@@ -99,10 +99,12 @@
   color: var(--color-leaf-deep);
   text-decoration: underline;
 }
-.js-map .leaflet-bar a {
-  width: 2.25rem;
-  height: 2.25rem;
-  line-height: 2.25rem;
+/* 44px zoom buttons: the minimum tap target (specific enough to beat leaflet.css's .leaflet-touch 30px rule). */
+.js-map .leaflet-bar a,
+.js-map .leaflet-control-zoom.leaflet-bar a[role='button'] {
+  width: 2.75rem;
+  height: 2.75rem;
+  line-height: 2.75rem;
   color: var(--color-ink);
   background: var(--color-card);
 }
@@ -119,9 +121,11 @@
 }
 
 /* Plan stops: spark fill, ink number, name beside. */
+/* The marker box is 44px (tap target); the visible pin is 32px inside it. */
 .leaflet-marker-icon.js-stop {
   display: flex;
   align-items: center;
+  padding-left: 6px;
 }
 .js-stop__num {
   display: grid;
@@ -140,7 +144,7 @@
 .js-stop__label {
   display: none;
   position: absolute;
-  left: 36px;
+  left: 42px;
   max-width: 11rem;
   overflow: hidden;
   text-overflow: ellipsis;

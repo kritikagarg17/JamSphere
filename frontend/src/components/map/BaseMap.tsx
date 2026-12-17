@@ -181,7 +181,7 @@ export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, padBottom 
           <Fullscreen {...ICON} size={18} />
         </button>
       )}
-      {!still && !touch && !hintSeen && !failed && <p className={`${pill} right-3 top-3`}>Click the map, then scroll to zoom</p>}
+      {!still && !touch && !hintSeen && !failed && <p className={`${pill} right-3 top-3 max-w-[calc(100%-5rem)]`}>Click the map, then scroll to zoom</p>}
       {!still && touch && twoFingers && (
         <p role="status" className={`${pill} left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap`}>
           Use two fingers to move the map
