@@ -5,7 +5,7 @@ import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 import { PlaceDetail } from './pages/PlaceDetail'
 import { Plan } from './pages/Plan'
-import { Saved } from './pages/Saved'
+import { Saved, SavedPlanPage } from './pages/Saved'
 import { Story } from './pages/Story'
 
 export const routes: RouteObject[] = [
@@ -19,6 +19,7 @@ export const routes: RouteObject[] = [
       { path: 'plan', Component: Plan },
       { path: 'story', Component: Story },
       { path: 'saved', Component: Saved },
+      { path: 'saved/:id', Component: SavedPlanPage },
       { path: '*', Component: NotFound },
     ],
   },
