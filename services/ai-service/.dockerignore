@@ -17,3 +17,4 @@ tests
 !.env.example
 Dockerfile
 .dockerignore
+requirements-dev.txt

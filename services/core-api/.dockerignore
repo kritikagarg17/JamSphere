@@ -17,3 +17,10 @@ tests
 !.env.example
 Dockerfile
 .dockerignore
+requirements-dev.txt
+# Git-ignored working files and dumps that must never reach an image.
+data/spotcheck.csv
+data/*.bak
+*.bak
+*.sql
+*.dump
