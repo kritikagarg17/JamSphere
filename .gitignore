@@ -12,3 +12,8 @@ dist/
 # Spot-check working files
 services/core-api/data/spotcheck.csv
 services/core-api/data/places.json.bak
+
+# Local env files with real keys (frontend/.env.example lists the names)
+.env.local
+.env.*.local
+frontend/.env.local

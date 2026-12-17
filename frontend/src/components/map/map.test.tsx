@@ -3,7 +3,8 @@ import { point, type Map as LeafletMap, type TileLayer } from 'leaflet'
 import { describe, expect, it, vi } from 'vitest'
 import type { Bounds } from '../../lib/mapData'
 import { media } from '../../test/setup'
-import { BaseMap, OSM_TILES } from './BaseMap'
+import { BaseMap } from './BaseMap'
+import { OSM_TILES, tileConfig } from '../../lib/mapTiles'
 import { WHEEL_HINT_KEY } from './view'
 
 function tiles(map: LeafletMap): TileLayer {
@@ -22,6 +23,34 @@ describe('BaseMap', () => {
     expect(OSM_TILES).toBe('https://tile.openstreetmap.org/{z}/{x}/{y}.png')
     expect(tiles(map!).options.attribution).toContain('OpenStreetMap')
     expect(screen.getByRole('region', { name: 'Test map' }).querySelector('.leaflet-control-attribution')).toHaveTextContent('OpenStreetMap contributors')
+  })
+
+  it('asks for tiles with the referrer policy OSM requires', () => {
+    let map: LeafletMap | null = null
+    render(<BaseMap label="Test map" bounds={null} onMap={(m) => (map = m)} />)
+    expect(tiles(map!).options.referrerPolicy).toBe('strict-origin-when-cross-origin')
+    const img = screen.getByRole('region', { name: 'Test map' }).querySelector<HTMLImageElement>('img.leaflet-tile')
+    expect(img?.referrerPolicy).toBe('strict-origin-when-cross-origin')
+    expect(screen.getByRole('region', { name: 'Test map' }).querySelector('.js-tile-logo')).toBeNull()
+  })
+
+  it('a keyed provider gets its own credit and logo next to the OSM credit, and 512 px tiles keep the zoom right', () => {
+    const keyed = tileConfig({
+      VITE_MAP_TILE_URL: 'https://tiles.example.test/{z}/{x}/{y}.png?key=placeholder',
+      VITE_MAP_ATTRIBUTION: '&copy; <a href="https://example.test/copyright">Example Tiles</a>',
+      VITE_MAP_TILE_SIZE: '512',
+      VITE_MAP_LOGO_URL: 'https://example.test/logo.svg',
+      VITE_MAP_LOGO_LINK: 'https://example.test/',
+    })
+    let map: LeafletMap | null = null
+    render(<BaseMap label="Test map" bounds={null} tiles={keyed} onMap={(m) => (map = m)} />)
+    const layer = tiles(map!)
+    expect(layer.options).toMatchObject({ tileSize: 512, zoomOffset: -1, referrerPolicy: 'strict-origin-when-cross-origin' })
+    const region = screen.getByRole('region', { name: 'Test map' })
+    expect(region.querySelector('.leaflet-control-attribution')).toHaveTextContent('© Example Tiles © OpenStreetMap contributors')
+    const logo = region.querySelector('.leaflet-control-attribution img.js-tile-logo')
+    expect(logo).toHaveAttribute('src', 'https://example.test/logo.svg')
+    expect(logo?.closest('a')).toHaveAttribute('href', 'https://example.test/')
   })
 
   it('says plainly when tiles fail, and drops the message once a tile loads', () => {
