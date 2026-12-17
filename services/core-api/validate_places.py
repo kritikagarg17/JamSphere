@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 
 from places.media import (
-    MEDIA_COLUMNS, MEDIA_PATH, STORIES_PATH, STORY_COLUMNS, is_example, media_row_errors, read_rows,
+    MEDIA_COLUMNS, MEDIA_PATH, SITE_PHOTO_IDS, STORIES_PATH, STORY_COLUMNS, is_example, media_row_errors, read_rows,
     story_row_errors,
 )
 
@@ -73,11 +73,12 @@ def validate_places(places):
 
 
 def validate_media(path, place_ids):
-    """Errors in place_media.csv. Example rows are skipped."""
+    """Errors in place_media.csv. Example rows are skipped; SITE_PHOTO_IDS count as known ids."""
     rows, errors = read_rows(path, MEDIA_COLUMNS)
+    known = set(place_ids) | SITE_PHOTO_IDS
     for line, row in rows:
         if not is_example(row):
-            errors += [f"{Path(path).name} line {line}: {e}" for e in media_row_errors(row, place_ids)]
+            errors += [f"{Path(path).name} line {line}: {e}" for e in media_row_errors(row, known)]
     return errors
 
 
