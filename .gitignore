@@ -17,3 +17,6 @@ services/core-api/data/places.json.bak
 .env.local
 .env.*.local
 frontend/.env.local
+
+# Local security audit report, never committed
+AUDIT.md
