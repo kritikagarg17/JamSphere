@@ -8,6 +8,14 @@ from . import config
 
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$|^24:00$")
 
+# The only fields a request may carry; anything else is refused, so nothing unexpected reaches the planner.
+FIELDS = frozenset({"date", "start_time", "end_time", "start_zone", "group", "interests", "exclude_ids",
+                    "max_stops", "place_ids"})
+MAX_TEXT = 80          # longest interest word or place id accepted
+MAX_INTERESTS = 20
+MAX_EXCLUDE = 200
+MAX_PLACE_IDS = 30     # a shared plan carries at most this many stops
+
 
 class InvalidRequest(ValueError):
     def __init__(self, code, message):
@@ -25,9 +33,13 @@ def _require(body, field):
     return body[field]
 
 
-def _strings(field, value):
+def _strings(field, value, max_items):
     if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
         raise _bad(field, "must be a list of non-empty strings")
+    if len(value) > max_items:
+        raise _bad(field, f"must list at most {max_items} items")
+    if any(len(v) > MAX_TEXT for v in value):
+        raise _bad(field, f"each item must be at most {MAX_TEXT} characters")
     return [v.strip() for v in value]
 
 
@@ -40,6 +52,11 @@ def validate_request(body, zones):
     """Returns a clean request dict, or raises InvalidRequest. zones: valid zone names."""
     if not isinstance(body, dict):
         raise InvalidRequest("invalid_body", "Request body must be a JSON object")
+    unknown_fields = sorted(k for k in body if k not in FIELDS)
+    if unknown_fields:
+        # Names are shortened so a hostile key is not echoed back at length.
+        names = ", ".join(repr(k[:30]) for k in unknown_fields[:5])
+        raise InvalidRequest("unknown_field", f"unknown field {names}; allowed: {', '.join(sorted(FIELDS))}")
 
     raw_date = _require(body, "date")
     try:
@@ -60,28 +77,41 @@ def validate_request(body, zones):
 
     zone = _require(body, "start_zone")
     if not isinstance(zone, str) or zone not in zones:
-        raise _bad("start_zone", f"unknown zone {zone!r}. See /api/zones")
+        shown = repr(zone[:MAX_TEXT]) if isinstance(zone, str) else "of the wrong type"
+        raise _bad("start_zone", f"unknown zone {shown}. See /api/zones")
 
     group = _require(body, "group")
     group = [group] if isinstance(group, str) else group
-    group = _strings("group", group)
+    group = _strings("group", group, len(GROUPS))
     if not group:
         raise _bad("group", f"must name at least one of {sorted(GROUPS)}")
     unknown = sorted(set(group) - GROUPS)
     if unknown:
         raise _bad("group", f"unknown {unknown}; use {sorted(GROUPS)}")
 
-    interests = _strings("interests", _require(body, "interests"))
-    if not interests:
+    place_ids = None
+    if body.get("place_ids") is not None:
+        place_ids = _strings("place_ids", body["place_ids"], MAX_PLACE_IDS)
+        if not place_ids:
+            raise _bad("place_ids", "must list at least one place id")
+        if len(set(place_ids)) != len(place_ids):
+            raise _bad("place_ids", "must not repeat a place")
+
+    interests = _strings("interests", _require(body, "interests"), MAX_INTERESTS)
+    # A shared plan names its places, so it needs no interests to rank them.
+    if not interests and place_ids is None:
         raise _bad("interests", "must list at least one interest (for example \"heritage\" or \"food\"); "
                                 "with none, no place can be ranked and the plan would be empty")
 
-    exclude = _strings("exclude_ids", body.get("exclude_ids") or [])
+    exclude = _strings("exclude_ids", body.get("exclude_ids") or [], MAX_EXCLUDE)
 
     max_stops = body.get("max_stops", config.DEFAULT_MAX_STOPS)
     if isinstance(max_stops, bool) or not isinstance(max_stops, int) or not 1 <= max_stops <= config.MAX_STOPS_LIMIT:
         raise _bad("max_stops", f"must be a whole number between 1 and {config.MAX_STOPS_LIMIT}")
 
-    return {"date": day.isoformat(), "month": day.strftime("%b").lower(), **times, "start_zone": zone,
-            "group": sorted(set(group)), "interests": interests, "exclude_ids": sorted(set(exclude)),
-            "max_stops": max_stops}
+    clean = {"date": day.isoformat(), "month": day.strftime("%b").lower(), **times, "start_zone": zone,
+             "group": sorted(set(group)), "interests": interests, "exclude_ids": sorted(set(exclude)),
+             "max_stops": max_stops}
+    if place_ids is not None:
+        clean["place_ids"] = place_ids
+    return clean

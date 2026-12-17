@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, jsonify, request
 from .zones import zone_centres
 
 travel_bp = Blueprint("travel", __name__)
+MAX_ZONE_LEN = 80
 
 
 def error(status, code, message):
@@ -28,6 +29,8 @@ def get_travel():
         value = (request.args.get(param) or "").strip()
         if not value:
             return error(400, "missing_parameter", f"'{param}' is required")
+        if len(value) > MAX_ZONE_LEN:
+            return error(400, "invalid_parameter", f"'{param}' must be at most {MAX_ZONE_LEN} characters")
         if not matrix.has_zone(value):
             return error(404, "zone_not_found", f"No zone named '{value}'. See /api/zones")
         names[param] = value

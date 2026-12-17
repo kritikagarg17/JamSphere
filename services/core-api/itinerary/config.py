@@ -8,3 +8,5 @@ APPROX_NOTE = ("Times and fares are approximate: travel times come from a zone-t
                "not live traffic, and the plan uses the high end of each range.")
 UNVERIFIED_NOTE = "Some stops are unverified: check opening hours before you go."
 DEPARTURE_NOTE = "Your first stop opens later, so leave at {departure} instead of {start}."
+SHARED_NOTE = "Opened from a shared link: the stops are as shared, re-timed here against today's data."
+UNKNOWN_IDS_NOTE = "{count} place{s} in the link could not be found on JamSphere and {were} left out."

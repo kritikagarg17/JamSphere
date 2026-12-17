@@ -8,16 +8,23 @@ from cors import init_cors
 from itinerary import itinerary_bp
 from places import make_repository, places_bp
 from places.media import PlaceMedia
+from ratelimit import init_rate_limit
 from recommend import warmup
 from recommend.config import RECOMMENDER_TIMEOUT_S
 from story import StoryChapters, StoryMedia, story_bp
 from travel import load_area_zone_map, load_travel_matrix, travel_bp
 
 
+MAX_BODY_BYTES = 16 * 1024
+
+
 def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, place_media=None, story_chapters=None,
-               story_media=None, cors_origins=None):
+               story_media=None, cors_origins=None, rate_limiter=None, trusted_proxy_hops=None):
     app = Flask(__name__)
+    # Request bodies are small JSON objects; anything bigger is refused with 413 before it is read.
+    app.config["MAX_CONTENT_LENGTH"] = MAX_BODY_BYTES
     init_cors(app, cors_origins)
+    init_rate_limit(app, rate_limiter, trusted_proxy_hops)
     app.config["PLACE_REPOSITORY"] = place_repository or make_repository()
     app.config["PLACE_MEDIA"] = place_media or PlaceMedia()
     app.config["STORY_CHAPTERS"] = story_chapters or StoryChapters()
@@ -53,9 +60,17 @@ def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, pl
     app.register_blueprint(itinerary_bp)
     app.register_blueprint(story_bp)
 
+    @app.after_request
+    def security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        return response
+
     @app.errorhandler(HTTPException)
     def http_error(e):
         code = (e.name or "error").lower().replace(" ", "_")
+        if e.code == 413:
+            return jsonify(error={"code": "body_too_large",
+                                  "message": f"Request body must be {MAX_BODY_BYTES // 1024} KB or less"}), 413
         return jsonify(error={"code": code, "message": e.description}), e.code
 
     @app.errorhandler(Exception)
@@ -69,4 +84,5 @@ def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, pl
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=True)
+    # Local runs only; production uses gunicorn (Dockerfile), which never enables the debugger.
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=os.getenv("FLASK_DEBUG") == "1")

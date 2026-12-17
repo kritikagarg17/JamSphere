@@ -115,6 +115,7 @@ def test_ai_service_slow_falls_back_within_timeout(fake):
 @pytest.mark.parametrize("status,body,reason", [
     (500, {"detail": "boom"}, "http_500"),
     (422, {"detail": []}, "http_422"),
+    (429, {"error": {"code": "rate_limited", "message": "Too many requests."}}, "http_429"),
     (200, b"<html>not json</html>", "bad_response"),
     (200, {"ranked": []}, "bad_response"),
     (200, {"results": [{"id": "invented-place", "score": 0.9, "matched_terms": []}]}, "bad_response"),

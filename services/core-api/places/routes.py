@@ -4,6 +4,7 @@ from flask import Blueprint, current_app, jsonify, request
 from .filters import InvalidParam, apply_filters, parse_params
 
 places_bp = Blueprint("places", __name__)
+MAX_ID_LEN = 100
 
 
 def error(status: int, code: str, message: str):
@@ -32,6 +33,8 @@ def list_places():
 
 @places_bp.get("/api/places/<place_id>")
 def get_place(place_id):
+    if len(place_id) > MAX_ID_LEN:
+        return error(404, "place_not_found", "No place with that id")
     place = _repo().get(place_id)
     if place is None:
         return error(404, "place_not_found", f"No place with id '{place_id}'")

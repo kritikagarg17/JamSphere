@@ -1,18 +1,22 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 Group = Literal["kids", "seniors", "couple", "friends", "solo"]
+# Bounds well above the real data (ids up to 50 characters, descriptions up to about 300).
+Id = Annotated[str, StringConstraints(min_length=1, max_length=100)]
+Word = Annotated[str, StringConstraints(max_length=80)]
+Name = Annotated[str, StringConstraints(max_length=200)]
 MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 
 
 class Candidate(BaseModel):
     model_config = ConfigDict(extra="ignore")
-    id: str = Field(min_length=1)
-    name: str
-    category: list[str] = []
-    tags: list[str] = []
-    description: str = ""
+    id: Id
+    name: Name
+    category: list[Word] = Field(default=[], max_length=20)
+    tags: list[Word] = Field(default=[], max_length=50)
+    description: Annotated[str, StringConstraints(max_length=5000)] = ""
     kid_friendly: bool | None = None
     senior_friendly: bool | None = None
     iconic: bool = False
@@ -21,10 +25,11 @@ class Candidate(BaseModel):
 
 
 class RecommendRequest(BaseModel):
-    interests: list[str] = Field(default=[], max_length=20)
-    group: list[Group] = []
-    month: str | None = None
-    exclude_ids: list[str] = []
+    model_config = ConfigDict(extra="forbid")
+    interests: list[Word] = Field(default=[], max_length=20)
+    group: list[Group] = Field(default=[], max_length=5)
+    month: Annotated[str, StringConstraints(max_length=20)] | None = None
+    exclude_ids: list[Id] = Field(default=[], max_length=1000)
     candidates: list[Candidate] = Field(max_length=1000)
 
     @field_validator("month")
