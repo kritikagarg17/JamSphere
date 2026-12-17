@@ -1,21 +1,21 @@
-import { Bookmark, CloudOff, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { CloudOff, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { BottomSheet } from '../components/BottomSheet'
 import { ICON } from '../components/icons'
 import { JourneyBar, type Step } from '../components/planner/JourneyBar'
+import { PlanActions } from '../components/planner/PlanActions'
 import { PlanForm } from '../components/planner/PlanForm'
 import { MissingPlaces, PlanNotes, SourceNote, Timeline } from '../components/planner/Timeline'
 import { TripIdeas } from '../components/planner/TripIdeas'
 import { Skeleton } from '../components/Skeleton'
 import { PlanMap } from '../components/map/lazy'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
-import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type ItineraryResponse, type LatLng, type Zone } from '../lib/api'
+import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type ItineraryRequest, type ItineraryResponse, type LatLng, type Zone } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { DEFAULT_ZONE, defaultForm, mapApiError, toRequest, TRIP_IDEAS, validate, type FieldErrors, type PlanForm as Form } from '../lib/planForm'
 import { useReducedMotion } from '../lib/motion'
 import { clearPlanSession, FROM_PLAN, readPlanSession, writePlanSession } from '../lib/planSession'
-import { savePlan } from '../lib/savedPlans'
+import { defaultName } from '../lib/savedPlans'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useMyLocation } from '../lib/useMyLocation'
 import { Page } from './Page'
@@ -23,7 +23,7 @@ import { Page } from './Page'
 type Status =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'done'; data: ItineraryResponse; saved: boolean }
+  | { kind: 'done'; data: ItineraryResponse; request: ItineraryRequest; savedId: string | null }
   | { kind: 'failed'; message: string }
 
 const STEP: Record<Status['kind'], Step> = { idle: 0, failed: 0, loading: 1, done: 2 }
@@ -91,7 +91,7 @@ function MapPanel({
 }) {
   const it = data?.itinerary
   return (
-    <section aria-label="Map" className={`paper-card flex flex-col gap-3 rounded-[1.75rem] border border-sepia/10 p-3 shadow-soft ${className}`}>
+    <section aria-label="Map" className={`paper-card flex flex-col print:hidden gap-3 rounded-[1.75rem] border border-sepia/10 p-3 shadow-soft ${className}`}>
       <PlanMap
         stops={it?.stops ?? []}
         zones={zones}
@@ -128,12 +128,14 @@ function Results({
   onSelect,
   idea,
   wide,
+  onSaved,
 }: {
   status: Status
   activeId: string | null
   onSelect: (id: string) => void
   idea: string | null
   wide: boolean
+  onSaved: (id: string) => void
 }) {
   if (status.kind === 'idle') return null
   if (status.kind === 'loading') return <ShapingSkeleton />
@@ -144,19 +146,13 @@ function Results({
         {status.message}
       </p>
     )
-  const { data, saved } = status
+  const { data, request, savedId } = status
   const ideaTitle = TRIP_IDEAS.find((t) => t.id === idea)?.title
   return (
     <div className="flex flex-col gap-4">
       {ideaTitle && <ShowingIdea title={ideaTitle} wide={wide} />}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <SourceNote source={data.source} />
-        {saved && (
-          <Link to="/saved" className="inline-flex min-h-11 items-center gap-1.5 font-mono text-xs text-leaf hover:underline">
-            <Bookmark {...ICON} size={14} /> Saved on this device
-          </Link>
-        )}
-      </div>
+      <SourceNote source={data.source} />
+      <PlanActions request={request} response={data} name={ideaTitle ?? defaultName(request)} savedId={savedId} onSaved={(p) => onSaved(p.id)} />
       {data.itinerary.stops.length ? <Timeline data={data} activeId={activeId} onSelect={onSelect} linkState={FROM_PLAN} /> : <EmptyPlan />}
       <PlanNotes data={data} />
       <MissingPlaces data={data} linkState={FROM_PLAN} />
@@ -183,10 +179,12 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   const [errors, setErrors] = useState<FieldErrors>({})
   const [summary, setSummary] = useState<string[]>([])
   const [status, setStatus] = useState<Status>(() =>
-    restored?.result ? { kind: 'done', data: restored.result, saved: restored.saved } : { kind: 'idle' },
+    restored?.result ? { kind: 'done', data: restored.result, request: restored.request ?? toRequest(restored.form), savedId: restored.savedId } : { kind: 'idle' },
   )
-  // The last finished plan: a plan that is loading or failed never replaces it in the session.
-  const lastGood = useRef<{ data: ItineraryResponse; saved: boolean } | null>(restored?.result ? { data: restored.result, saved: restored.saved } : null)
+  // The last finished plan: a plan that is loading or failed never replaces it in the stored draft.
+  const lastGood = useRef<{ data: ItineraryResponse; request: ItineraryRequest; savedId: string | null } | null>(
+    restored?.result ? { data: restored.result, request: restored.request ?? toRequest(restored.form), savedId: restored.savedId } : null,
+  )
   const [sheetOpen, setSheetOpen] = useState(false)
   const [announce, setAnnounce] = useState('')
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -215,9 +213,9 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
 
   // Keep this tab's form and latest plan. Only form fields go in: never the shared position.
   useEffect(() => {
-    if (status.kind === 'done') lastGood.current = { data: status.data, saved: status.saved }
+    if (status.kind === 'done') lastGood.current = { data: status.data, request: status.request, savedId: status.savedId }
     const good = lastGood.current
-    writePlanSession({ form, result: good?.data ?? null, saved: good?.saved ?? false, idea: ideaId })
+    writePlanSession({ form, result: good?.data ?? null, request: good?.request ?? null, savedId: good?.savedId ?? null, idea: ideaId })
   }, [form, status, ideaId])
 
   function newPlan() {
@@ -275,8 +273,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
     setSheetOpen(false)
     try {
       const data = await client.itinerary(request, ctl.signal)
-      const saved = data.itinerary.stops.length > 0 && savePlan(request, data) !== null
-      setStatus({ kind: 'done', data, saved })
+      setStatus({ kind: 'done', data, request, savedId: null })
       results.current?.focus({ preventScroll: true })
       // On phones the results sit below the map: bring them into view.
       if (!wide) results.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
@@ -326,7 +323,14 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   const data = status.kind === 'done' ? status.data : null
   const resultsEl = (
     <div ref={results} tabIndex={-1} aria-live="polite" aria-busy={status.kind === 'loading'} className="scroll-mt-28 focus:outline-none">
-      <Results status={status} activeId={activeId} onSelect={selectStop} idea={ideaId} wide={wide} />
+      <Results
+        status={status}
+        activeId={activeId}
+        onSelect={selectStop}
+        idea={ideaId}
+        wide={wide}
+        onSaved={(id) => setStatus((s) => (s.kind === 'done' ? { ...s, savedId: id } : s))}
+      />
     </div>
   )
 
@@ -337,8 +341,8 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       </p>
       {wide ? (
         <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-[20rem_minmax(0,1fr)_27rem] items-start gap-4">
-            <aside aria-label="Plan details" className="sticky top-24 flex flex-col gap-4 rounded-[1.75rem] bg-leaf p-5 text-white shadow-soft">
+          <div className="grid grid-cols-[20rem_minmax(0,1fr)_27rem] items-start gap-4 print:block">
+            <aside aria-label="Plan details" className="sticky top-24 flex print:hidden flex-col gap-4 rounded-[1.75rem] bg-leaf p-5 text-white shadow-soft">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold tracking-[-0.02em]">Your day</h2>
                 <NewPlanButton onClick={newPlan} light />
@@ -356,7 +360,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       ) : (
         <div className="flex flex-col gap-4">
           <JourneyBar step={STEP[status.kind]} />
-          <div className="paper-card flex items-center justify-between gap-3 rounded-[1.75rem] border border-sepia/10 p-4 shadow-soft">
+          <div className="paper-card flex items-center justify-between gap-3 rounded-[1.75rem] border border-sepia/10 p-4 shadow-soft print:hidden">
             <p className="flex min-w-0 flex-col font-mono text-sm text-ink">
               <span>{formatDate(form.date) ?? 'No date'}</span>
               <span>
@@ -376,14 +380,14 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
             </button>
           </div>
           {status.kind !== 'idle' && (
-            <div className="-mt-2 flex justify-end">
+            <div className="-mt-2 flex justify-end print:hidden">
               <NewPlanButton onClick={newPlan} />
             </div>
           )}
           <TripIdeas onPick={pickIdea} active={ideaId} compact />
           <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className={data ? 'h-[28rem]' : myLocation.position ? 'h-[20rem]' : 'h-[16rem]'} />
           {status.kind === 'idle' && (
-            <p className="text-center text-sepia">Pick a trip idea or tap Edit plan, then build your day.</p>
+            <p className="text-center text-sepia print:hidden">Pick a trip idea or tap Edit plan, then build your day.</p>
           )}
           {resultsEl}
           <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Your day" returnFocus={editButton}>

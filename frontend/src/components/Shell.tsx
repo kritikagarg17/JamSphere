@@ -106,7 +106,7 @@ export function Shell() {
       <ScrollRestoration />
       <ApiBanner />
 
-      <NavEntrance className="sticky top-0 z-30 px-3 pt-3 md:px-6 md:pt-4">
+      <NavEntrance className="sticky top-0 z-30 px-3 pt-3 md:px-6 md:pt-4 print:hidden">
         <header className="paper-card isolate mx-auto flex max-w-7xl items-center gap-3 rounded-full border border-sepia/10 px-3 py-1.5 shadow-soft">
           <Logo />
           <nav aria-label="Main" className="hidden flex-1 justify-center md:flex">
@@ -135,7 +135,7 @@ export function Shell() {
             }
           >
             <Bookmark {...ICON} size={18} />
-            <span className="sr-only md:not-sr-only">Saved</span>
+            <span className="sr-only md:not-sr-only">My plans</span>
           </NavLink>
         </header>
       </NavEntrance>
@@ -146,7 +146,7 @@ export function Shell() {
         </RouteFade>
       </main>
 
-      <NavEntrance className="fixed inset-x-0 bottom-0 z-30 md:hidden">
+      <NavEntrance className="fixed inset-x-0 bottom-0 z-30 md:hidden print:hidden">
         <nav aria-label="Tabs" className="paper-card border-t border-sepia/15 pb-[env(safe-area-inset-bottom)] shadow-lift">
           <ul className="grid grid-cols-4">
             {TABS.map(({ to, label, Icon, end }) => (

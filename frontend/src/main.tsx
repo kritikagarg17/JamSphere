@@ -11,9 +11,12 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { wakeServer } from './lib/api'
+import { migrateStorage } from './lib/planSession'
 
 // Free hosting sleeps when idle: start waking core-api (and, through it, ai-service) right away.
 wakeServer()
+// v1 kept the draft per tab and auto-saved plans under an old key: move both once.
+migrateStorage()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

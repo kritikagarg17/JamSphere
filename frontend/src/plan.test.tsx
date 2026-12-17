@@ -164,7 +164,9 @@ describe('Plan my day', () => {
 
     // Step bar and saving.
     expect(screen.getByRole('navigation', { name: 'Your journey' }).querySelector('[aria-current="step"]')).toHaveTextContent('Review plan')
-    expect(screen.getByRole('link', { name: /Saved on this device/ })).toBeInTheDocument()
+    expect(listSaved()).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'Save plan' }))
+    expect(screen.getByRole('link', { name: 'Saved' })).toBeInTheDocument()
     expect(listSaved()).toHaveLength(1)
   })
 
@@ -247,7 +249,9 @@ describe('Plan my day', () => {
     const { user } = await renderPlan()
     await fillAndBuild(user)
     expect(await screen.findByRole('region', { name: 'Your plan' })).toBeInTheDocument()
-    expect(screen.queryByText(/Saved on this device/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Save plan' }))
+    expect(screen.getByRole('alert')).toHaveTextContent(/not letting JamSphere store anything/)
+    expect(screen.queryByRole('link', { name: 'Saved' })).toBeNull()
   })
 
   it('defaults the date to today in IST, not the browser date', async () => {
@@ -371,11 +375,16 @@ describe('trip ideas', () => {
     expect(await screen.findByRole('note')).toHaveTextContent('Leave at 06:10, not 05:30')
   })
 
-  it('the plan from an idea is saved on this device', async () => {
+  it('a plan is saved only when the visitor taps Save plan, with the device-only note beside it', async () => {
     const { user } = await renderPlan()
     await user.click(idea(/A family day/))
-    expect(await screen.findByRole('link', { name: /Saved on this device/ })).toBeInTheDocument()
+    await screen.findByRole('region', { name: 'Your plan' })
+    expect(screen.getByText('Saved on this device only. Use Share to open it elsewhere.')).toBeInTheDocument()
+    expect(listSaved()).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Save plan' }))
+    expect(await screen.findByRole('link', { name: 'Saved' })).toHaveAttribute('href', `/saved/${listSaved()[0].id}`)
     expect(listSaved()[0].request.interests).toEqual(['family', 'park', 'nature'])
+    expect(listSaved()[0].name).toBe('A family day')
   })
 })
 
@@ -558,11 +567,12 @@ describe('use my location', () => {
 describe('saved plans', () => {
   const req: ItineraryRequest = { date: '2026-12-19', start_time: '09:00', end_time: '18:00', start_zone: 'Tatanagar Station', group: ['kids'], interests: ['park'] }
 
-  it('keeps the newest five', () => {
-    for (let i = 0; i < 7; i++) savePlan({ ...req, start_time: `0${i}:00` }, response(), new Date(Date.UTC(2026, 11, 1, i)))
+  it('keeps up to 20, newest first, and refuses the 21st instead of dropping one', () => {
+    for (let i = 0; i < 20; i++) expect(savePlan({ ...req, start_time: `${String(i % 10).padStart(2, '0')}:0${i % 6}` }, response(), undefined, new Date(Date.UTC(2026, 11, 1, i))).ok).toBe(true)
+    expect(savePlan(req, response())).toEqual({ ok: false, reason: 'full' })
     const saved = listSaved()
-    expect(saved).toHaveLength(5)
-    expect(saved.map((p) => p.request.start_time)).toEqual(['06:00', '05:00', '04:00', '03:00', '02:00'])
+    expect(saved).toHaveLength(20)
+    expect(saved[0].savedAt > saved[19].savedAt).toBe(true)
   })
 
   it('reads corrupt storage as empty', () => {
@@ -574,15 +584,16 @@ describe('saved plans', () => {
 
   it('lists saved plans under Saved and opens one', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ status: 'ok' }))
-    const saved = savePlan(req, response())!
+    const saved = savePlan(req, response())
     const user = userEvent.setup()
     renderApp('/saved')
     const link = await screen.findByRole('link', { name: /19 Dec 2026, from Tatanagar Station/ })
-    expect(link).toHaveTextContent('Fixture Garden → Fixture Tower')
+    expect(link).toHaveTextContent('2 stops')
+    expect(screen.getByText('Fixture Garden → Fixture Tower')).toBeInTheDocument()
     await user.click(link)
     expect(await screen.findByRole('region', { name: 'Your plan' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'All saved trips' })).toHaveAttribute('href', '/saved')
-    expect(saved.id).toBeTruthy()
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'My plans' })).toHaveAttribute('href', '/saved')
+    expect(saved.ok).toBe(true)
   })
 })
 
@@ -705,7 +716,7 @@ describe('keep the plan for this tab', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Use my location' }))
       await user.click(within(dialog).getByRole('button', { name: 'Build my day' }))
       await screen.findByRole('link', { name: 'Fixture Garden' })
-      const raw = sessionStorage.getItem(SESSION_KEY) ?? ''
+      const raw = localStorage.getItem(SESSION_KEY) ?? ''
       expect(raw).toContain('Fixture Town')
       expect(raw).not.toMatch(/22\.81|86\.16|latitude|longitude/)
       await act(() => router.navigate('/places/fixture-garden'))
@@ -730,7 +741,7 @@ describe('keep the plan for this tab', () => {
     expect(readPlanSession()?.result?.itinerary.stops).toHaveLength(2)
   })
 
-  it('still plans when sessionStorage throws, and stores nothing', async () => {
+  it('still plans when storage throws, and stores nothing', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new DOMException('blocked', 'SecurityError')
     })
@@ -746,7 +757,7 @@ describe('keep the plan for this tab', () => {
 
   it('ignores a corrupt or old stored session', async () => {
     for (const bad of ['{not json', JSON.stringify({ v: 2, form: {} }), JSON.stringify({ v: 1, form: { date: 3 } })]) {
-      sessionStorage.setItem(SESSION_KEY, bad)
+      localStorage.setItem(SESSION_KEY, bad)
       expect(readPlanSession()).toBeNull()
     }
     await renderTrip()
@@ -755,8 +766,8 @@ describe('keep the plan for this tab', () => {
 
   it('stores only the form fields, even if something else is passed in', () => {
     const form = { ...defaultForm(NOW, 'Fixture Town'), here: { lat: 22.81234, lng: 86.16789 } }
-    writePlanSession({ form, result: null, saved: false })
-    expect(sessionStorage.getItem(SESSION_KEY)).not.toContain('22.81')
+    writePlanSession({ form, result: null, request: null, savedId: null })
+    expect(localStorage.getItem(SESSION_KEY)).not.toContain('22.81')
     expect(readPlanSession()?.form).toEqual(defaultForm(NOW, 'Fixture Town'))
   })
 

@@ -6,7 +6,7 @@ import { SketchPlaceholder } from '../SketchPlaceholder'
 /** Preset requests. Clicking one fills the form and builds the day; nothing about places is claimed here. */
 export function TripIdeas({ onPick, active = null, compact = false }: { onPick: (id: string) => void; active?: string | null; compact?: boolean }) {
   return (
-    <section aria-labelledby="trip-ideas" className="flex flex-col gap-3">
+    <section aria-labelledby="trip-ideas" className="flex flex-col gap-3 print:hidden">
       <h2 id="trip-ideas" className="font-display text-2xl font-bold tracking-[-0.02em] text-ink">
         Trip ideas
       </h2>

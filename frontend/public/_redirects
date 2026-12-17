@@ -7,6 +7,7 @@
 /plan        /index.html 200
 /story       /index.html 200
 /saved       /index.html 200
+/share       /index.html 200
 /places/*    /index.html 200
 /story/*     /index.html 200
 /saved/*     /index.html 200

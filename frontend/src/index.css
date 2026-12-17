@@ -321,3 +321,28 @@
     animation: none;
   }
 }
+
+/* Print: the plan on plain paper. Navigation, forms, the map and action buttons carry print:hidden. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: var(--color-ink);
+  }
+  .paper-card,
+  .shadow-soft,
+  .shadow-lift {
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  main {
+    padding-bottom: 0 !important;
+  }
+  li,
+  section[aria-label='Your plan'] > * {
+    break-inside: avoid;
+  }
+}

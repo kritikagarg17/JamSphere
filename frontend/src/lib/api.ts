@@ -149,6 +149,8 @@ export interface ItineraryRequest {
   interests: string[]
   exclude_ids?: string[]
   max_stops?: number
+  /** A shared plan: time exactly these places, in this order (unknown ids are left out by the server). */
+  place_ids?: string[]
 }
 
 /** Ranking scores exist in the response but are never displayed, so they are not typed here. */
@@ -204,7 +206,7 @@ export interface ItineraryResponse {
   }
   dropped: { id: string; name: string; reason: string; detail: string }[]
   filtered_counts: Record<string, number>
-  source: 'recommender' | 'baseline'
+  source: 'recommender' | 'baseline' | 'shared'
   fallback_reason: string | null
   note: string
   notes: string[]
