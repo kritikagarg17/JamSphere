@@ -6,7 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { Shell } from './components/Shell'
 import type { ApiClient, Chapter, Place, SitePhoto } from './lib/api'
-import { moodCounts, moodLink } from './lib/home'
+import { moodCounts, moodLink, teaserPhoto } from './lib/home'
 import { MEDIA_SIZES, mediaSize } from './lib/media'
 import { Home } from './pages/Home'
 import { Story } from './pages/Story'
@@ -149,15 +149,57 @@ describe('Home: other sections', () => {
     expect(within(section).getByRole('link', { name: 'Start planning' })).toHaveAttribute('href', '/plan')
   })
 
-  it('teases chapter 1 with its first photo and credit, links to /story and never renders the 3D view', async () => {
-    renderWithRouter(<Home client={client()} />)
+  it('teaser photo: first chapter photo by order whose file Home does not already show', () => {
+    const LAKE = { ...HERO, file: 'dimna-lake.jpg', caption: 'Fixture lake' }
+    const ch = (photos: Chapter['photos']) => ({ photos })
+    const all = ch([
+      { place_id: 'lake', order: 3, photo: LAKE },
+      { place_id: 'jamshedpur-hero', order: 1, photo: HERO },
+      { place_id: 'missing', order: 2, photo: null },
+      { place_id: 'jamshedpur-city-view', order: 4, photo: CITY },
+    ])
+    expect(teaserPhoto(all, [])).toBe(HERO)
+    expect(teaserPhoto(all, [HERO.file])).toBe(LAKE) // skips the shown hero and the row without a photo
+    expect(teaserPhoto(all, [HERO.file, LAKE.file])).toBe(CITY)
+    expect(teaserPhoto(all, [HERO.file, LAKE.file, CITY.file])).toBeNull()
+    expect(teaserPhoto(ch(undefined), [])).toBeNull()
+  })
+
+  it('teaser uses a chapter 1 photo not in the hero or polaroid, with its credit, and links to /story', async () => {
+    const LAKE = { ...HERO, file: 'dimna-lake.jpg', caption: 'Fixture lake', credit: 'Fixture Lake Person' }
+    const chapter = { ...CHAPTER, photos: [
+      { place_id: 'jamshedpur-hero', order: 1, photo: HERO },
+      { place_id: 'jamshedpur-city-view', order: 2, photo: CITY },
+      { place_id: 'lake', order: 3, photo: LAKE },
+    ] }
+    renderWithRouter(<Home client={client({ story: vi.fn(async () => ({ count: 1, chapters: [chapter] })) })} />)
     const section = (await screen.findByRole('heading', { name: 'Fixture chapter one' })).closest('section')!
-    expect(within(section).getByText('Fixture history text for the first chapter.')).toBeInTheDocument()
-    expect(within(section).getByRole('img', { name: 'Fixture sunset' })).toHaveAttribute('loading', 'lazy')
-    expect(section).toHaveTextContent('Photo: Fixture Person · CC BY-SA 4.0')
+    expect(within(section).getByRole('img', { name: 'Fixture lake' })).toHaveAttribute('loading', 'lazy')
+    expect(section).toHaveTextContent('Photo: Fixture Lake Person · CC BY-SA 4.0')
+    expect(screen.getAllByRole('img', { name: 'Fixture sunset' })).toHaveLength(1) // only the hero
     expect(within(section).getByRole('link', { name: 'Read the story' })).toHaveAttribute('href', '/story')
     expect(document.querySelector('canvas')).toBeNull()
     expect(screen.queryByRole('region', { name: 'Story corridor' })).toBeNull()
+  })
+
+  it('teaser falls back to the chapter 1 sketch, labelled, when every chapter photo is already on Home', async () => {
+    const chapter = { ...CHAPTER, photos: [
+      { place_id: 'jamshedpur-hero', order: 1, photo: HERO },
+      { place_id: 'jamshedpur-city-view', order: 2, photo: CITY },
+    ] }
+    renderWithRouter(<Home client={client({ story: vi.fn(async () => ({ count: 1, chapters: [chapter] })) })} />)
+    const section = (await screen.findByRole('heading', { name: 'Fixture chapter one' })).closest('section')!
+    expect(within(section).getByTestId('teaser-sketch')).toBeInTheDocument()
+    expect(within(section).getByText('Pen sketch, decoration only')).toBeInTheDocument()
+    expect(within(section).queryByRole('img', { name: /Fixture/ })).toBeNull()
+    expect(within(section).getByText('Fixture history text for the first chapter.')).toBeInTheDocument()
+  })
+
+  it('teaser uses the hero file itself when the hero photo did not load (nothing repeats)', async () => {
+    renderWithRouter(<Home client={client({ sitePhotos: vi.fn(async () => Promise.reject(new Error('down'))) })} />)
+    const section = (await screen.findByRole('heading', { name: 'Fixture chapter one' })).closest('section')!
+    expect(within(section).getByRole('img', { name: 'Fixture sunset' })).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: 'Fixture sunset' })).toHaveLength(1)
   })
 
   it('explains the three labels with real counts and says times and fares are approximate', async () => {

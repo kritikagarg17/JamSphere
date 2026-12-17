@@ -1,4 +1,4 @@
-import type { Place } from './api'
+import type { Chapter, Photo, Place } from './api'
 import { CATEGORIES } from './categories'
 
 /** Ids of the two site photos in place_media.csv (SITE_PHOTO_IDS in core-api). */
@@ -16,3 +16,13 @@ export function moodCounts(places: Place[]): { id: string; count: number }[] {
 
 /** The query Discover reads for its category filter (see Discover: params.get('category')). */
 export const moodLink = (category: string) => `/discover?${new URLSearchParams({ category })}`
+
+/**
+ * The Story teaser's photo: the chapter's first photo (by order) whose file is not already shown elsewhere on Home
+ * (hero, polaroid). null when every one is shown or missing; then the teaser shows the chapter's pen sketch.
+ */
+export function teaserPhoto(chapter: Pick<Chapter, 'photos'>, shownFiles: string[]): Photo | null {
+  const shown = new Set(shownFiles)
+  const photos = [...(chapter.photos ?? [])].sort((a, b) => a.order - b.order)
+  return photos.find((p) => p.photo && !shown.has(p.photo.file))?.photo ?? null
+}

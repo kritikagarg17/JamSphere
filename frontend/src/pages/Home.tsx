@@ -14,9 +14,9 @@ import { TypewriterFact, TypewriterFacts } from '../components/TypewriterFact'
 import { VerificationBadge } from '../components/VerificationBadge'
 import { api as defaultApi, type ApiClient, type Chapter, type Place, type SitePhoto, type Verification } from '../lib/api'
 import { categoryLabel } from '../lib/categories'
-import { CITY_VIEW_ID, HERO_ID, moodCounts, moodLink } from '../lib/home'
+import { CITY_VIEW_ID, HERO_ID, moodCounts, moodLink, teaserPhoto } from '../lib/home'
 import { mediaSize, photoSrc } from '../lib/media'
-import { excerpt, firstPhoto } from '../story/excerpt'
+import { excerpt, sketchFor } from '../story/excerpt'
 
 
 type HomeClient = Pick<ApiClient, 'allPlaces' | 'sitePhotos' | 'story'>
@@ -255,11 +255,15 @@ function ThreeSteps() {
 
 /* ---- 5. Story teaser ------------------------------------------------------------------- */
 
-/** Chapter 1 and its first photo. Only text and a photo: the 3D view lives on /story and is never loaded here. */
-function StoryTeaser({ chapter }: { chapter: Chapter | null | undefined }) {
+/**
+ * Chapter 1 with its first photo that Home does not already show (see teaserPhoto), else the chapter 1 pen sketch.
+ * Only text and a picture: the 3D view lives on /story and is never loaded here.
+ * shownFiles is null while the site photos load, so the teaser never swaps its picture after showing one.
+ */
+function StoryTeaser({ chapter, shownFiles }: { chapter: Chapter | null | undefined; shownFiles: string[] | null }) {
   if (chapter === null) return null
-  if (chapter === undefined) return <Skeleton className="h-72 w-full rounded-[1.75rem]" label="Loading the story" />
-  const photo = firstPhoto(chapter)
+  if (chapter === undefined || shownFiles === null) return <Skeleton className="h-72 w-full rounded-[1.75rem]" label="Loading the story" />
+  const photo = teaserPhoto(chapter, shownFiles)
   return (
     <section aria-labelledby="story-h" className="grid items-center gap-4 md:grid-cols-[1.2fr_1fr] md:gap-0">
       <figure className="flex flex-col gap-2 md:pr-0">
@@ -268,14 +272,16 @@ function StoryTeaser({ chapter }: { chapter: Chapter | null | undefined }) {
             <img src={photoSrc(photo)} {...mediaSize(photo)} alt={photo.caption ?? chapter.title} loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_35%] sepia-[0.2]" />
           </div>
         ) : (
-          <div className="aspect-[16/10] rounded-[1.75rem] bg-leaf-soft p-6">
-            <SketchPlaceholder variant="steelworks" className="h-full w-full" />
+          <div className="aspect-[16/10] rounded-[1.75rem] bg-leaf-soft p-6" data-testid="teaser-sketch">
+            <SketchPlaceholder variant={sketchFor(0)} className="h-full w-full" />
           </div>
         )}
-        {photo && (
+        {photo ? (
           <figcaption className="px-2 font-mono text-[0.7rem] text-sepia">
             <PhotoCredit photo={photo} />
           </figcaption>
+        ) : (
+          <figcaption className="px-2 font-mono text-[0.7rem] uppercase tracking-[0.12em] text-sepia">Pen sketch, decoration only</figcaption>
         )}
       </figure>
       <Card className="relative flex flex-col gap-4 md:-ml-16 md:rotate-[1deg]">
@@ -360,7 +366,7 @@ export function Home({ client = defaultApi }: { client?: HomeClient }) {
       {placesRes instanceof Error ? null : <MoodStamps places={places} />}
       {placesRes instanceof Error ? null : <Iconic places={places} />}
       <ThreeSteps />
-      <StoryTeaser chapter={chapter} />
+      <StoryTeaser chapter={chapter} shownFiles={photosDone ? [hero, cityView].flatMap((p) => (p ? [p.file] : [])) : null} />
       <LabelGuide places={places} />
     </div>
   )
