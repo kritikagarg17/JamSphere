@@ -33,6 +33,15 @@ cd services/ai-service && python -m pip install -r requirements.txt && python -m
 cd frontend && npm ci && npm test
 ```
 
+## Screens
+Captured by `npm run e2e` at 375px and 1280px; all 16 are in `docs/screenshots/`. Sprint 3 review: `docs/sprint-3-review.md`.
+
+| Home | Plan my day |
+|---|---|
+| <img src="docs/screenshots/home-1280.png" alt="Home: steel city banner, postcard panel with polaroid and postmark" width="420"> | <img src="docs/screenshots/plan-1280.png" alt="Plan my day: form rail, route map with numbered pins, timeline with travel legs" width="420"> |
+| **Discover (phone)** | **Story gallery (phone)** |
+| <img src="docs/screenshots/discover-375.png" alt="Discover on a phone: featured place and circular thumbnails" width="200"> | <img src="docs/screenshots/story-gallery-375.png" alt="Story gallery on a phone: framed chapter photo with its credit" width="200"> |
+
 ## Frontend
 React, Vite, TypeScript and Tailwind in `frontend/`, styled by `docs/design-brief.md`. Start core-api on port 5000, then:
 ```bash
@@ -53,6 +62,17 @@ cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /healt
 - Place detail shows photos with their credit line, or a pen sketch when there are none, plus the sourced story parts and the Last verified postmark.
 - Colour tokens live in `src/design/tokens.ts` and `src/index.css`. `npm run contrast` rewrites `docs/contrast.md`, and a test fails if a used pair drops below WCAG AA.
 - Fonts are self-hosted with @fontsource; nothing loads from a font CDN.
+- Photos with text printed into the file (only `jamshedpur-hero.jpg`, the steel city) are cropped on display by `PRINTED_TEXT_CROP` in `src/lib/media.ts`, in the Gallery, the 3D frames and the chapter and place pages. The credit and licence stay visible and the file is never edited.
+
+### End-to-end and screenshot tests
+Playwright (`frontend/e2e/`, `frontend/playwright.config.ts`) runs locally, not in CI yet. It starts its own servers on separate ports, so a dev server on 5173 or 5000 is left alone: ai-service on 8050, core-api on 5050 (JSON data) behind Vite on 5180, and a second core-api on 5051 pointed at a closed port (ai-service stopped) behind Vite on 5181. You need Python with both services' requirements installed and Chromium for Playwright (`npx playwright install chromium` once, if it is not already on the machine).
+```bash
+cd frontend && npm run e2e                     # all 18 tests, about a minute
+cd frontend && npm run e2e -- -g "375px"       # only the phone screens
+cd frontend && PYTHON=python3 npm run e2e      # if python is not on PATH as "python"
+```
+- `screens.e2e.ts` opens Home, Discover, a place page, Plan my day with a generated plan, Story in 3D, Gallery and List, and a chapter page, at 375px and 1280px. It writes full-page screenshots to `docs/screenshots/` and fails on serious or critical axe (WCAG 2.2 AA) violations, sideways scroll, any control under 44×44px, or console errors.
+- `plan.e2e.ts` plans a day through the UI against core-api and ai-service. `plan-no-ai.e2e.ts` does the same with ai-service stopped and checks for "Basic ranking used (AI service unavailable)".
 
 ## Data
 All place data lives in `services/core-api/data/places.json`, verified by the author and stamped with `last_verified` and `verified_source`. Run `python validate_places.py` before committing data changes.
