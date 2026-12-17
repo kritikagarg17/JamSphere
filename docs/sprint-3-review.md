@@ -1,6 +1,6 @@
 # Sprint 3 review: Face
 
-Closed 2026-12-17. Goal: it looks distinct at 375px and 1280px, and a stranger can plan a day without help. **Mostly met.** Every screen has a Playwright screenshot at both widths in `docs/screenshots/`, passes axe with no violations of any severity, has no sideways scroll at 375px, and has no control under 44px. A visitor can plan a day through the UI, with or without ai-service. The "stranger can plan a day" half is untested with real people; that is S6-4. The open deviations from the brief are listed below.
+Closed 2026-12-17. Goal: it looks distinct at 375px and 1280px, and a stranger can plan a day without help. **Mostly met.** 4 of the 15 deviations found in the review are now fixed (items 9, 11, 12 and 13). Every screen has a Playwright screenshot at both widths in `docs/screenshots/`, passes axe with no violations of any severity, has no sideways scroll at 375px, and has no control under 44px. A visitor can plan a day through the UI, with or without ai-service. The "stranger can plan a day" half is untested with real people; that is S6-4. The open deviations from the brief are listed below.
 
 ## What shipped
 | Story | What | PR |
@@ -17,7 +17,7 @@ Closed 2026-12-17. Goal: it looks distinct at 375px and 1280px, and a stranger c
 Not done, carried to Sprint 4: the lunch food stop and `GET /api/interests` (the planner chips are still a hardcoded list).
 
 ## Tests
-- Frontend unit (Vitest): **247 pass**, in 15 files.
+- Frontend unit (Vitest): **251 pass**, in 16 files.
 - Frontend end-to-end (Playwright, `npm run e2e`, local only): **18 pass**. That is 8 screens × 2 widths (screenshot, axe, overflow, 44px targets, no console errors), plus a full-stack plan through the UI, plus the same plan with ai-service stopped, which shows "Basic ranking used (AI service unavailable)".
 - core-api: **818 pass, 5 skip** (the MySQL tests, which need `MYSQL_TEST_URL`). ai-service: **28 pass**.
 - Lint (oxlint), typecheck (`tsc -b`, now including `e2e/`) and build are clean.
@@ -28,7 +28,7 @@ Not done, carried to Sprint 4: the lunch food stop and `GET /api/interests` (the
 - Tap targets: the Discover "All" chip (43px wide), the map zoom buttons (30px), the plan pins (32px) and the timeline place links (22px tall) are now 44px. The pins look the same: the visible pin stays 32px inside a 44px hit area.
 - At 375px the map's "Click the map, then scroll to zoom" hint ran under the zoom buttons.
 
-## Deviations from the brief still open
+## Deviations from the brief (11 open, 4 fixed)
 1. **Home layout is not ref-1.** ref-1 is a split screen: a full-height aerial on the left and the paper panel on the right. Home v2 uses a wide banner with the panel overlapping it. On phones the brief asks for the photo at about 45vh; the banner is about 105px tall at 375px.
 2. **No pen-and-ink sketch on the Home panel.** ref-1 has the steel works and roundabout drawing on the paper. Sketches only appear as stand-ins where a photo is missing.
 3. **Home photo.** The brief wants a golden-hour aerial. The hero is the 960px night photo of the steel works, which is soft at 1280px.
@@ -37,11 +37,11 @@ Not done, carried to Sprint 4: the lunch food stop and `GET /api/interests` (the
 6. **Pin labels show only on zoom, hover or focus.** ref-2 shows every pin labelled. This keeps the city cluster readable, but the default view has numbers only.
 7. **No "why this stop" line.** The brief asks for a one-line reason per stop; the timeline only gives reasons for travel legs. This needs S4-1.
 8. **No report button on place pages.** That is S5-2; the `report` flag is off.
-9. **Source blocks are hard to read.** Place and chapter sources run several sources and raw URLs together in one underlined block. They should be split into a short list.
+9. ~~**Source blocks are hard to read.**~~ **Fixed.** Story sources are now a "Sources" list of short labelled links, one per URL: the publisher (Tata Steel, Avenue Mail) or "Wikipedia:" plus the article title. The raw note is no longer shown, and each link is 44px tall (`src/lib/sources.ts`).
 10. **Discover's first screen looks like Home's.** Both use the same featured stack and card. The brief says to vary layouts.
-11. **Chapter page at 1280px.** The photo strip is boxed to the text column, so the second photo is cut off at about 790px and the right half of the page is empty.
-12. **3D plaques are too small to read at the starting distance.** The title is repeated in the DOM below the canvas, so nothing is lost, but the frames themselves read as decoration.
-13. **The map hint wraps to two lines** in a fully rounded pill at 375px.
+11. ~~**Chapter page at 1280px.**~~ **Fixed.** The photos now use the full page width, one to three to a row from md up, each shown whole; the text keeps its reading column. Phones keep the sideways strip.
+12. ~~**3D plaques are too small to read at the starting distance.**~~ **Fixed.** Plaques are now the frame's full width (1.72 instead of 1.1) with type about 1.5 times larger, so the nearest title reads from the starting view.
+13. ~~**The map hint wraps to two lines**~~ **Fixed.** The hint is now "Click, then scroll to zoom" on one line, and it clears the zoom buttons at 375px.
 14. **Best right now goes thin at night.** After about 21:00 IST it shows one place, so the row looks empty. A "Best tomorrow morning" fallback would fit the human-voice copy.
 15. **No Ask JamSphere screen yet.** That is S4-4.
 
