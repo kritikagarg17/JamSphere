@@ -10,7 +10,7 @@ The public OSM tile server is run by volunteers on donated servers. Its [tile us
 
 ## Tile provider settings
 
-`frontend/src/lib/mapTiles.ts` reads these at build time. All of them are listed, empty, in `frontend/.env.example`.
+`frontend/src/lib/mapTiles.ts` reads these at build time. All of them are listed, empty, in `frontend/.env.example`. `vite.config.ts` reads `VITE_` values from `frontend/.env*` and from the repo-root `.env*`; frontend files win, and the host's build environment wins over both. Tests ignore these files.
 
 | Variable | Meaning |
 |---|---|

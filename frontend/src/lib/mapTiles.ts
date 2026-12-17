@@ -98,4 +98,11 @@ export function tileConfig(env: TileEnv): TileConfig {
 }
 
 /** The config this build uses. */
-export const TILES = tileConfig(import.meta.env as TileEnv)
+// Each key is read by name so Vite replaces it at build time (vite.config.ts merges frontend/.env* and the root .env*).
+export const TILES = tileConfig({
+  VITE_MAP_TILE_URL: import.meta.env.VITE_MAP_TILE_URL,
+  VITE_MAP_ATTRIBUTION: import.meta.env.VITE_MAP_ATTRIBUTION,
+  VITE_MAP_TILE_SIZE: import.meta.env.VITE_MAP_TILE_SIZE,
+  VITE_MAP_LOGO_URL: import.meta.env.VITE_MAP_LOGO_URL,
+  VITE_MAP_LOGO_LINK: import.meta.env.VITE_MAP_LOGO_LINK,
+})
