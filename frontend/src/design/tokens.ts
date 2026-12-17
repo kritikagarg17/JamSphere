@@ -46,6 +46,10 @@ export const usedPairs: { fg: ColorToken; bg: ColorToken; kind: 'text' | 'large'
   { fg: 'volt', bg: 'card', kind: 'ui', where: 'focus ring on cards' },
   { fg: 'volt', bg: 'leaf-soft', kind: 'ui', where: 'focus ring on soft surfaces' },
   { fg: 'sepia', bg: 'leaf-soft', kind: 'ui', where: 'sketch lines on soft surfaces' },
+  { fg: 'white', bg: 'leaf', kind: 'ui', where: 'focus ring and chip borders on the planner rail and sheet' },
+  { fg: 'leaf-deep', bg: 'white', kind: 'text', where: 'selected chip and submit button on the planner rail' },
+  { fg: 'signal', bg: 'white', kind: 'text', where: 'field errors and error summary on the planner rail' },
+  { fg: 'volt', bg: 'white', kind: 'ui', where: 'focus ring on planner inputs' },
 ]
 
 function channel(c: number) {

@@ -20,14 +20,14 @@ export function VerificationBadge({ status, lastVerified }: Props) {
   const { label, cls, Icon } = LOOK[s]
   const date = formatDate(lastVerified)
   return (
-    <span className={`inline-flex min-h-7 items-center gap-1.5 rounded-full border px-3 py-0.5 font-mono text-xs ${cls}`}>
+    <span className={`inline-flex min-h-7 flex-wrap items-center gap-x-1.5 rounded-full border px-3 py-0.5 font-mono text-xs ${cls}`}>
       <Icon {...ICON} size={14} />
-      <span className="font-semibold uppercase tracking-wide">{label}</span>
+      <span className="whitespace-nowrap font-semibold uppercase tracking-wide">{label}</span>
       {s !== 'unverified' && (
-        <>
-          <span aria-hidden="true">·</span>
-          <span>{date ? `Checked ${date}` : 'date not recorded'}</span>
-        </>
+        <span className="whitespace-nowrap">
+          <span aria-hidden="true">· </span>
+          {date ? `Checked ${date}` : 'date not recorded'}
+        </span>
       )}
     </span>
   )
