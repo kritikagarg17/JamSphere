@@ -1,0 +1,57 @@
+import { defineConfig, devices } from '@playwright/test'
+
+/**
+ * End-to-end and screenshot tests (`npm run e2e`). Playwright starts everything it needs on its own ports,
+ * so a dev server on 5173/5000 is left alone:
+ * - ai-service on 8050 and core-api on 5050 (DATA_BACKEND=json) behind Vite on 5180: the full stack;
+ * - a second core-api on 5051 pointed at a closed port (8059) behind Vite on 5181: ai-service stopped.
+ * Needs Python with services/core-api and services/ai-service requirements installed. Not run in CI yet.
+ */
+const py = process.env.PYTHON ?? 'python'
+const reuse = !process.env.CI
+const api = (port: number, ai: string) => ({
+  command: `${py} -m flask --app app run --port ${port}`,
+  cwd: '../services/core-api',
+  url: `http://127.0.0.1:${port}/health`,
+  env: { DATA_BACKEND: 'json', AI_SERVICE_URL: ai, AI_TIMEOUT_S: '2' },
+  reuseExistingServer: reuse,
+  timeout: 60_000,
+})
+const web = (port: number, apiPort: number) => ({
+  // --bypass-lock: two Vite servers run from this folder at once (one per core-api).
+  command: `npx vite --port ${port} --strictPort --bypass-lock`,
+  url: `http://127.0.0.1:${port}`,
+  env: { CORE_API_URL: `http://127.0.0.1:${apiPort}` },
+  reuseExistingServer: reuse,
+  timeout: 60_000,
+})
+
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: '*.e2e.ts',
+  outputDir: './e2e/.results',
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [['list']],
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
+  use: { trace: 'off', screenshot: 'off', ...devices['Desktop Chrome'], channel: undefined },
+  webServer: [
+    {
+      command: `${py} -m uvicorn main:app --port 8050`,
+      cwd: '../services/ai-service',
+      url: 'http://127.0.0.1:8050/health',
+      reuseExistingServer: reuse,
+      timeout: 60_000,
+    },
+    api(5050, 'http://127.0.0.1:8050'),
+    api(5051, 'http://127.0.0.1:8059'),
+    web(5180, 5050),
+    web(5181, 5051),
+  ],
+  projects: [
+    { name: 'stack', testIgnore: '*no-ai*', use: { baseURL: 'http://127.0.0.1:5180' } },
+    { name: 'no-ai', testMatch: '*no-ai*.e2e.ts', use: { baseURL: 'http://127.0.0.1:5181' } },
+  ],
+})
