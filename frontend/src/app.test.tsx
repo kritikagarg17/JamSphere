@@ -3,9 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ApiBanner } from './components/ApiBanner'
 import { createApiClient, reachability, type Place } from './lib/api'
-import { Home } from './pages/Home'
 import { PlaceDetail } from './pages/PlaceDetail'
-import { media } from './test/setup'
 import { fakeServer, makePlace } from './test/fixtures'
 import { renderApp, renderWithRouter } from './test/render'
 
@@ -55,39 +53,6 @@ describe('routes and shell', () => {
     expect(router.state.location.search).toBe('?q=Dimna%20Lake')
     expect(await screen.findByRole('searchbox', { name: 'Search places on Discover' })).toHaveValue('Dimna Lake')
     expect(await screen.findByText('1 place matching “Dimna Lake”')).toBeInTheDocument()
-  })
-})
-
-describe('Home', () => {
-  it('shows the headline, one primary button to /plan, the postmark and a typewriter caption', () => {
-    renderWithRouter(<Home />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Build your dayin Jamshedpur.')
-    expect(screen.getByRole('link', { name: 'Plan my day' })).toHaveAttribute('href', '/plan')
-    expect(screen.getByRole('img', { name: /postmark/ })).toBeInTheDocument()
-    expect(screen.getByText('Tatanagar Jn')).toBeInTheDocument()
-    expect(screen.getByTestId('home-sketch')).toBeInTheDocument()
-    expect(screen.queryByTestId('home-photo')).toBeNull()
-  })
-
-  it('uses the photo when one is given', () => {
-    renderWithRouter(<Home photo={{ src: '/aerial.jpg', alt: 'Aerial view of Bistupur at golden hour' }} />)
-    expect(screen.getByRole('img', { name: 'Aerial view of Bistupur at golden hour' })).toHaveAttribute('src', '/aerial.jpg')
-    expect(screen.queryByTestId('home-sketch')).toBeNull()
-  })
-
-  it('with reduced motion, headline lines render finished with no transform', () => {
-    media.reduce = true
-    renderWithRouter(<Home />)
-    const lines = screen.getByRole('heading', { level: 1 }).querySelectorAll('span span')
-    expect(lines).toHaveLength(2)
-    lines.forEach((l) => expect((l as HTMLElement).style.transform).toBe(''))
-  })
-
-  it('without reduced motion, each line starts below its clip mask', () => {
-    renderWithRouter(<Home />)
-    const lines = screen.getByRole('heading', { level: 1 }).querySelectorAll('span > span')
-    expect(lines[0].parentElement!.className).toContain('overflow-hidden')
-    expect((lines[0] as HTMLElement).style.transform).toContain('translateY(110%)')
   })
 })
 

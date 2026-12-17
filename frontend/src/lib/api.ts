@@ -22,6 +22,11 @@ export interface Photo {
   source_url: string | null
 }
 
+/** A site-level photo (not tied to a place) from place_media.csv, served by GET /api/site-photos. */
+export interface SitePhoto extends Photo {
+  id: string
+}
+
 /** A story row from place_stories.csv. Text fields are null when the source says nothing about them. */
 export interface Story {
   history: string | null
@@ -296,6 +301,7 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
     zones: (signal?: AbortSignal) => request<{ count: number; zones: Zone[] }>('/api/zones', { signal }),
     travel: (fromZone: string, toZone: string, signal?: AbortSignal) =>
       request<Travel>(withQuery('/api/travel', { from_zone: fromZone, to_zone: toZone }), { signal }),
+    sitePhotos: (signal?: AbortSignal) => request<{ count: number; photos: SitePhoto[] }>('/api/site-photos', { signal }),
     story: (signal?: AbortSignal) => request<{ count: number; chapters: Chapter[] }>('/api/story', { signal }),
     chapter: (id: string, signal?: AbortSignal) => request<Chapter>(`/api/story/${encodeURIComponent(id)}`, { signal }),
     itinerary: (body: ItineraryRequest, signal?: AbortSignal) =>

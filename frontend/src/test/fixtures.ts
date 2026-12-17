@@ -1,4 +1,4 @@
-import type { Place } from '../lib/api'
+import type { Chapter, Place, SitePhoto } from '../lib/api'
 
 const week = (...slots: string[]) => Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, slots]))
 
@@ -17,12 +17,17 @@ export function makePlace(over: Partial<Place> & { id: string }): Place {
 
 export { week }
 
-/** A fetch stub that serves /health, /api/places (q and category, naive) and /api/places/:id from a list. */
-export function fakeServer(places: Place[]) {
+/**
+ * A fetch stub that serves /health, /api/places (q and category, naive) and /api/places/:id from a list,
+ * plus /api/site-photos and /api/story when those are given.
+ */
+export function fakeServer(places: Place[], extra: { sitePhotos?: SitePhoto[]; chapters?: Chapter[] } = {}) {
   return async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://test')
     const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
     if (url.pathname === '/health') return json({ status: 'ok' })
+    if (url.pathname === '/api/site-photos' && extra.sitePhotos) return json({ count: extra.sitePhotos.length, photos: extra.sitePhotos })
+    if (url.pathname === '/api/story' && extra.chapters) return json({ count: extra.chapters.length, chapters: extra.chapters })
     if (url.pathname === '/api/places') {
       const q = url.searchParams.get('q')?.toLowerCase()
       const cat = url.searchParams.get('category')
