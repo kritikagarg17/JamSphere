@@ -88,7 +88,7 @@ class PlaceMedia:
     def __init__(self, media_path=MEDIA_PATH, stories_path=STORIES_PATH):
         self.media_path, self.stories_path = Path(media_path), Path(stories_path)
         self._stamp = None
-        self._photos, self._stories = {}, {}
+        self._photos, self._stories, self._site = {}, {}, []
 
     def _mtime(self, path):
         return path.stat().st_mtime_ns if path.exists() else None
@@ -97,19 +97,23 @@ class PlaceMedia:
         stamp = (self._mtime(self.media_path), self._mtime(self.stories_path))
         if stamp == self._stamp:
             return
-        photos, stories = {}, {}
+        photos, stories, site = {}, {}, []
         for _, row in read_rows(self.media_path, MEDIA_COLUMNS)[0]:
             if is_example(row) or media_row_errors(row):
                 continue
-            photos.setdefault(row["place_id"], []).append({
+            photo = {
                 "file": row["file"], "caption": _or_none(row["caption"]), "credit": row["credit"],
                 "license": row["license"], "source_url": _or_none(row["source_url"]),
-            })
+            }
+            if row["place_id"] in SITE_PHOTO_IDS:
+                site.append({"id": row["place_id"], **photo})
+            else:
+                photos.setdefault(row["place_id"], []).append(photo)
         for _, row in read_rows(self.stories_path, STORY_COLUMNS)[0]:
             if is_example(row) or story_row_errors(row) or row["place_id"] in stories:
                 continue
             stories[row["place_id"]] = {c: _or_none(row[c]) for c in STORY_COLUMNS if c != "place_id"}
-        self._photos, self._stories, self._stamp = photos, stories, stamp
+        self._photos, self._stories, self._site, self._stamp = photos, stories, site, stamp
 
     def enrich(self, places: list[dict]) -> list[dict]:
         """Copies of places with photos (list, maybe empty) and story (dict or None)."""
@@ -118,3 +122,8 @@ class PlaceMedia:
             {**p, "photos": list(self._photos.get(p.get("id"), [])), "story": self._stories.get(p.get("id"))}
             for p in places
         ]
+
+    def site_photos(self) -> list[dict]:
+        """Site-level photos (SITE_PHOTO_IDS rows), in CSV order, each with its id. Never tied to a place."""
+        self._load()
+        return [dict(p) for p in self._site]

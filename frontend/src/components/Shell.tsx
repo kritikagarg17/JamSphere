@@ -1,7 +1,7 @@
 import { Bookmark, BookOpen, Compass, House, Route } from 'lucide-react'
 import { motion } from 'motion/react'
-import type { ReactNode } from 'react'
-import { NavLink, Outlet, ScrollRestoration } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { ApiBanner } from './ApiBanner'
 import { ICON } from './icons'
 import { Logo } from './Logo'
@@ -41,9 +41,57 @@ function NavEntrance({ children, className }: { children: ReactNode; className?:
 }
 
 const pill = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-medium transition-colors ${
-    isActive ? 'bg-leaf-soft text-leaf-deep' : 'text-ink hover:bg-paper'
+  `relative inline-flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-medium transition-colors ${
+    isActive ? 'text-leaf-deep' : 'text-ink hover:bg-paper'
   }`
+
+const SLIDE = { type: 'spring', stiffness: 520, damping: 42, mass: 0.9 } as const
+
+/**
+ * The active item's leaf-soft highlight. With motion on, one shared layoutId per nav makes it slide from the
+ * old item to the new one; with reduced motion it is a plain span that simply appears on the new item.
+ */
+function Highlight({ id, className }: { id: string; className: string }) {
+  const reduce = useReducedMotion()
+  if (reduce) return <span aria-hidden="true" data-highlight="static" className={`absolute inset-0 -z-10 ${className}`} />
+  return (
+    <motion.span aria-hidden="true" data-highlight="slide" layoutId={id} transition={SLIDE} className={`absolute inset-0 -z-10 ${className}`} />
+  )
+}
+
+/**
+ * Pages fade in over 150 ms when the path changes (CSS keyframes, class `route-fade`). Fade in only: nothing
+ * waits for the old page to leave and nothing remounts, so scroll restoration, focus and page state are
+ * untouched. Off with reduced motion and on first load (the headline entrance covers that).
+ */
+function RouteFade({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const reduce = useReducedMotion()
+  const ref = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (first.current || !el) {
+      first.current = false
+      return
+    }
+    el.classList.remove('route-fade')
+    if (reduce) return
+    void el.offsetWidth // restart the keyframes when paths change quickly
+    el.classList.add('route-fade')
+  }, [pathname, reduce])
+  useEffect(() => {
+    const el = ref.current
+    const done = (e: Event) => e.target === el && el?.classList.remove('route-fade')
+    el?.addEventListener('animationend', done)
+    return () => el?.removeEventListener('animationend', done)
+  }, [])
+  return (
+    <div ref={ref} data-route-fade={reduce ? 'off' : 'on'}>
+      {children}
+    </div>
+  )
+}
 
 export function Shell() {
   useSlashFocus()
@@ -59,14 +107,19 @@ export function Shell() {
       <ApiBanner />
 
       <NavEntrance className="sticky top-0 z-30 px-3 pt-3 md:px-6 md:pt-4">
-        <header className="paper-card mx-auto flex max-w-7xl items-center gap-3 rounded-full border border-sepia/10 px-3 py-1.5 shadow-soft">
+        <header className="paper-card isolate mx-auto flex max-w-7xl items-center gap-3 rounded-full border border-sepia/10 px-3 py-1.5 shadow-soft">
           <Logo />
           <nav aria-label="Main" className="hidden flex-1 justify-center md:flex">
             <ul className="flex items-center gap-1">
               {DESKTOP_NAV.map(({ to, label, end }) => (
                 <li key={to}>
                   <NavLink to={to} end={end} className={pill}>
-                    {label}
+                    {({ isActive }) => (
+                      <>
+                        {isActive && <Highlight id="nav-highlight" className="rounded-full bg-leaf-soft" />}
+                        {label}
+                      </>
+                    )}
                   </NavLink>
                 </li>
               ))}
@@ -88,7 +141,9 @@ export function Shell() {
       </NavEntrance>
 
       <main id="main" tabIndex={-1} className="flex-1 pb-28 focus:outline-none md:pb-12">
-        <Outlet />
+        <RouteFade>
+          <Outlet />
+        </RouteFade>
       </main>
 
       <NavEntrance className="fixed inset-x-0 bottom-0 z-30 md:hidden">
@@ -100,13 +155,18 @@ export function Shell() {
                   to={to}
                   end={end}
                   className={({ isActive }) =>
-                    `mx-1 my-1.5 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-medium ${
-                      isActive ? 'bg-leaf-soft text-leaf-deep' : 'text-ink'
+                    `relative isolate mx-1 my-1.5 flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl text-xs font-medium ${
+                      isActive ? 'text-leaf-deep' : 'text-ink'
                     }`
                   }
                 >
-                  <Icon {...ICON} />
-                  {label}
+                  {({ isActive }) => (
+                    <>
+                      {isActive && <Highlight id="tab-highlight" className="rounded-2xl bg-leaf-soft" />}
+                      <Icon {...ICON} />
+                      {label}
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}
