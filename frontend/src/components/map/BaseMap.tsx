@@ -5,15 +5,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { MapContainer, TileLayer, useMap } from 'react-leaflet'
 import { CITY_CENTRE, type Bounds } from '../../lib/mapData'
+import { TILE_REFERRER_POLICY, TILES, type TileConfig } from '../../lib/mapTiles'
 import { fitTo, seenHint, WHEEL_HINT_KEY, type Fit } from './view'
 import { ICON } from '../icons'
-
-/**
- * OpenStreetMap's public tile server. Fine for development and a portfolio demo; its usage policy rules out
- * heavy traffic, so a keyed provider is needed before a public launch (docs/map.md).
- */
-export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 /** Fits the view to the bounds whenever they change. */
 function FitBounds({ bounds, maxZoom, padRight, padBottom }: { bounds: Bounds | null } & Fit) {
@@ -100,10 +94,12 @@ type Props = {
   overlay?: ReactNode
   onMap?: (map: LeafletMap) => void
   children?: ReactNode
+  /** Which tiles to draw; the build's env config by default (lib/mapTiles.ts). */
+  tiles?: TileConfig
 }
 
-/** The shared map frame: OSM tiles with attribution, a muted volt tint, and a plain message if tiles fail. */
-export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, padBottom = 56, still = false, className = '', failHint, overlay, onMap, children }: Props) {
+/** The shared map frame: tiles with attribution, a muted volt tint, and a plain message if tiles fail. */
+export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, padBottom = 56, still = false, className = '', failHint, overlay, onMap, children, tiles = TILES }: Props) {
   const loaded = useRef(0)
   const [failed, setFailed] = useState(false)
   const touch = useMediaQuery('(pointer: coarse)')
@@ -148,8 +144,13 @@ export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, padBottom 
         }}
       >
         <TileLayer
-          url={OSM_TILES}
-          attribution={OSM_ATTRIBUTION}
+          // A new provider means a new layer, not a patched one.
+          key={tiles.url}
+          url={tiles.url}
+          attribution={tiles.attribution}
+          tileSize={tiles.tileSize}
+          zoomOffset={tiles.zoomOffset}
+          referrerPolicy={TILE_REFERRER_POLICY}
           maxZoom={19}
           eventHandlers={{
             tileload: () => {

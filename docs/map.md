@@ -1,10 +1,52 @@
 # Map
 
-The maps use react-leaflet with OpenStreetMap's standard tiles (`https://tile.openstreetmap.org`), no API key. The attribution "© OpenStreetMap contributors" stays visible in the corner of every map.
+The maps use react-leaflet. By default they draw OpenStreetMap's standard tiles (`https://tile.openstreetmap.org`) with no API key, and the credit "© OpenStreetMap contributors" stays visible in the corner of every map. A keyed provider can be set through build-time env variables (below), with no code change.
+
+Every tile request carries `referrerPolicy: strict-origin-when-cross-origin`, as OSM's tile policy asks, so tiles are never refused for a missing Referer. Leaflet 1.9.4 sends no policy unless it is set, so `BaseMap` sets it for every provider. Keyed providers also use the origin it sends to check a key's domain restriction.
 
 ## Tile usage policy: read before a public launch
 
-The public OSM tile server is run by volunteers on donated servers. Its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) allows light use such as development and this portfolio demo, but it forbids heavy traffic, bulk downloading and offline prefetching, and it can block an app without notice. **Before JamSphere goes public, switch to a keyed tile provider** (or self-host tiles). That means an API key in `.env`, an entry in `.env.example`, and a change to `OSM_TILES` and `OSM_ATTRIBUTION` in `frontend/src/components/map/BaseMap.tsx`. Per CLAUDE.md and the design brief, ask before adding a keyed provider.
+The public OSM tile server is run by volunteers on donated servers. Its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) allows light use such as development and this portfolio demo, but it forbids heavy traffic, bulk downloading and offline prefetching, and it can block an app without notice. **Before JamSphere goes public, switch to a keyed tile provider** (or self-host tiles), with the env variables below.
+
+## Tile provider settings
+
+`frontend/src/lib/mapTiles.ts` reads these at build time. All of them are listed, empty, in `frontend/.env.example`.
+
+| Variable | Meaning |
+|---|---|
+| `VITE_MAP_TILE_URL` | https tile URL with `{z}`, `{x}` and `{y}`. Empty: OSM. Not https, or missing a placeholder: OSM, with one console warning. |
+| `VITE_MAP_TILE_SIZE` | `256` (default) or `512`. With `512`, Leaflet uses `tileSize: 512` and `zoomOffset: -1`, so tiles are sharp and at the right zoom. It must match the URL. |
+| `VITE_MAP_ATTRIBUTION` | The provider's own credit, as text or https links only (anything else is stripped). The OSM credit is always added after it. |
+| `VITE_MAP_LOGO_URL`, `VITE_MAP_LOGO_LINK` | A logo some providers require, shown at the start of the attribution bar (so the plan legend or a wrapped credit never covers it) and linking to the provider. Empty: no logo. |
+
+**MapTiler** (checked against docs.maptiler.com, Dec 2026). The raster endpoint serves 512 px tiles by default: `https://api.maptiler.com/maps/streets-v4/{z}/{x}/{y}.png?key=…` with `VITE_MAP_TILE_SIZE=512`. Its 256 px variant adds `256/` before the zoom. `streets-v4` is the style name. The required credit is "© MapTiler © OpenStreetMap contributors", and free accounts must also show the MapTiler logo linking to maptiler.com. Copy the logo link from MapTiler's current attribution guide rather than from here.
+
+**Keys stay out of the repo.** Put them in `frontend/.env.local` (git-ignored) for local work, and in the hosting service's settings for deploys. A test fails if `.env.example` holds a value or any tracked file holds a `key=` value. A browser tile key is visible to anyone who opens the site, so restrict it to your domains: in MapTiler, under the key's **Allowed HTTP origins**, list your domains without protocol or port, with `*.yourdomain` for subdomains. Use a separate development key for `localhost`, never the production key.
+
+## Deploying with a keyed provider
+
+`VITE_` variables are baked in when the frontend is built, so set them where the build runs, and rebuild after any change.
+
+1. Create the key and restrict it to the production domain (above).
+2. Set `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_SIZE`, `VITE_MAP_ATTRIBUTION`, and, on a free MapTiler plan, `VITE_MAP_LOGO_URL` and `VITE_MAP_LOGO_LINK` in the host's environment settings:
+   - **Vercel:** Project > Settings > Environment Variables, for Production (and Preview with its own key if you use previews).
+   - **Netlify:** Site configuration > Environment variables.
+   - **Render (static site):** the service's Environment tab.
+   - **Docker or another CI build:** pass them as build arguments or environment for `npm run build`. Setting them only at run time does nothing.
+3. Redeploy so the build picks them up.
+4. Open a map on the live site. The tiles should load, and the corner should show the provider's credit next to "© OpenStreetMap contributors" (with the logo before it, if set).
+
+## If tiles stop loading
+
+The map shows "The map background did not load" when no tile loads. The pins and the rest of the page still work. Check in the browser's Network tab, on a tile request:
+
+- **401 or 403 from the provider:** the key is wrong or revoked, or the site's domain is not in the key's allowed origins. Check the domain spelling, and whether you are on a preview URL or `www.` domain you didn't list.
+- **429, or the provider reports the quota used:** the plan's quota is spent. Wait for the next period, upgrade, or switch back to OSM for a while.
+- **404, or tiles in the wrong place or blurry:** the URL template or `VITE_MAP_TILE_SIZE` doesn't match the provider (for MapTiler, 512 px is the URL without `256/`).
+- **OSM tiles show "Access blocked" or a 403:** the app went over OSM's usage policy, or the requests lost their Referer (the policy is set in `BaseMap`; check that a proxy or CDN isn't stripping it). Move to a keyed provider.
+- **Nothing changed after editing variables:** the site wasn't rebuilt.
+
+To fall back at once, remove `VITE_MAP_TILE_URL` and redeploy. The maps return to OSM tiles with the OSM credit. If you suspect the key leaked, create a new key, redeploy with it, then revoke the old one in the provider's dashboard.
 
 ## What the maps show
 
