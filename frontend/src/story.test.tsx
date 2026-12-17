@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, type ApiClient, type Chapter } from './lib/api'
+import { ApiError, type ApiClient, type Chapter, type ChapterPhoto, type Photo } from './lib/api'
 import { Story } from './pages/Story'
 import { StoryChapter } from './pages/StoryChapter'
 import { excerpt, sketchFor } from './story/excerpt'
@@ -222,5 +222,48 @@ describe('/story/:chapterId', () => {
     renderApp('/story/ch-3')
     expect(await screen.findByRole('heading', { level: 1, name: 'Fixture chapter 3' })).toBeInTheDocument()
     await waitFor(() => expect(spy.mock.calls.some(([u]) => String(u).endsWith('/api/story/ch-3'))).toBe(true))
+  })
+})
+
+describe('/story gallery photos', () => {
+  /** Fictional fixture credits; not real photos. */
+  const pic = (place: string, order: number, over: Partial<Photo> = {}): ChapterPhoto => ({
+    place_id: place,
+    order,
+    photo: { file: `${place}.jpg`, caption: `Caption ${place}`, credit: `Fixture author ${place}`, license: 'CC BY 4.0', source_url: `https://example.org/${place}`, ...over },
+  })
+
+  it('shows each chapter’s order-1 photo, cropped in the fixed frame, with credit, licence and source', async () => {
+    const chapters = [
+      chapter(1, { photos: [pic('second', 2), pic('first', 1)] }),
+      chapter(2, { photos: [pic('nosource', 1, { source_url: null })] }),
+      chapter(3, { photos: [] }),
+      chapter(4, { photos: [{ place_id: 'gone', order: 1, photo: null }, pic('later', 2)] }),
+    ]
+    renderStory(storyClient(chapters))
+    const region = await screen.findByRole('region', { name: /Story chapters/ })
+    const frames = within(region).getAllByRole('listitem')
+
+    const img = frames[0].querySelector('img[data-frame-photo]')!
+    expect(img).toHaveAttribute('src', '/media/first.jpg')
+    expect(img).toHaveClass('object-cover', 'h-full', 'w-full')
+    expect(img.closest('.aspect-\\[4\\/3\\]')).not.toBeNull()
+    expect(frames[0]).toHaveTextContent('Photo: Fixture author first · CC BY 4.0')
+    expect(within(frames[0]).getByRole('link', { name: /source/ })).toHaveAttribute('href', 'https://example.org/first')
+    expect(within(frames[0]).queryByText('Pen sketch, decoration only')).not.toBeInTheDocument()
+    expect(frames[0].querySelector('svg[data-sketch]')).toBeNull()
+
+    expect(frames[1]).toHaveTextContent('Photo: Fixture author nosource · CC BY 4.0')
+    expect(within(frames[1]).queryByRole('link', { name: /source/ })).not.toBeInTheDocument()
+
+    // No photo, or the order-1 photo missing: the sketch and its label stay.
+    for (const f of [frames[2], frames[3]]) {
+      expect(f.querySelector('img')).toBeNull()
+      expect(f.querySelector('svg[data-sketch]')).not.toBeNull()
+      expect(within(f).getByText('Pen sketch, decoration only')).toBeInTheDocument()
+    }
+    // One keyboard and screen-reader link per chapter; the frame's copy is hidden from both.
+    expect(within(frames[0]).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['https://example.org/first', '/story/ch-1'])
+    expect(frames[0].querySelector('a[aria-hidden="true"]')).toHaveAttribute('tabindex', '-1')
   })
 })
