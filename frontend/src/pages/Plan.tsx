@@ -1,4 +1,4 @@
-import { Bookmark, CloudOff, SlidersHorizontal } from 'lucide-react'
+import { Bookmark, CloudOff, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { BottomSheet } from '../components/BottomSheet'
@@ -14,6 +14,7 @@ import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type Itinerar
 import { formatDate } from '../lib/format'
 import { DEFAULT_ZONE, defaultForm, mapApiError, toRequest, TRIP_IDEAS, validate, type FieldErrors, type PlanForm as Form } from '../lib/planForm'
 import { useReducedMotion } from '../lib/motion'
+import { clearPlanSession, FROM_PLAN, readPlanSession, writePlanSession } from '../lib/planSession'
 import { savePlan } from '../lib/savedPlans'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useMyLocation } from '../lib/useMyLocation'
@@ -26,6 +27,21 @@ type Status =
   | { kind: 'failed'; message: string }
 
 const STEP: Record<Status['kind'], Step> = { idle: 0, failed: 0, loading: 1, done: 2 }
+
+function NewPlanButton({ onClick, light = false }: { onClick: () => void; light?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-semibold ${
+        light ? 'border border-white/40 text-white hover:bg-white/10' : 'border border-leaf/30 text-leaf hover:bg-leaf/5'
+      }`}
+    >
+      <RotateCcw {...ICON} size={18} />
+      New plan
+    </button>
+  )
+}
 
 function ShapingSkeleton() {
   return (
@@ -117,9 +133,9 @@ function Results({ status, activeId, onSelect }: { status: Status; activeId: str
           </Link>
         )}
       </div>
-      {data.itinerary.stops.length ? <Timeline data={data} activeId={activeId} onSelect={onSelect} /> : <EmptyPlan />}
+      {data.itinerary.stops.length ? <Timeline data={data} activeId={activeId} onSelect={onSelect} linkState={FROM_PLAN} /> : <EmptyPlan />}
       <PlanNotes data={data} />
-      <MissingPlaces data={data} />
+      <MissingPlaces data={data} linkState={FROM_PLAN} />
     </div>
   )
 }
@@ -127,7 +143,9 @@ function Results({ status, activeId, onSelect }: { status: Status; activeId: str
 export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'zones' | 'itinerary'>; now?: Date }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const reduce = useReducedMotion()
-  const [form, setForm] = useState<Form>(() => defaultForm(now))
+  // Read once: the form and latest plan this tab had when the visitor left /plan.
+  const [restored] = useState(readPlanSession)
+  const [form, setForm] = useState<Form>(() => restored?.form ?? defaultForm(now))
   const [zones, setZones] = useState<Zone[] | null>(null)
   // The position stays in memory on this page; only the chosen zone goes into the form and the request.
   const pickZone = useCallback((zone: string) => setForm((f) => ({ ...f, start_zone: zone })), [])
@@ -135,7 +153,11 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   const [zonesFailed, setZonesFailed] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [summary, setSummary] = useState<string[]>([])
-  const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  const [status, setStatus] = useState<Status>(() =>
+    restored?.result ? { kind: 'done', data: restored.result, saved: restored.saved } : { kind: 'idle' },
+  )
+  // The last finished plan: a plan that is loading or failed never replaces it in the session.
+  const lastGood = useRef<{ data: ItineraryResponse; saved: boolean } | null>(restored?.result ? { data: restored.result, saved: restored.saved } : null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [announce, setAnnounce] = useState('')
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -161,6 +183,27 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   }, [client])
 
   useEffect(() => () => inflight.current?.abort(), [])
+
+  // Keep this tab's form and latest plan. Only form fields go in: never the shared position.
+  useEffect(() => {
+    if (status.kind === 'done') lastGood.current = { data: status.data, saved: status.saved }
+    const good = lastGood.current
+    writePlanSession({ form, result: good?.data ?? null, saved: good?.saved ?? false })
+  }, [form, status])
+
+  function newPlan() {
+    inflight.current?.abort()
+    lastGood.current = null
+    clearPlanSession()
+    const zone = zones?.some((z) => z.name === DEFAULT_ZONE) ? DEFAULT_ZONE : ''
+    setForm(defaultForm(now, zone))
+    setStatus({ kind: 'idle' })
+    setActiveId(null)
+    setErrors({})
+    setSummary([])
+    myLocation.clear()
+    setAnnounce('Started a new plan. The form is back to its defaults.')
+  }
 
   // Errors stay until the next submit, but the summary moves into view when they appear.
   useEffect(() => {
@@ -253,7 +296,10 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
         <div className="flex flex-col gap-4">
           <div className="grid grid-cols-[20rem_minmax(0,1fr)_27rem] items-start gap-4">
             <aside aria-label="Plan details" className="sticky top-24 flex flex-col gap-4 rounded-[1.75rem] bg-leaf p-5 text-white shadow-soft">
-              <h2 className="font-display text-xl font-bold tracking-[-0.02em]">Your day</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-xl font-bold tracking-[-0.02em]">Your day</h2>
+                <NewPlanButton onClick={newPlan} light />
+              </div>
               {formEl}
             </aside>
             <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className="sticky top-24 h-[min(40rem,calc(100dvh-7rem))]" />
@@ -286,6 +332,11 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
               Edit plan
             </button>
           </div>
+          {status.kind !== 'idle' && (
+            <div className="-mt-2 flex justify-end">
+              <NewPlanButton onClick={newPlan} />
+            </div>
+          )}
           <TripIdeas onPick={pickIdea} compact />
           <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className={data ? 'h-[28rem]' : myLocation.position ? 'h-[20rem]' : 'h-[16rem]'} />
           {status.kind === 'idle' && (

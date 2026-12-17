@@ -36,9 +36,10 @@ function LegLine({ leg, label }: { leg: Leg; label: string }) {
   )
 }
 
-type Select = { activeId?: string | null; onSelect?: (id: string) => void }
+/** linkState goes on place links as router state (set by /plan so the place page can link back). */
+type Select = { activeId?: string | null; onSelect?: (id: string) => void; linkState?: object }
 
-function StopCard({ stop, leg, activeId, onSelect }: { stop: Stop; leg?: Leg } & Select) {
+function StopCard({ stop, leg, activeId, onSelect, linkState }: { stop: Stop; leg?: Leg } & Select) {
   const fee = formatFee(stop.entry_fee_inr)
   const active = activeId === stop.id
   const num = 'grid size-8 place-items-center rounded-full border font-mono text-sm font-bold text-ink'
@@ -79,7 +80,7 @@ function StopCard({ stop, leg, activeId, onSelect }: { stop: Stop; leg?: Leg } &
           <time>{stop.depart}</time>
         </p>
         <h3 className="mt-1 font-display text-lg font-bold leading-tight tracking-[-0.02em] text-leaf-deep">
-          <Link to={`/places/${stop.id}`} className="hover:underline">
+          <Link to={`/places/${stop.id}`} state={linkState} className="hover:underline">
             {stop.name}
           </Link>
         </h3>
@@ -148,7 +149,7 @@ export function PlanNotes({ data }: { data: ItineraryResponse }) {
   )
 }
 
-export function MissingPlaces({ data }: { data: ItineraryResponse }) {
+export function MissingPlaces({ data, linkState }: { data: ItineraryResponse; linkState?: object }) {
   const counts = Object.entries(data.filtered_counts ?? {}).filter(([, n]) => n > 0)
   if (!data.dropped.length && !counts.length) return null
   return (
@@ -161,7 +162,7 @@ export function MissingPlaces({ data }: { data: ItineraryResponse }) {
         <ul className="mt-2 flex flex-col divide-y divide-sepia/10">
           {data.dropped.map((d) => (
             <li key={d.id} className="py-2 text-sm">
-              <Link to={`/places/${d.id}`} className="font-medium text-leaf hover:underline">
+              <Link to={`/places/${d.id}`} state={linkState} className="font-medium text-leaf hover:underline">
                 {d.name}
               </Link>
               <p className="text-ink">{dropReason(d.reason)}</p>
@@ -185,7 +186,7 @@ export function MissingPlaces({ data }: { data: ItineraryResponse }) {
 }
 
 /** The timed plan: stops with the leg into each, then the way back and the totals. */
-export function Timeline({ data, activeId, onSelect }: { data: ItineraryResponse } & Select) {
+export function Timeline({ data, activeId, onSelect, linkState }: { data: ItineraryResponse } & Select) {
   const it = data.itinerary
   const back = it.legs[it.stops.length]
   const fare = fareRange(it.total_fare_inr)
@@ -206,7 +207,7 @@ export function Timeline({ data, activeId, onSelect }: { data: ItineraryResponse
 
       <ol className="flex flex-col gap-1">
         {it.stops.map((s, i) => (
-          <StopCard key={s.id} stop={s} leg={it.legs[i]} activeId={activeId} onSelect={onSelect} />
+          <StopCard key={s.id} stop={s} leg={it.legs[i]} activeId={activeId} onSelect={onSelect} linkState={linkState} />
         ))}
         <li className="relative pl-12">
           <span aria-hidden="true" className="absolute left-[1.05rem] top-0 h-6 border-l-2 border-dotted border-volt/70" />
