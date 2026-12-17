@@ -24,14 +24,18 @@ export function Postmark({ size = 132, cancel = false, tilt = -8, className = ''
   const id = useId().replace(/:/g, '')
   const isBadge = 'status' in badge && badge.status !== undefined
   const status: Verification = (isBadge && badge.status) || 'unverified'
-  const date = isBadge ? formatDate(badge.lastVerified) : null
+  const checked = isBadge && status !== 'unverified'
+  // Unverified places never show a date, so they cannot read as checked.
+  const date = checked ? formatDate(badge.lastVerified) : null
 
-  const top = isBadge ? (status === 'unverified' ? 'LAST CHECKED' : 'LAST VERIFIED') : 'JAMSHEDPUR'
+  const top = isBadge ? (checked ? 'LAST CHECKED' : 'NOT YET CHECKED') : 'JAMSHEDPUR'
   const bottom = isBadge ? STATUS_TEXT[status] : 'JHARKHAND'
   const [day, year] = date ? [date.split(' ').slice(0, 2).join(' ').toUpperCase(), date.split(' ')[2]] : ['DATE', 'UNKNOWN']
-  const label = isBadge
-    ? `${status === 'unverified' ? 'Last checked' : 'Last verified'} ${date ?? 'date not recorded'}, ${status}`
-    : 'JamSphere postmark: Jamshedpur, Jharkhand'
+  const label = !isBadge
+    ? 'JamSphere postmark: Jamshedpur, Jharkhand'
+    : checked
+      ? `Last checked ${date ?? 'date not recorded'}, ${status}`
+      : 'Not yet checked, unverified'
 
   const width = cancel ? 320 : 200
   return (
@@ -58,7 +62,7 @@ export function Postmark({ size = 132, cancel = false, tilt = -8, className = ''
           ))}
       </g>
       <g fill="currentColor" fontFamily="'IBM Plex Mono', monospace" fontWeight="500">
-        <text fontSize={top.length > 11 ? 15 : 17} letterSpacing="3">
+        <text fontSize={top.length > 13 ? 14 : top.length > 11 ? 15 : 17} letterSpacing="3">
           <textPath href={`#${id}-top`} startOffset="50%" textAnchor="middle">
             {top}
           </textPath>
@@ -70,7 +74,9 @@ export function Postmark({ size = 132, cancel = false, tilt = -8, className = ''
         </text>
         <circle cx="21" cy="100" r="3" />
         <circle cx="179" cy="100" r="3" />
-        {isBadge ? (
+        {isBadge && !checked ? (
+          <line x1="70" y1="104" x2="130" y2="104" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 4" />
+        ) : isBadge ? (
           <>
             <text x="100" y="96" textAnchor="middle" fontSize="20" letterSpacing="1">
               {day}

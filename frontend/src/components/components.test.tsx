@@ -81,39 +81,56 @@ describe('Postmark', () => {
     expect(mark).toHaveTextContent('JHARKHAND')
     expect(mark.getAttribute('class')).toContain('text-signal')
   })
-  it('becomes the Last verified badge with a date and status', () => {
-    render(<Postmark lastVerified="2026-12-16" status="spot-checked" />)
-    const mark = screen.getByRole('img', { name: 'Last verified 16 Dec 2026, spot-checked' })
-    expect(mark).toHaveTextContent('LAST VERIFIED')
-    expect(mark).toHaveTextContent('SPOT-CHECKED')
+  it.each([
+    ['spot-checked', 'SPOT-CHECKED'],
+    ['visited', 'VISITED IN PERSON'],
+  ] as const)('a %s place shows LAST CHECKED and its date', (status, ring) => {
+    render(<Postmark lastVerified="2026-12-16" status={status} />)
+    const mark = screen.getByRole('img', { name: `Last checked 16 Dec 2026, ${status}` })
+    expect(mark).toHaveTextContent('LAST CHECKED')
+    expect(mark).toHaveTextContent(ring)
     expect(mark).toHaveTextContent('16 DEC')
     expect(mark).toHaveTextContent('2026')
   })
-  it('never presents an unverified place as verified', () => {
+  it('an unverified place shows NOT YET CHECKED and no date', () => {
     render(<Postmark lastVerified="2026-12-16" status="unverified" />)
-    const mark = screen.getByRole('img', { name: 'Last checked 16 Dec 2026, unverified' })
-    expect(mark).not.toHaveTextContent('LAST VERIFIED')
-    expect(mark).toHaveTextContent('UNVERIFIED')
+    const mark = screen.getByRole('img', { name: 'Not yet checked, unverified' })
+    expect(mark).toHaveTextContent('NOT YET CHECKED')
+    expect(mark).not.toHaveTextContent('LAST CHECKED')
+    expect(mark).not.toHaveTextContent('16 DEC')
+    expect(mark).not.toHaveTextContent('2026')
   })
-  it('says when the date is missing and treats a null status as unverified', () => {
+  it('treats a null status as unverified', () => {
     render(<Postmark lastVerified={null} status={null} />)
-    expect(screen.getByRole('img', { name: 'Last checked date not recorded, unverified' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Not yet checked, unverified' })).toBeInTheDocument()
+  })
+  it('says when a checked place has no date', () => {
+    render(<Postmark lastVerified={null} status="visited" />)
+    expect(screen.getByRole('img', { name: 'Last checked date not recorded, visited' })).toBeInTheDocument()
   })
 })
 
 describe('VerificationBadge', () => {
   it.each([
-    ['unverified', 'Unverified'],
     ['spot-checked', 'Spot-checked'],
     ['visited', 'Visited'],
-  ] as const)('shows %s with its date', (status, label) => {
+  ] as const)('shows %s with its check date', (status, label) => {
     render(<VerificationBadge status={status} lastVerified="2026-12-16" />)
     expect(screen.getByText(label)).toBeInTheDocument()
-    expect(screen.getByText('checked 16 Dec 2026')).toBeInTheDocument()
+    expect(screen.getByText('Checked 16 Dec 2026')).toBeInTheDocument()
   })
-  it('falls back to unverified and says the date is missing', () => {
-    render(<VerificationBadge status={null} lastVerified={null} />)
+  it('shows Unverified with no date, even when last_verified is set', () => {
+    const { container } = render(<VerificationBadge status="unverified" lastVerified="2026-12-16" />)
     expect(screen.getByText('Unverified')).toBeInTheDocument()
+    expect(container).not.toHaveTextContent('2026')
+    expect(container).not.toHaveTextContent(/checked/i)
+  })
+  it('falls back to unverified for a null status', () => {
+    const { container } = render(<VerificationBadge status={null} lastVerified={null} />)
+    expect(container).toHaveTextContent(/^Unverified$/)
+  })
+  it('says when a checked place has no date', () => {
+    render(<VerificationBadge status="spot-checked" lastVerified={null} />)
     expect(screen.getByText('date not recorded')).toBeInTheDocument()
   })
 })

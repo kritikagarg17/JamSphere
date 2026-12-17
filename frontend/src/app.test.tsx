@@ -103,7 +103,7 @@ describe('PlaceDetail', () => {
     renderWithRouter(<PlaceDetail client={client} />, { path: '/places/:id', at: '/places/jubilee-park' })
     expect(await screen.findByRole('heading', { level: 1, name: 'Jubilee Park' })).toBeInTheDocument()
     expect(client.place).toHaveBeenCalledWith('jubilee-park', expect.any(AbortSignal))
-    expect(screen.getByRole('img', { name: 'Last verified 16 Dec 2026, spot-checked' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Last checked 16 Dec 2026, spot-checked' })).toBeInTheDocument()
     expect(screen.getByText('2 h')).toBeInTheDocument()
     expect(screen.getAllByText('Not known yet')).toHaveLength(2) // fee and hours
     expect(screen.queryByRole('button', { name: 'Report a change' })).toBeNull()
