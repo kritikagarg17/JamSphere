@@ -1,9 +1,11 @@
 import 'leaflet/dist/leaflet.css'
 import type { Map as LeafletMap } from 'leaflet'
-import { MapPinOff } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fullscreen, MapPinOff } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 import { MapContainer, TileLayer, useMap } from 'react-leaflet'
 import { CITY_CENTRE, type Bounds } from '../../lib/mapData'
+import { fitTo, seenHint, WHEEL_HINT_KEY, type Fit } from './view'
 import { ICON } from '../icons'
 
 /**
@@ -13,18 +15,57 @@ import { ICON } from '../icons'
 export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
-/** Fits the view to the bounds whenever they change. Skips a map with no size yet (hidden, or in tests). */
-function FitBounds({ bounds, maxZoom, padRight }: { bounds: Bounds | null; maxZoom: number; padRight: number }) {
+/** Fits the view to the bounds whenever they change. */
+function FitBounds({ bounds, maxZoom, padRight }: { bounds: Bounds | null } & Fit) {
   const map = useMap()
   // Keyed by value, so a new array with the same corners does not refit.
   const key = JSON.stringify(bounds)
+  useEffect(() => fitTo(map, JSON.parse(key) as Bounds | null, { maxZoom, padRight }), [map, key, maxZoom, padRight])
+  return null
+}
+
+/**
+ * Normal web-map behaviour without trapping the page:
+ * - the mouse wheel zooms only after the map is clicked or focused, and stops when focus leaves it;
+ * - on touch screens one finger scrolls the page and two fingers pan and pinch (Leaflet's touch zoom moves the
+ *   map with the fingers), so one-finger dragging is switched off there.
+ */
+function Gestures({ touch, onUsed, onOneFinger }: { touch: boolean; onUsed: () => void; onOneFinger: () => void }) {
+  const map = useMap()
   useEffect(() => {
-    const b = JSON.parse(key) as Bounds | null
-    const size = map.getSize()
-    if (!b || !size.x || !size.y) return
-    // On a narrow map the names give way to the pins: at most a quarter of the width.
-    map.fitBounds(b, { paddingTopLeft: [40, 56], paddingBottomRight: [Math.min(padRight, size.x / 4), 56], maxZoom, animate: false })
-  }, [map, key, maxZoom, padRight])
+    if (touch) map.dragging.disable()
+    else map.dragging.enable()
+  }, [map, touch])
+
+  useEffect(() => {
+    const el = map.getContainer()
+    const on = () => {
+      map.scrollWheelZoom.enable()
+      onUsed()
+    }
+    const off = (e: FocusEvent) => {
+      if (!el.contains(e.relatedTarget as Node | null)) map.scrollWheelZoom.disable()
+    }
+    let fingers = 0
+    const start = (e: TouchEvent) => (fingers = e.touches.length)
+    const move = () => {
+      if (fingers === 1) onOneFinger()
+    }
+    el.addEventListener('mousedown', on)
+    el.addEventListener('focusin', on)
+    el.addEventListener('focusout', off)
+    if (touch) {
+      el.addEventListener('touchstart', start, { passive: true })
+      el.addEventListener('touchmove', move, { passive: true })
+    }
+    return () => {
+      el.removeEventListener('mousedown', on)
+      el.removeEventListener('focusin', on)
+      el.removeEventListener('focusout', off)
+      el.removeEventListener('touchstart', start)
+      el.removeEventListener('touchmove', move)
+    }
+  }, [map, touch, onUsed, onOneFinger])
   return null
 }
 
@@ -63,6 +104,27 @@ type Props = {
 export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, still = false, className = '', failHint, overlay, onMap, children }: Props) {
   const loaded = useRef(0)
   const [failed, setFailed] = useState(false)
+  const touch = useMediaQuery('(pointer: coarse)')
+  const [hintSeen, setHintSeen] = useState(seenHint)
+  const [twoFingers, setTwoFingers] = useState(false)
+  const map = useRef<LeafletMap | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const used = useCallback(() => {
+    setHintSeen(true)
+    try {
+      localStorage.setItem(WHEEL_HINT_KEY, '1')
+    } catch {
+      /* storage blocked: the hint just comes back next visit */
+    }
+  }, [])
+  const oneFinger = useCallback(() => {
+    setTwoFingers(true)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setTwoFingers(false), 1600)
+  }, [])
+  const pill = 'pointer-events-none absolute z-[500] rounded-full border border-sepia/20 bg-card/95 px-3 py-1.5 font-mono text-xs text-ink shadow-soft'
 
   return (
     <div role="region" aria-label={label} className={`js-map relative isolate overflow-hidden rounded-[1.5rem] border border-sepia/15 bg-steel-soft ${className}`}>
@@ -79,6 +141,7 @@ export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, still = fa
         keyboard={!still}
         attributionControl
         ref={(m) => {
+          map.current = m
           if (m) onMap?.(m)
         }}
       >
@@ -99,9 +162,28 @@ export function BaseMap({ label, bounds, maxZoom = 15, padRight = 40, still = fa
         />
         <FitBounds bounds={bounds} maxZoom={maxZoom} padRight={padRight} />
         <KeepSized />
+        {!still && <Gestures touch={touch} onUsed={used} onOneFinger={oneFinger} />}
         {children}
       </MapContainer>
       {overlay}
+      {!still && (
+        <button
+          type="button"
+          aria-label="Reset view"
+          title="Reset view"
+          disabled={!bounds}
+          onClick={() => map.current && fitTo(map.current, bounds, { maxZoom, padRight }, true)}
+          className="absolute left-[0.6rem] top-[5.5rem] z-[500] grid size-11 place-items-center rounded-xl border border-sepia/25 bg-card text-ink shadow-soft hover:bg-white disabled:opacity-50"
+        >
+          <Fullscreen {...ICON} size={18} />
+        </button>
+      )}
+      {!still && !touch && !hintSeen && !failed && <p className={`${pill} right-3 top-3`}>Click the map, then scroll to zoom</p>}
+      {!still && touch && twoFingers && (
+        <p role="status" className={`${pill} left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap`}>
+          Use two fingers to move the map
+        </p>
+      )}
       {failed && (
         <p role="status" className={`absolute right-3 top-3 z-[500] ${still ? 'left-3' : 'left-14'} flex gap-2 rounded-2xl border border-sepia/20 bg-card px-3 py-2 text-sm text-ink shadow-soft`}>
           <MapPinOff {...ICON} size={18} className="mt-0.5 shrink-0 text-sepia" />

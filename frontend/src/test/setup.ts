@@ -4,12 +4,12 @@ import { afterEach, vi } from 'vitest'
 import { reachability } from '../lib/api'
 
 /** Tests opt into reduced motion by setting this before render. */
-export const media = { reduce: false }
+export const media = { reduce: false, coarse: false }
 
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn((query: string) => ({
-    matches: query.includes('prefers-reduced-motion') ? media.reduce : false,
+    matches: query.includes('prefers-reduced-motion') ? media.reduce : query.includes('pointer: coarse') ? media.coarse : false,
     media: query,
     onchange: null,
     addEventListener: vi.fn(),
@@ -26,6 +26,8 @@ Element.prototype.scrollIntoView = vi.fn()
 afterEach(() => {
   cleanup()
   media.reduce = false
+  media.coarse = false
+  localStorage.clear()
   reachability.reset()
   vi.restoreAllMocks()
 })
