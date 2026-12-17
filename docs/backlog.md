@@ -31,16 +31,18 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 **Status: done.** See `docs/sprint-2-review.md`.
 
 ## Sprint 3: Face
-- S3-1 (CC) Design system and layout shell
-- S3-2 (CC) Discover screen and place detail
-- S3-3 (CC) Plan My Day form and timeline result
-- [x] S3-4 (CC) Map with react-leaflet (OSM tiles, plan route, Discover map, place map; see `docs/map.md`)
-- S3-5 (CC) Playwright screenshot review against the design brief
-- S3-6 (CC) Jamshedpur Story gallery
-- S3-7 (CC) Search and place stories data
-- Planner: (CC) Food stop: when the day is longer than 6 hours, reserve a 45-minute food stop that starts between 12:30 and 14:00 (a food place from the ranked list if one fits, otherwise a marked free slot), with optimizer tests
-- API: (CC) `GET /api/interests` returning the interest words the ranker understands, each with how many places match, so the planner chips come from data instead of the hardcoded list in `frontend/src/lib/planForm.ts`
+- [x] S3-1 (CC) Design system and layout shell ([#10](https://github.com/kritikagarg17/jamsphere/pull/10))
+- [x] S3-2 (CC) Discover screen and place detail ([#11](https://github.com/kritikagarg17/jamsphere/pull/11), [#26](https://github.com/kritikagarg17/jamsphere/pull/26))
+- [x] S3-3 (CC) Plan My Day form and timeline result ([#12](https://github.com/kritikagarg17/jamsphere/pull/12), [#14](https://github.com/kritikagarg17/jamsphere/pull/14), [#22](https://github.com/kritikagarg17/jamsphere/pull/22), [#23](https://github.com/kritikagarg17/jamsphere/pull/23))
+- [x] S3-4 (CC) Map with react-leaflet (OSM tiles, plan route, Discover map, place map; see `docs/map.md`) ([#19](https://github.com/kritikagarg17/jamsphere/pull/19), [#20](https://github.com/kritikagarg17/jamsphere/pull/20), [#21](https://github.com/kritikagarg17/jamsphere/pull/21), [#24](https://github.com/kritikagarg17/jamsphere/pull/24), [#25](https://github.com/kritikagarg17/jamsphere/pull/25))
+- [x] S3-5 (CC) Playwright screenshot review against the design brief ([#32](https://github.com/kritikagarg17/jamsphere/pull/32))
+- [x] S3-6 (CC) Jamshedpur Story gallery ([#27](https://github.com/kritikagarg17/jamsphere/pull/27), [#28](https://github.com/kritikagarg17/jamsphere/pull/28), [#29](https://github.com/kritikagarg17/jamsphere/pull/29))
+- [x] S3-7 (CC) Search and place stories data ([#11](https://github.com/kritikagarg17/jamsphere/pull/11), [#15](https://github.com/kritikagarg17/jamsphere/pull/15), [#16](https://github.com/kritikagarg17/jamsphere/pull/16), [#17](https://github.com/kritikagarg17/jamsphere/pull/17), [#18](https://github.com/kritikagarg17/jamsphere/pull/18))
+- [x] S3-8 (CC) Home v2: postcard hero, mood stamps, moving navigation ([#30](https://github.com/kritikagarg17/jamsphere/pull/30), [#31](https://github.com/kritikagarg17/jamsphere/pull/31))
+- Planner: (CC) Food stop: when the day is longer than 6 hours, reserve a 45-minute food stop that starts between 12:30 and 14:00 (a food place from the ranked list if one fits, otherwise a marked free slot), with optimizer tests. **Carried to Sprint 4.**
+- API: (CC) `GET /api/interests` returning the interest words the ranker understands, each with how many places match, so the planner chips come from data instead of the hardcoded list in `frontend/src/lib/planForm.ts`. **Carried to Sprint 4.**
 **Done when:** it looks distinct at 375px and 1280px, and a stranger can plan a day without help.
+**Status: done**, except the two carried items. 11 brief deviations stay open. See `docs/sprint-3-review.md` and `docs/screenshots/`.
 
 ## Sprint 4: AI layer
 - S4-1 (CC) ai-service: LLM explanations grounded on the shortlisted places

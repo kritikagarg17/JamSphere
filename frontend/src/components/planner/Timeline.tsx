@@ -80,7 +80,7 @@ function StopCard({ stop, leg, activeId, onSelect, linkState }: { stop: Stop; le
           <time>{stop.depart}</time>
         </p>
         <h3 className="mt-1 font-display text-lg font-bold leading-tight tracking-[-0.02em] text-leaf-deep">
-          <Link to={`/places/${stop.id}`} state={linkState} className="hover:underline">
+          <Link to={`/places/${stop.id}`} state={linkState} className="inline-flex min-h-11 items-center hover:underline">
             {stop.name}
           </Link>
         </h3>
@@ -162,7 +162,7 @@ export function MissingPlaces({ data, linkState }: { data: ItineraryResponse; li
         <ul className="mt-2 flex flex-col divide-y divide-sepia/10">
           {data.dropped.map((d) => (
             <li key={d.id} className="py-2 text-sm">
-              <Link to={`/places/${d.id}`} state={linkState} className="font-medium text-leaf hover:underline">
+              <Link to={`/places/${d.id}`} state={linkState} className="inline-flex min-h-11 items-center font-medium text-leaf hover:underline">
                 {d.name}
               </Link>
               <p className="text-ink">{dropReason(d.reason)}</p>

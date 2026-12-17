@@ -13,8 +13,8 @@ export function stopIcon(order: number, name: string, active: boolean) {
   return L.divIcon({
     className: `js-stop${active ? ' is-active' : ''}`,
     html: `<span class="js-stop__num" aria-hidden="true">${order}</span><span class="js-stop__label" aria-hidden="true">${escapeHtml(name)}</span>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
   })
 }
 

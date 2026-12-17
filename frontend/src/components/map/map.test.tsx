@@ -109,13 +109,13 @@ describe('BaseMap interaction', () => {
 
   it('shows the wheel hint until first use, then never again', () => {
     const { map, unmount } = mount()
-    expect(screen.getByText('Click the map, then scroll to zoom')).toBeInTheDocument()
+    expect(screen.getByText('Click, then scroll to zoom')).toBeInTheDocument()
     fireEvent.mouseDown(map.getContainer())
-    expect(screen.queryByText('Click the map, then scroll to zoom')).toBeNull()
+    expect(screen.queryByText('Click, then scroll to zoom')).toBeNull()
     expect(localStorage.getItem(WHEEL_HINT_KEY)).toBe('1')
     unmount()
     mount()
-    expect(screen.queryByText('Click the map, then scroll to zoom')).toBeNull()
+    expect(screen.queryByText('Click, then scroll to zoom')).toBeNull()
   })
 
   it('Reset view refits the bounds', () => {
@@ -135,7 +135,7 @@ describe('BaseMap interaction', () => {
     // Leaflet's CSS gives this class touch-action: pan-x pan-y, so the browser scrolls on one finger.
     expect(el).toHaveClass('leaflet-touch-zoom')
     expect(el).not.toHaveClass('leaflet-touch-drag')
-    expect(screen.queryByText('Click the map, then scroll to zoom')).toBeNull()
+    expect(screen.queryByText('Click, then scroll to zoom')).toBeNull()
     fireEvent.touchStart(el, { touches: [{ clientX: 1, clientY: 1 }] })
     fireEvent.touchMove(el, { touches: [{ clientX: 1, clientY: 9 }] })
     expect(screen.getByRole('status')).toHaveTextContent('Use two fingers to move the map')
@@ -150,6 +150,6 @@ describe('BaseMap interaction', () => {
     fireEvent.mouseDown(map.getContainer())
     expect(map.scrollWheelZoom.enabled()).toBe(false)
     expect(screen.queryByRole('button', { name: 'Reset view' })).toBeNull()
-    expect(screen.queryByText('Click the map, then scroll to zoom')).toBeNull()
+    expect(screen.queryByText('Click, then scroll to zoom')).toBeNull()
   })
 })

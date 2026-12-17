@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react'
 import type { Story } from '../lib/api'
 import { Card } from './Card'
 import { ICON } from './icons'
+import { storySources } from '../lib/sources'
 
 const PARTS = [
   { key: 'history', title: 'History' },
@@ -35,14 +36,28 @@ export function StorySection({ story, heading = 'Story', emptyText = 'No sourced
           <p className="max-w-prose leading-relaxed text-ink">{story[p.key]}</p>
         </div>
       ))}
-      <p className="border-t border-dashed border-sepia/30 pt-3 font-mono text-xs text-sepia [overflow-wrap:anywhere]">
-        Source:{' '}
-        <a href={story.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-ink underline decoration-sepia/40 underline-offset-2 hover:text-leaf-deep">
-          {story.source_note}
-          <ExternalLink {...ICON} size={12} />
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      </p>
+      <SourceLinks story={story} />
     </Card>
+  )
+}
+
+/** "Sources" with one short link per source (publisher, or Wikipedia and the article title), never the raw note. */
+function SourceLinks({ story }: { story: Pick<Story, 'source_url' | 'source_note'> }) {
+  const sources = storySources(story.source_url, story.source_note)
+  return (
+    <div className="flex flex-col gap-0.5 border-t border-dashed border-sepia/30 pt-3">
+      <h3 className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">{sources.length > 1 ? 'Sources' : 'Source'}</h3>
+      <ul className="flex flex-wrap gap-x-4 text-sm">
+        {sources.map((s) => (
+          <li key={s.url}>
+            <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1 text-ink underline decoration-sepia/40 underline-offset-2 hover:text-leaf-deep">
+              {s.label}
+              <ExternalLink {...ICON} size={12} />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

@@ -6,7 +6,7 @@ import { ICON } from '../components/icons'
 import { PhotoCredit } from '../components/PhotoCredit'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
 import type { Chapter } from '../lib/api'
-import { photoSrc } from '../lib/media'
+import { photoSrc, printedTextCropStyle } from '../lib/media'
 import { useReducedMotion } from '../lib/motion'
 import { excerpt, firstPhoto, sketchFor } from './excerpt'
 
@@ -56,6 +56,7 @@ function Frame({ chapter, index, total, scroller, still }: {
                     loading={index < 2 ? 'eager' : 'lazy'}
                     draggable={false}
                     data-frame-photo
+                    style={printedTextCropStyle(photo)}
                     className="h-full w-full object-cover object-center"
                   />
                 ) : (
@@ -76,17 +77,22 @@ function Frame({ chapter, index, total, scroller, still }: {
           Pen sketch, decoration only
         </p>
       )}
-      <Link to={to} aria-labelledby={titleId} draggable={false} className="group block rounded-2xl outline-offset-4">
-        <motion.div className="paper-card mx-3 mt-3 rounded-2xl border border-sepia/15 p-4 shadow-soft" style={still ? undefined : { x: plaqueX }}>
-          <p className="font-mono text-xs text-sepia">
-            Chapter {index + 1} of {total}
-          </p>
-          <h3 id={titleId} className="mt-1 font-display text-xl font-bold leading-tight tracking-[-0.02em] text-leaf-deep group-hover:underline">
+      {/* The link is the title, stretched over the whole plaque, so its name matches its visible label. */}
+      <motion.div className="group paper-card relative mx-3 mt-3 rounded-2xl border border-sepia/15 p-4 shadow-soft" style={still ? undefined : { x: plaqueX }}>
+        <p className="font-mono text-xs text-sepia">
+          Chapter {index + 1} of {total}
+        </p>
+        <h3 id={titleId} className="mt-1 font-display text-xl font-bold leading-tight tracking-[-0.02em] text-leaf-deep">
+          <Link
+            to={to}
+            draggable={false}
+            className="outline-none after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:underline focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-volt"
+          >
             {chapter.title}
-          </h3>
-          {line && <p className="mt-2 text-sm leading-relaxed text-ink">{line}</p>}
-        </motion.div>
-      </Link>
+          </Link>
+        </h3>
+        {line && <p className="mt-2 text-sm leading-relaxed text-ink">{line}</p>}
+      </motion.div>
     </li>
   )
 }

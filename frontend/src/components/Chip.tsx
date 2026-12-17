@@ -24,7 +24,7 @@ export function Chip({ children, tone = 'neutral', icon, selected, onToggle }: P
   if (onToggle) {
     const state = selected ? 'border-leaf-deep bg-leaf-deep text-white' : `${tones[tone]} hover:border-leaf`
     return (
-      <button type="button" aria-pressed={!!selected} onClick={onToggle} className={`${cls} min-h-11 ${state}`}>
+      <button type="button" aria-pressed={!!selected} onClick={onToggle} className={`${cls} min-h-11 min-w-11 justify-center ${state}`}>
         {icon}
         {children}
       </button>

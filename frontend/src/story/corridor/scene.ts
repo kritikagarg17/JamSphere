@@ -10,6 +10,7 @@ import {
   PerspectiveCamera, PlaneGeometry, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, WebGLRenderer,
   type BufferGeometry, type Material, type Side, type Texture,
 } from 'three'
+import { visibleHeight } from '../../lib/media'
 import type { FrameItem } from './frames'
 import {
   coverCrop, damp, focusPose, frameCount, framePlacement, glide, GLIDE_S, nearestStation, nextStation, poseVectors,
@@ -82,8 +83,9 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 }
 
 /** Draws an image once to a canvas at most 1024 px wide, cropped to the frame, and drops the full-size image. */
-function photoCanvas(img: HTMLImageElement, background = C.white): HTMLCanvasElement {
-  const crop = coverCrop(img.naturalWidth || img.width, img.naturalHeight || img.height, PHOTO_ASPECT)
+function photoCanvas(img: HTMLImageElement, background = C.white, keep = 1): HTMLCanvasElement {
+  // keep < 1: only the upper part of the image is used (printed text in the file sits below it).
+  const crop = coverCrop(img.naturalWidth || img.width, (img.naturalHeight || img.height) * keep, PHOTO_ASPECT)
   const { width } = textureSize(crop.sw, crop.sh, PHOTO_MAX_PX)
   const { c, g } = canvas2d(Math.max(1, width), Math.max(1, Math.round(width / PHOTO_ASPECT)))
   if (g) {
@@ -117,23 +119,27 @@ function wrapLines(g: CanvasRenderingContext2D, text: string, maxWidth: number, 
   return lines
 }
 
+/** Plaque texture size in px and its width in the scene (the frame's outer width). */
+const PLAQUE_PX = [1024, 400] as const
+const PLAQUE_W = 1.72
+
 /** "Chapter n of 6" and the title, typewriter caption over a display headline, on a card plaque. */
 function labelTexture(item: FrameItem): CanvasTexture {
-  const { c, g } = canvas2d(640, 250)
+  const { c, g } = canvas2d(PLAQUE_PX[0], PLAQUE_PX[1])
   if (g) {
     g.fillStyle = C.card
     g.fillRect(0, 0, c.width, c.height)
     g.strokeStyle = 'rgba(107,91,69,0.35)'
-    g.lineWidth = 3
-    g.strokeRect(1.5, 1.5, c.width - 3, c.height - 3)
+    g.lineWidth = 4
+    g.strokeRect(2, 2, c.width - 4, c.height - 4)
     g.fillStyle = C.sepia
-    g.font = '500 26px "IBM Plex Mono", ui-monospace, monospace'
-    if ('letterSpacing' in g) g.letterSpacing = '3px'
-    g.fillText(`CHAPTER ${item.chapterNumber} OF ${item.chapterTotal}`, 34, 58)
+    g.font = '500 38px "IBM Plex Mono", ui-monospace, monospace'
+    if ('letterSpacing' in g) g.letterSpacing = '4px'
+    g.fillText(`CHAPTER ${item.chapterNumber} OF ${item.chapterTotal}`, 48, 78)
     if ('letterSpacing' in g) g.letterSpacing = '0px'
     g.fillStyle = C.leafDeep
-    g.font = '800 44px "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif'
-    wrapLines(g, item.title, c.width - 68, 3).forEach((l, i) => g.fillText(l, 34, 118 + i * 50))
+    g.font = '800 72px "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif'
+    wrapLines(g, item.title, c.width - 96, 3).forEach((l, i) => g.fillText(l, 48, 170 + i * 80))
   }
   const t = new CanvasTexture(c)
   t.colorSpace = SRGBColorSpace
@@ -144,8 +150,8 @@ async function fontsReady() {
   if (!document.fonts) return
   await Promise.race([
     Promise.all([
-      document.fonts.load('800 44px "Bricolage Grotesque"'),
-      document.fonts.load('500 26px "IBM Plex Mono"'),
+      document.fonts.load('800 72px "Bricolage Grotesque"'),
+      document.fonts.load('500 38px "IBM Plex Mono"'),
     ]),
     new Promise((r) => setTimeout(r, 1500)),
   ]).catch(() => undefined)
@@ -197,7 +203,8 @@ export function createCorridor(canvas: HTMLCanvasElement, opts: CorridorOptions)
   const border = geo(new PlaneGeometry(PHOTO_W + 0.42, PHOTO_W / PHOTO_ASPECT + 0.42))
   const matBoard = geo(new PlaneGeometry(PHOTO_W + 0.3, PHOTO_W / PHOTO_ASPECT + 0.3))
   const photoPlane = geo(new PlaneGeometry(PHOTO_W, PHOTO_W / PHOTO_ASPECT))
-  const plaquePlane = geo(new PlaneGeometry(1.1, 1.1 * (250 / 640)))
+  // The plaque spans the frame's full width (1.72) so the title reads from the walking line.
+  const plaquePlane = geo(new PlaneGeometry(PLAQUE_W, PLAQUE_W * (PLAQUE_PX[1] / PLAQUE_PX[0])))
   const wire = geo(new PlaneGeometry(0.012, 1))
   const borderMat = mat(new MeshBasicMaterial({ color: C.sepia }))
   const matMat = mat(new MeshBasicMaterial({ color: C.white }))
@@ -227,7 +234,7 @@ export function createCorridor(canvas: HTMLCanvasElement, opts: CorridorOptions)
     const ph = new Mesh(photoPlane, photoMats.get(keyOf(item)))
     ph.position.z = 0.012
     const pl = new Mesh(plaquePlane, labelMats.get(item.chapterId))
-    pl.position.set(0, -(PHOTO_W / PHOTO_ASPECT) / 2 - 0.5, 0.004)
+    pl.position.set(0, -(PHOTO_W / PHOTO_ASPECT) / 2 - 0.21 - 0.08 - (PLAQUE_W * PLAQUE_PX[1] / PLAQUE_PX[0]) / 2, 0.004)
     // Two wires from the frame's top corners to a nail on the picture rail.
     const wires = [-1, 1].map((side) => {
       const cx = side * (PHOTO_W / 2 + 0.12)
@@ -364,7 +371,7 @@ export function createCorridor(canvas: HTMLCanvasElement, opts: CorridorOptions)
         if (svg) img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`).catch(() => null)
       }
       if (!img || disposed) continue
-      const t = new CanvasTexture(photoCanvas(img, it.photo ? C.white : C.card))
+      const t = new CanvasTexture(photoCanvas(img, it.photo ? C.white : C.card, it.photo ? visibleHeight(it.photo) : 1))
       t.colorSpace = SRGBColorSpace
       t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
       img.src = '' // let the full-size decode go; only the small canvas is kept

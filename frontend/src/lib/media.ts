@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { SketchVariant } from '../components/SketchPlaceholder'
 import type { Photo, Place } from './api'
 
@@ -48,4 +49,27 @@ export const MEDIA_SIZES: Record<string, readonly [number, number]> = {
 export function mediaSize(photo: Pick<Photo, 'file'>): { width?: number; height?: number } {
   const size = MEDIA_SIZES[photo.file.replace(/^\/+/, '')]
   return size ? { width: size[0], height: size[1] } : {}
+}
+
+/**
+ * Photos with text printed into the file (a title burnt into the lower edge). The value is the fraction of the
+ * image height, from the top, that is shown; the rest is cropped on display only, the file is never edited.
+ * jamshedpur-hero.jpg: "JAMSHEDPUR STEELCITY" starts about 80 % down, so the upper 78 % is kept.
+ */
+export const PRINTED_TEXT_CROP: Record<string, number> = {
+  'jamshedpur-hero.jpg': 0.78,
+}
+
+/** Fraction of the photo's height to show (1 for most photos). */
+export function visibleHeight(photo: Pick<Photo, 'file'>): number {
+  return PRINTED_TEXT_CROP[photo.file.replace(/^\/+/, '')] ?? 1
+}
+
+/**
+ * Style for an <img> that fills an overflow-hidden box with object-cover: for a photo with printed text the
+ * image is made taller than the box and anchored to the top, so the printed band falls below the box edge.
+ */
+export function printedTextCropStyle(photo: Pick<Photo, 'file'>): CSSProperties | undefined {
+  const keep = visibleHeight(photo)
+  return keep < 1 ? { height: `${(100 / keep).toFixed(2)}%`, objectPosition: 'center top' } : undefined
 }
