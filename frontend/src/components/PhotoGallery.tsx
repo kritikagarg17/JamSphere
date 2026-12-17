@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react'
 import type { Place } from '../lib/api'
-import { photoSrc, sketchFor } from '../lib/media'
+import { PHOTO_FIT, PHOTO_FRAME, photoSrc, sketchFor } from '../lib/media'
 import { ICON } from './icons'
 import { SketchPlaceholder } from './SketchPlaceholder'
 
@@ -10,8 +10,8 @@ export function PhotoGallery({ place }: { place: Pick<Place, 'name' | 'category'
   if (photos.length === 0) {
     return (
       <figure className="flex flex-col gap-2">
-        <div className="rounded-3xl border-8 border-white bg-card p-4 shadow-soft">
-          <SketchPlaceholder variant={sketchFor(place)} label={`Pen sketch standing in for a photo of ${place.name}`} className="w-full" />
+        <div data-photo-frame className={`${PHOTO_FRAME} overflow-hidden rounded-3xl border-8 border-white bg-card shadow-soft`}>
+          <SketchPlaceholder variant={sketchFor(place)} fit="cover" label={`Pen sketch standing in for a photo of ${place.name}`} className="h-full w-full" />
         </div>
         <figcaption className="font-mono text-xs text-sepia">
           No photo yet. We add one only when we know who took it and its licence.
@@ -28,7 +28,8 @@ export function PhotoGallery({ place }: { place: Pick<Place, 'name' | 'category'
               src={photoSrc(ph)}
               alt={ph.caption ?? `Photo of ${place.name}`}
               loading={i === 0 ? 'eager' : 'lazy'}
-              className="aspect-[4/3] w-full rounded-3xl border-8 border-white bg-card object-cover shadow-soft"
+              data-photo-frame
+              className={`${PHOTO_FRAME} ${PHOTO_FIT} rounded-3xl border-8 border-white bg-card shadow-soft`}
             />
             <figcaption className="flex flex-col gap-0.5 font-mono text-xs text-sepia">
               {ph.caption && <span className="text-ink">{ph.caption}</span>}
