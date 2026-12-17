@@ -33,12 +33,13 @@ def serve(handler_fn):
         def do_POST(self):  # noqa: N802
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             H.received.append(body)
+            H.tokens.append(self.headers.get("X-Service-Token"))
             handler_fn(self, body)
 
         def log_message(self, *a):
             pass
 
-    H.received = []
+    H.received, H.tokens = [], []
     server = ThreadingHTTPServer(("127.0.0.1", 0), H)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return f"http://127.0.0.1:{server.server_address[1]}", server, H.received
@@ -60,6 +61,7 @@ def fake():
     def start(fn):
         url, server, received = serve(fn)
         servers.append(server)
+        start.tokens = server.RequestHandlerClass.tokens
         return url, received
     yield start
     for s in servers:
@@ -68,7 +70,7 @@ def fake():
 
 def assert_baseline(out, reason_prefix):
     assert out["source"] == "baseline"
-    assert out["fallback_reason"].startswith(reason_prefix)
+    assert out["fallback_reason"] == reason_prefix  # a fixed code: details stay in the server log
     expected = baseline_rank(PLACES, QUERY)
     assert [r["id"] for r in out["results"]] == [r["id"] for r in expected]
     assert [r["matched_terms"] for r in out["results"]] == [r["matched"] for r in expected]
@@ -138,3 +140,33 @@ def test_timeout_constant_defaults_to_4_seconds():
 def test_bad_query_raises_before_any_call():
     with pytest.raises(ValueError):
         recommend(PLACES, {"group": ["pets"]}, "http://127.0.0.1:9")
+
+
+# --- service token and response detail ----------------------------------------------
+
+def test_service_token_is_sent_in_its_header(fake, monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_TOKEN", "test-only-token")
+    url, _ = fake(lambda h, b: reply(h, 200, {"results": []}))
+    recommend(PLACES, QUERY, url)
+    assert fake.tokens == ["test-only-token"]
+
+
+def test_no_token_configured_sends_no_header(fake, monkeypatch):
+    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    url, _ = fake(lambda h, b: reply(h, 200, {"results": []}))
+    recommend(PLACES, QUERY, url)
+    assert fake.tokens == [None]
+
+
+def test_refused_token_falls_back_to_baseline(fake, monkeypatch):
+    monkeypatch.setenv("AI_SERVICE_TOKEN", "wrong-token")
+    url, _ = fake(lambda h, b: reply(h, 401, {"error": {"code": "unauthorized", "message": "x"}}))
+    assert_baseline(recommend(PLACES, QUERY, url), "http_401")
+
+
+def test_fallback_reason_never_echoes_ai_service_output_or_exception_names(fake, caplog):
+    url, _ = fake(lambda h, b: reply(h, 200, {"results": [{"id": "<b>made-up</b>", "score": 1, "matched_terms": []}]}))
+    caplog.set_level("WARNING")
+    out = recommend(PLACES, QUERY, url)
+    assert out["fallback_reason"] == "bad_response" and "made-up" not in json.dumps(out)
+    assert "made-up" in caplog.text  # kept for the operator, in the server log only

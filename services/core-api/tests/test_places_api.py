@@ -243,7 +243,15 @@ def test_get_place_by_id(client):
     assert r.status_code == 200
     body = r.get_json()
     assert body.pop("photos") == [] and body.pop("story") is None  # added from the CSVs (S3-2)
-    assert body == next(p for p in PLACES if p["id"] == "night-cafe")
+    expected = next(p for p in PLACES if p["id"] == "night-cafe")
+    assert body == {k: v for k, v in expected.items() if k not in ("notes", "source_id")}
+
+
+def test_internal_fields_are_never_sent(client):
+    listed = client.get("/api/places").get_json()["places"]
+    one = client.get("/api/places/night-cafe").get_json()
+    for p in [*listed, one]:
+        assert "notes" not in p and "source_id" not in p
 
 
 def test_unknown_place_returns_404(client):
@@ -273,10 +281,11 @@ def test_real_places_returned_with_all_fields():
     body = app.test_client().get("/api/places?limit=100").get_json()
     assert body["total"] == len(raw)
     for p in body["places"]:
-        for field in ("source_id", "altitude_m", "access", "iconic", "notes", "verification"):
+        for field in ("altitude_m", "access", "iconic", "verification"):
             assert field in p
+        assert "notes" not in p and "source_id" not in p
     first = raw[0]
     got = app.test_client().get(f"/api/places/{first['id']}").get_json()
     assert isinstance(got.pop("photos"), list) and "story" in got
     got.pop("story")
-    assert got == first
+    assert got == {k: v for k, v in first.items() if k not in ("notes", "source_id")}
