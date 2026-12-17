@@ -96,9 +96,10 @@ def test_valid_rows_pass(tmp_path):
     assert validate_stories(write(tmp_path, "s.csv", STORY_HEAD + STORY), IDS) == []
 
 
-def test_site_hero_row_passes_but_other_unknown_ids_fail(tmp_path):
+def test_site_photo_rows_pass_but_other_unknown_ids_fail(tmp_path):
     hero = "jamshedpur-hero,hero.jpg,,Fixture Person,CC BY 4.0,\n"
-    assert validate_media(write(tmp_path, "m.csv", MEDIA_HEAD + hero), IDS) == []
+    city = "jamshedpur-city-view,city.jpg,,Fixture Person,CC BY 4.0,\n"
+    assert validate_media(write(tmp_path, "m.csv", MEDIA_HEAD + hero + city), IDS) == []
     errors = validate_media(write(tmp_path, "m.csv", MEDIA_HEAD + hero.replace("jamshedpur-hero", "qz7-unknown")), IDS)
     assert any("unknown place_id 'qz7-unknown'" in e for e in errors), errors
 
