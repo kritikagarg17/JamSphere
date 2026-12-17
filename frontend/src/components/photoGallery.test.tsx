@@ -33,4 +33,16 @@ describe('PhotoGallery size limits', () => {
     expect(svg).toHaveAttribute('preserveAspectRatio', 'xMidYMid slice')
     expect(svg).toHaveClass('h-full', 'w-full')
   })
+
+  it('hides the steel city photo\'s printed title with a display crop and keeps its credit and licence', () => {
+    const hero = { ...photo, file: 'jamshedpur-hero.jpg', caption: 'Jamshedpur Steel City' }
+    const { container } = render(<PhotoGallery place={{ name: 'Steel city', category: null, photos: [hero] }} />)
+    const frame = container.querySelector('[data-photo-frame]')!
+    for (const c of [...FRAME, 'overflow-hidden']) expect(frame).toHaveClass(c)
+    const img = screen.getByRole('img', { name: 'Jamshedpur Steel City' })
+    expect(img).toHaveStyle({ height: '128.21%' })
+    expect(img.getAttribute('style')).toContain('object-position: center top')
+    expect(img).toHaveAttribute('src', '/media/jamshedpur-hero.jpg')
+    expect(container.querySelector('figcaption')).toHaveTextContent('Photo: A. Photographer · CC BY-SA 4.0')
+  })
 })

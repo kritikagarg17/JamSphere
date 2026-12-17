@@ -1,5 +1,5 @@
 import type { Place } from '../lib/api'
-import { PHOTO_FIT, PHOTO_FRAME, photoSrc, sketchFor } from '../lib/media'
+import { PHOTO_FIT, PHOTO_FRAME, photoSrc, printedTextCropStyle, sketchFor } from '../lib/media'
 import { PhotoCredit } from './PhotoCredit'
 import { SketchPlaceholder } from './SketchPlaceholder'
 
@@ -23,13 +23,27 @@ export function PhotoGallery({ place }: { place: Pick<Place, 'name' | 'category'
       {photos.map((ph, i) => (
         <li key={`${ph.file}-${i}`} className={`shrink-0 snap-start ${photos.length === 1 ? 'w-full' : 'w-[85%] md:w-[70%]'}`}>
           <figure className="flex flex-col gap-2">
-            <img
-              src={photoSrc(ph)}
-              alt={ph.caption ?? `Photo of ${place.name}`}
-              loading={i === 0 ? 'eager' : 'lazy'}
-              data-photo-frame
-              className={`${PHOTO_FRAME} ${PHOTO_FIT} rounded-3xl border-8 border-white bg-card shadow-soft`}
-            />
+            {printedTextCropStyle(ph) ? (
+              // Printed text in the file: the frame clips the lower band (display only).
+              <div data-photo-frame className={`${PHOTO_FRAME} overflow-hidden rounded-3xl border-8 border-white bg-card shadow-soft`}>
+                <img
+                  src={photoSrc(ph)}
+                  alt={ph.caption ?? `Photo of ${place.name}`}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  data-printed-text-crop
+                  style={printedTextCropStyle(ph)}
+                  className="w-full max-w-none object-cover"
+                />
+              </div>
+            ) : (
+              <img
+                src={photoSrc(ph)}
+                alt={ph.caption ?? `Photo of ${place.name}`}
+                loading={i === 0 ? 'eager' : 'lazy'}
+                data-photo-frame
+                className={`${PHOTO_FRAME} ${PHOTO_FIT} rounded-3xl border-8 border-white bg-card shadow-soft`}
+              />
+            )}
             <figcaption className="flex flex-col gap-0.5 font-mono text-xs text-sepia">
               {ph.caption && <span className="text-ink">{ph.caption}</span>}
               <PhotoCredit photo={ph} />

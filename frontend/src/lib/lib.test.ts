@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { FEATURES } from './features'
 import { formatDate, formatFee, formatMinutes } from './format'
 import { hoursSummary } from './hours'
+import { printedTextCropStyle, visibleHeight } from './media'
+import { coverCrop } from '../story/corridor/geometry'
 
 describe('format', () => {
   it('formats dates without time zone drift', () => {
@@ -42,5 +44,20 @@ describe('hoursSummary', () => {
 describe('FEATURES', () => {
   it('ships with every unfinished slot off and the map on', () => {
     expect(FEATURES).toEqual({ whyThisStop: false, chat: false, report: false, share: false, map: true })
+  })
+})
+
+describe('printed text crop', () => {
+  it('crops only the steel city photo, on display', () => {
+    expect(visibleHeight({ file: 'jamshedpur-hero.jpg' })).toBeLessThan(0.8)
+    expect(printedTextCropStyle({ file: 'jamshedpur-hero.jpg' })).toEqual({ height: '128.21%', objectPosition: 'center top' })
+    expect(visibleHeight({ file: 'dimna-lake.jpg' })).toBe(1)
+    expect(printedTextCropStyle({ file: 'dimna-lake.jpg' })).toBeUndefined()
+  })
+
+  it('keeps the printed band out of a 3D frame crop', () => {
+    const [w, h] = [960, 359]
+    const crop = coverCrop(w, h * visibleHeight({ file: 'jamshedpur-hero.jpg' }), 4 / 3)
+    expect(crop.sy + crop.sh).toBeLessThanOrEqual(0.8 * h)
   })
 })

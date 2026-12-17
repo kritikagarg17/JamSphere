@@ -10,6 +10,7 @@ import {
   PerspectiveCamera, PlaneGeometry, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, WebGLRenderer,
   type BufferGeometry, type Material, type Side, type Texture,
 } from 'three'
+import { visibleHeight } from '../../lib/media'
 import type { FrameItem } from './frames'
 import {
   coverCrop, damp, focusPose, frameCount, framePlacement, glide, GLIDE_S, nearestStation, nextStation, poseVectors,
@@ -82,8 +83,9 @@ function loadImage(url: string): Promise<HTMLImageElement> {
 }
 
 /** Draws an image once to a canvas at most 1024 px wide, cropped to the frame, and drops the full-size image. */
-function photoCanvas(img: HTMLImageElement, background = C.white): HTMLCanvasElement {
-  const crop = coverCrop(img.naturalWidth || img.width, img.naturalHeight || img.height, PHOTO_ASPECT)
+function photoCanvas(img: HTMLImageElement, background = C.white, keep = 1): HTMLCanvasElement {
+  // keep < 1: only the upper part of the image is used (printed text in the file sits below it).
+  const crop = coverCrop(img.naturalWidth || img.width, (img.naturalHeight || img.height) * keep, PHOTO_ASPECT)
   const { width } = textureSize(crop.sw, crop.sh, PHOTO_MAX_PX)
   const { c, g } = canvas2d(Math.max(1, width), Math.max(1, Math.round(width / PHOTO_ASPECT)))
   if (g) {
@@ -364,7 +366,7 @@ export function createCorridor(canvas: HTMLCanvasElement, opts: CorridorOptions)
         if (svg) img = await loadImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`).catch(() => null)
       }
       if (!img || disposed) continue
-      const t = new CanvasTexture(photoCanvas(img, it.photo ? C.white : C.card))
+      const t = new CanvasTexture(photoCanvas(img, it.photo ? C.white : C.card, it.photo ? visibleHeight(it.photo) : 1))
       t.colorSpace = SRGBColorSpace
       t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
       img.src = '' // let the full-size decode go; only the small canvas is kept
