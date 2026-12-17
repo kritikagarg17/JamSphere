@@ -1,16 +1,21 @@
 services:
   core-api:
     build: ./services/core-api
+    # Local only: published on 127.0.0.1, not on the network.
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     environment:
       AI_SERVICE_URL: http://ai-service:8000
+      # Same default as ai-service below (tests check it). A local value, not a secret; a real value in
+      # the shell or .env overrides it. Render sets its own random value (docs/deploy.md).
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-dev-token-not-a-secret}
       AI_TIMEOUT_S: "4"
       DATA_BACKEND: ${DATA_BACKEND:-json}
       # Overrides the localhost DATABASE_URL in .env: inside compose, MySQL is the "mysql" host.
       DATABASE_URL: mysql+pymysql://${MYSQL_USER}:${MYSQL_PASSWORD}@mysql:3306/${MYSQL_DATABASE}?charset=utf8mb4
     env_file:
-      - .env
+      - path: .env
+        required: false
     depends_on:
       ai-service:
         condition: service_started
@@ -21,10 +26,14 @@ services:
 
   ai-service:
     build: ./services/ai-service
+    # Local only: published on 127.0.0.1, not on the network.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    environment:
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-dev-token-not-a-secret}
     env_file:
-      - .env
+      - path: .env
+        required: false
 
   mysql:
     image: mysql:8.4

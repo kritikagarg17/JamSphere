@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 from app import create_app  # noqa: E402
+from ratelimit import RateLimiter  # noqa: E402
 from places.models import Base, Place  # noqa: E402
 from places.repository import (  # noqa: E402
     JsonPlaceRepository, SqlPlaceRepository, make_engine, make_repository,
@@ -58,8 +59,11 @@ LIST_QUERIES = [
 
 def test_api_responses_identical_in_json_and_sql(engine):
     seed(engine, REAL_PLACES)
-    json_client = create_app(JsonPlaceRepository()).test_client()
-    sql_client = create_app(SqlPlaceRepository(engine)).test_client()
+    # About 150 requests per client, more than the 120/min default limit: with a limiter, the result
+    # depended on how fast the run was (refilled tokens). This test compares storage, so no limit here.
+    json_client = create_app(JsonPlaceRepository(), rate_limiter=RateLimiter(rules=())).test_client()
+    sql_client = create_app(SqlPlaceRepository(engine), rate_limiter=RateLimiter(rules=())).test_client()
+    assert len(LIST_QUERIES) + len(REAL_PLACES) + 1 > 120  # the reason the limiter is off
 
     urls = [f"/api/places{q}" for q in LIST_QUERIES]
     urls += [f"/api/places/{p['id']}" for p in REAL_PLACES] + ["/api/places/no-such-place"]

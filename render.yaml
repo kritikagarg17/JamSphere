@@ -29,6 +29,9 @@ services:
       # Render's proxy appends the client address to X-Forwarded-For; the rate limiter trusts that one hop only.
       - key: TRUSTED_PROXY_HOPS
         value: "1"
+      # Shared secret sent to ai-service; the same value as on jamsphere-ai-service (docs/deploy.md).
+      - key: AI_SERVICE_TOKEN
+        sync: false
 
   - type: web
     name: jamsphere-ai-service
@@ -45,3 +48,6 @@ services:
     envVars:
       - key: TRUSTED_PROXY_HOPS
         value: "1"
+      # Required: /recommend refuses every request without it. The same value as on jamsphere-core-api.
+      - key: AI_SERVICE_TOKEN
+        sync: false

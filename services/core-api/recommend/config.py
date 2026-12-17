@@ -9,3 +9,10 @@ WARMUP_TIMEOUT_S = 75.0
 WARMUP_INTERVAL_S = 30.0
 CANDIDATE_FIELDS = ("id", "name", "category", "tags", "description", "kid_friendly",
                     "senior_friendly", "iconic", "local_favorite", "hidden_gem")
+# Shared secret that ai-service requires on /recommend, sent in this header. Read per call from the
+# environment; never logged. Missing or wrong: ai-service answers 401 and the plan uses the baseline.
+TOKEN_HEADER = "X-Service-Token"
+
+
+def service_token():
+    return os.getenv("AI_SERVICE_TOKEN", "")

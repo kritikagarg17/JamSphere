@@ -67,6 +67,49 @@ def test_health_is_never_limited():
     assert c.get("/api/zones").status_code == 200
 
 
+def test_health_deps_is_limited_but_health_is_not():
+    c = make(limiter=tight(capacity=1))
+    assert c.get("/health/deps").status_code == 200
+    assert c.get("/health/deps").status_code == 429
+    assert c.get("/health").status_code == 200
+
+
+def test_health_deps_asks_ai_service_at_most_once_per_30_seconds(monkeypatch):
+    calls = []
+
+    class Up:
+        ok = True
+
+    monkeypatch.setattr(app_module.requests, "get", lambda *a, **k: calls.append(1) or Up())
+    now = [1000.0]
+    monkeypatch.setattr(app_module.time, "monotonic", lambda: now[0])
+    c = make(limiter=RateLimiter(rules=()))
+    assert [c.get("/health/deps").get_json()["ai_service"] for _ in range(5)] == ["up"] * 5
+    assert len(calls) == 1
+    now[0] += app_module.DEPS_CACHE_S
+    c.get("/health/deps")
+    assert len(calls) == 2
+
+
+def test_requests_are_logged_without_query_body_or_ip(caplog):
+    caplog.set_level("INFO", logger="core-api.requests")
+    c = make([place("fort")], limiter=tight(capacity=1))
+    c.get("/api/zones?secret=hidden-value", headers={"X-Forwarded-For": "203.0.113.9"})
+    c.get("/api/zones?secret=hidden-value")
+    c.post("/api/itinerary", json={**body(), "secret_field": "hidden-body"})
+    lines = [r for r in caplog.records if r.name == "core-api.requests"]
+    assert [(r.levelname, r.getMessage().split()[:3]) for r in lines] == [
+        ("INFO", ["GET", "/api/zones", "200"]), ("WARNING", ["GET", "/api/zones", "429"]),
+        ("WARNING", ["POST", "/api/itinerary", "400"])]
+    assert all(r.getMessage().endswith("ms") for r in lines)
+    assert "hidden" not in caplog.text and "203.0.113.9" not in caplog.text
+
+
+def test_log_path_has_no_control_characters():
+    assert app_module._safe_path("/api/places/a\nFAKE 200") == "/api/places/a?FAKE 200"
+    assert len(app_module._safe_path("/" + "a" * 500)) == 200
+
+
 def test_limits_are_per_ip():
     c = make(limiter=tight(capacity=1))
     assert c.get("/api/zones", environ_base={"REMOTE_ADDR": "10.0.0.1"}).status_code == 200

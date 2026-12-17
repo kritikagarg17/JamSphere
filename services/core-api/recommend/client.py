@@ -46,8 +46,9 @@ def _check(body, sent_ids):
     return body["results"]
 
 
-def _baseline(places, query, reason):
-    log.warning("recommender unavailable (%s); using baseline", reason)
+def _baseline(places, query, reason, detail=""):
+    """reason is a fixed code that goes in the response; detail goes to the server log only."""
+    log.warning("recommender unavailable (%s%s); using baseline", reason, f": {detail}" if detail else "")
     results = [{"id": r["id"], "score": r["score"], "matched_terms": r["matched"], "access": r["access"]}
                for r in baseline_rank(places, query)]
     return {"source": "baseline", "fallback_reason": reason, "results": results}
@@ -63,21 +64,23 @@ def recommend(places, query, base_url, timeout=None):
     allowed = filter_places(places, q)
     by_id = {p["id"]: p for p in allowed}
     payload = {**q, "candidates": [_candidate(p) for p in allowed]}
+    token = config.service_token()
+    headers = {config.TOKEN_HEADER: token} if token else {}
     try:
-        resp = requests.post(base_url.rstrip("/") + config.RECOMMEND_PATH, json=payload,
+        resp = requests.post(base_url.rstrip("/") + config.RECOMMEND_PATH, json=payload, headers=headers,
                              timeout=config.RECOMMENDER_TIMEOUT_S if timeout is None else timeout)
     except requests.Timeout:
         warmup.wake(base_url)  # probably asleep: wake it for the next plan, never wait for it
         return _baseline(places, q, "timeout")
     except requests.RequestException as e:
         warmup.wake(base_url)
-        return _baseline(places, q, f"connection_error: {type(e).__name__}")
+        return _baseline(places, q, "connection_error", type(e).__name__)
     if resp.status_code != 200:
         return _baseline(places, q, f"http_{resp.status_code}")
     try:
         results = _check(resp.json(), set(by_id))
     except (ValueError, BadResponse) as e:  # JSON decode errors are ValueErrors
-        return _baseline(places, q, f"bad_response: {e}")
+        return _baseline(places, q, "bad_response", str(e)[:200])
     return {"source": "recommender", "fallback_reason": None, "results": [
         {"id": r["id"], "score": float(r["score"]), "matched_terms": r["matched_terms"],
          "access": by_id[r["id"]].get("access")} for r in results]}

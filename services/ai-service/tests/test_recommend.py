@@ -6,11 +6,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
+from conftest import AUTH  # noqa: E402
 from main import app  # noqa: E402
 from recommender import BOOST_CAP, BOOSTS, GROUP_TERMS, GROUP_TOTAL_WEIGHT, RecommendRequest, rank  # noqa: E402
 from recommender.rank import query_weights  # noqa: E402
 
-client = TestClient(app)
+client = TestClient(app, headers=AUTH)
 
 
 def cand(cid, **over):

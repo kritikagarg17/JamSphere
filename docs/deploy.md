@@ -19,14 +19,17 @@
 ## 1. Render: core-api and ai-service
 1. Push the branch you deploy (normally `main`) to GitHub.
 2. Go to dashboard.render.com > New > Blueprint and connect `kritikagarg17/jamsphere`. Render finds `render.yaml` and lists `jamsphere-core-api` and `jamsphere-ai-service`, both free, in Singapore.
-3. Render asks for the two values marked `sync: false`. It asks only on this first creation:
+3. Render asks for the values marked `sync: false`. It asks only on this first creation:
    - `TRUSTED_PROXY_HOPS`: `1`, set by `render.yaml` (Render's proxy adds the visitor's IP to `X-Forwarded-For`; the rate limiter trusts that one entry only).
    - `CORS_ORIGINS`: the Pages origin, exact, with no trailing slash, for example `https://jamsphere.pages.dev`. Add a custom domain after a comma if you have one. A `*` is refused at startup. If you don't know the Pages URL yet, enter a placeholder and change it in step 3 of the Pages section.
    - `AI_SERVICE_URL`: the ai-service public URL, `https://jamsphere-ai-service.onrender.com` (check the real one on the service page). Free services cannot receive private-network traffic, so it must be the public URL.
+   - `AI_SERVICE_TOKEN`, asked for both services: one long random value, the same on both, for example from `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Never the local value `local-dev-token-not-a-secret` that `docker-compose.yml` and `.env.example` use, and never in the repo. ai-service refuses `/recommend` without it (401). If it is missing or the two differ, plans still work with the basic-ranking note, and core-api logs `recommender unavailable (http_401)`.
+   - Leave `ENABLE_API_DOCS` unset on Render: ai-service then serves no `/docs`, `/redoc` or `/openapi.json`.
 4. Click Apply. Wait for both services to show Live. The health check path for each is `/health`.
 5. Check them:
    - `https://<core-api>.onrender.com/health` returns `{"status":"ok","service":"core-api"}`.
-   - `https://<core-api>.onrender.com/health/deps` shows `"ai_service":"up"` (the first call may say down while ai-service wakes).
+   - `https://<core-api>.onrender.com/health/deps` shows `"ai_service":"up"` (the first call may say down while ai-service wakes; the answer is cached for 30 s, and the endpoint is rate limited).
+   - Make one plan on the site, then check the core-api logs: no `http_401` warning means the token matches.
    - `https://<core-api>.onrender.com/api/places?limit=1` returns one place.
 
 To change a value later, open the service > Environment, edit it and save. That redeploys the service. Edits to `sync: false` values in `render.yaml` are ignored after the first creation.
@@ -73,6 +76,8 @@ Changing a `VITE_` variable needs a new deployment: Deployments > latest > Retry
 - [ ] Render: both services are Live in Singapore, and `/health` on each returns ok.
 - [ ] `CORS_ORIGINS` is the exact Pages origin (https, no trailing slash, no `*`).
 - [ ] `AI_SERVICE_URL` is the ai-service public https URL. `/health/deps` reports `up`.
+- [ ] `AI_SERVICE_TOKEN` is set to the same random value on both services, and a plan shows no basic-ranking note once ai-service is awake.
+- [ ] `https://<ai-service>.onrender.com/docs` and `/openapi.json` return 404, and `POST /recommend` without the token returns 401.
 - [ ] Pages: `VITE_API_BASE` points to core-api. Opening the site shows no CORS errors in the console.
 - [ ] Refresh works on `/story`, `/plan`, `/discover`, a `/places/<id>` page and a `/story/<chapter>` page.
 - [ ] Response headers on the site include the headers above, the CSP included (DevTools > Network > the document), and the console shows no CSP violations on `/plan`, `/discover?view=map` and `/story`.

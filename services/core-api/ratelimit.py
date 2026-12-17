@@ -17,7 +17,7 @@ from collections import OrderedDict
 
 MAX_TRACKED_IPS = 10_000
 MAX_FORWARDED_LEN = 1_000  # longer X-Forwarded-For headers are not parsed
-EXEMPT_PATHS = ("/health",)  # /health and /health/... : Render's health check and the frontend's wake call
+EXEMPT_PATHS = ("/health",)  # exactly /health: Render's health check and the frontend's wake call
 
 
 class Rule:
@@ -72,7 +72,7 @@ class RateLimiter:
         self._lock = threading.Lock()
 
     def rule_for(self, method, path):
-        if any(path == p or path.startswith(p + "/") for p in EXEMPT_PATHS):
+        if path in EXEMPT_PATHS:  # /health/deps is limited: it calls ai-service
             return None
         for m, prefix, rule in self.rules:
             if (m is None or m == method) and path.startswith(prefix):

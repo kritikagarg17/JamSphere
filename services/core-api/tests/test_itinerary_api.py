@@ -121,7 +121,7 @@ def test_response_shape_with_ai_service_down():
     r = post(client(PLACES), body())
     assert r.status_code == 200
     d = r.get_json()
-    assert d["source"] == "baseline" and d["fallback_reason"].startswith("connection_error")
+    assert d["source"] == "baseline" and d["fallback_reason"] == "connection_error"
     assert set(ids(d)) == {"fort", "museum", "temple"}
     assert "approximate" in d["note"].lower()
     assert d["verification_mix"] == {"unverified": 2, "spot-checked": 1, "visited": 0}

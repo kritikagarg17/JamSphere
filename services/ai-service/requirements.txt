@@ -1,5 +1,4 @@
-fastapi>=0.110
-uvicorn[standard]>=0.29
-httpx>=0.27
-pytest>=8.0
-scikit-learn>=1.4,<2
+# Runtime only, exact versions (each at least 7 days old when pinned). Tests: requirements-dev.txt.
+fastapi==0.167.0
+uvicorn[standard]==0.54.0
+scikit-learn==1.10.0
