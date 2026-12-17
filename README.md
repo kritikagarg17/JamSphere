@@ -25,11 +25,12 @@ docker compose up --build
 # core-api:   http://localhost:5000/health
 # ai-service: http://localhost:8000/health
 ```
+core-api and ai-service share `AI_SERVICE_TOKEN` (the local value in `.env.example` is not a secret). Outside compose, set it in both shells, or plans use the basic ranking. ai-service's `/docs` page is off unless `ENABLE_API_DOCS=1`.
 
 Run tests locally:
 ```bash
-cd services/core-api && python -m pip install -r requirements.txt && python -m pytest -q
-cd services/ai-service && python -m pip install -r requirements.txt && python -m pytest -q
+cd services/core-api && python -m pip install -r requirements-dev.txt && python -m pytest -q
+cd services/ai-service && python -m pip install -r requirements-dev.txt && python -m pytest -q
 cd frontend && npm ci && npm test
 ```
 
