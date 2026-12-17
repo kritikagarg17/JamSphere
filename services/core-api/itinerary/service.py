@@ -38,7 +38,7 @@ def build_itinerary(req, places, matrix, area_zone_map, ai_url, ai_timeout):
         p = by_id[s["id"]]
         s.update(area=p.get("area"), verification=p.get("verification") or "unverified",
                  last_verified=p.get("last_verified"), verified_source=p.get("verified_source"),
-                 entry_fee_inr=p.get("entry_fee_inr"))
+                 entry_fee_inr=p.get("entry_fee_inr"), lat=p.get("lat"), lng=p.get("lng"))
     dropped = result.pop("dropped")
     notes = result.pop("notes")
     mix = _verification_mix(result["stops"])

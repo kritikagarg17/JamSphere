@@ -1,6 +1,7 @@
 import { CalendarDays, Check, CircleAlert, Clock, Compass, Heart, ListOrdered, MapPin, Route, Users } from 'lucide-react'
 import { useId, type ReactNode, type RefObject } from 'react'
 import type { Zone } from '../../lib/api'
+import { formatDateLong } from '../../lib/format'
 import { GROUPS, INTERESTS, MAX_STOPS, type Field, type FieldErrors, type PlanForm as Form } from '../../lib/planForm'
 import { ICON } from '../icons'
 
@@ -103,7 +104,12 @@ export function PlanForm({ form, onChange, zones, zonesFailed, errors, summary, 
         <Label icon={<CalendarDays {...ICON} />} htmlFor={id('date')}>
           Date
         </Label>
-        <input id={id('date')} type="date" className={input} value={form.date} onChange={(e) => set({ date: e.target.value })} {...a11y('date')} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <input id={id('date')} type="date" className={`${input} max-w-[12rem]`} value={form.date} onChange={(e) => set({ date: e.target.value })} {...a11y('date')} />
+          <output htmlFor={id('date')} aria-live="polite" className="font-mono text-sm">
+            {formatDateLong(form.date) ?? 'No date picked'}
+          </output>
+        </div>
         <FieldError id={err('date')} message={errors.date} />
       </div>
 

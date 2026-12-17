@@ -7,6 +7,7 @@ import { Chip } from '../components/Chip'
 import { EmptyState } from '../components/EmptyState'
 import { Feature } from '../components/Feature'
 import { ICON } from '../components/icons'
+import { PlaceMap } from '../components/map/lazy'
 import { PhotoGallery } from '../components/PhotoGallery'
 import { Postmark } from '../components/Postmark'
 import { Skeleton } from '../components/Skeleton'
@@ -110,6 +111,7 @@ export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pi
           <Postmark lastVerified={p.last_verified} status={p.verification} size={150} />
           <VerificationBadge status={p.verification} lastVerified={p.last_verified} />
           {p.verified_source && <p className="font-mono text-xs text-sepia">Source: {p.verified_source}</p>}
+          <PlaceMap place={p} />
           {p.verification !== 'visited' && p.verification !== 'spot-checked' && (
             <p role="note" className="rounded-2xl border border-steel/30 bg-steel-soft px-4 py-3 text-sm text-ink">
               Unverified: nobody has checked these details yet. Confirm the hours and fee before you go.

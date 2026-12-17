@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BestNow } from './components/BestNow'
@@ -125,7 +125,7 @@ function discoverClient() {
 }
 
 describe('Discover', () => {
-  it('has a plain lead line, featured iconic places, Best right now and category chips; the map toggle is hidden', async () => {
+  it('has a plain lead line, featured iconic places, Best right now, category chips and a List/Map toggle', async () => {
     const { client } = discoverClient()
     renderWithRouter(<Discover client={client} now={MON_0900_IST} />, { path: '/discover', at: '/discover' })
     expect(screen.getByText('Places in and around Jamshedpur, with their hours, entry fees and verification status.')).toBeInTheDocument()
@@ -139,7 +139,40 @@ describe('Discover', () => {
     const chips = screen.getByRole('group', { name: 'Category' })
     expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['All', 'Nature 2', 'Family 1', 'Food 1', 'Heritage 1'])
     expect(screen.getByText('4 places')).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'View' })).toBeNull()
+    expect(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('Map view: every place as a labelled pin, coloured by category, with a popup that links to the place', async () => {
+    const { client } = discoverClient()
+    const { router } = renderWithRouter(<Discover client={client} now={MON_0900_IST} />, { path: '/discover', at: '/discover' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Map' }))
+    expect(router.state.location.search).toBe('?view=map')
+    const map = await screen.findByRole('region', { name: 'Map of places' })
+    const pins = within(map).getAllByRole('button', { name: /, Fixture Area$/ })
+    expect(pins.map((p) => p.getAttribute('aria-label'))).toEqual(['Dimna Lake, Fixture Area', 'Jubilee Park, Fixture Area', 'Tea Stall, Fixture Area', 'Old Agiary, Fixture Area'])
+    expect(screen.queryByRole('link', { name: /Tea Stall/ })).toBeNull() // the list is replaced, not stacked under
+    const legend = screen.getByRole('list', { name: 'Pin colours' })
+    expect(within(legend).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Food', 'Heritage', 'Nature'])
+
+    fireEvent.click(pins[3])
+    const popup = await waitFor(() => {
+      const el = map.querySelector<HTMLElement>('.leaflet-popup')
+      if (!el) throw new Error('no popup yet')
+      return el
+    })
+    expect(within(popup).getByText('Old Agiary')).toBeInTheDocument()
+    expect(within(popup).getByText('Unverified')).toBeInTheDocument()
+    expect(within(popup).getByRole('link', { name: 'Open place' })).toHaveAttribute('href', '/places/old-agiary')
+
+    await userEvent.click(screen.getByRole('button', { name: 'List' }))
+    expect(router.state.location.search).toBe('')
+    expect(screen.queryByRole('region', { name: 'Map of places' })).toBeNull()
+  })
+
+  it('Map view counts places that have no recorded location instead of guessing', async () => {
+    const fetch = vi.fn(fakeServer([...DATA, makePlace({ id: 'lost', lat: null, lng: null })]))
+    renderWithRouter(<Discover client={createApiClient({ fetch })} now={MON_0900_IST} />, { path: '/discover', at: '/discover?view=map' })
+    expect(await screen.findByText('1 without a recorded location, not shown')).toBeInTheDocument()
   })
 
   it('filters by category through the API', async () => {
@@ -251,6 +284,18 @@ describe('PlaceDetail', () => {
     expect(screen.getAllByText('UNVERIFIED').length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: 'Report a change' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
+  })
+
+  it('has a small map with the place, or says plainly when no location is recorded', async () => {
+    show('fixture-park')
+    const map = await screen.findByRole('region', { name: 'Where Fixture Park is' })
+    expect(map.querySelectorAll('.leaflet-marker-icon')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /Open in OpenStreetMap/ })).toHaveAttribute('href', expect.stringContaining('mlat=22.8&mlon=86.2'))
+    cleanup()
+    const nowhere = makePlace({ id: 'fixture-nowhere', lat: null, lng: null })
+    renderWithRouter(<PlaceDetail client={{ place: async () => nowhere }} now={MON_0900_IST} />, { path: '/places/:id', at: '/places/fixture-nowhere' })
+    expect(await screen.findByText('Location not recorded yet, so there is no map.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: /^Where/ })).toBeNull()
   })
 })
 

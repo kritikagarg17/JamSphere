@@ -41,3 +41,21 @@ def zone_for_place(place, area_zone_map):
 
 def unmapped_places(places, area_zone_map):
     return [p["id"] for p in places if zone_for_place(p, area_zone_map) is None]
+
+
+def zone_centres(places, area_zone_map):
+    """{zone: {"lat", "lng"} or None}: the average position of the places mapped to each zone.
+
+    Derived, not surveyed: it is a rough centre for drawing a start marker, labelled as approximate.
+    Places without coordinates are skipped. A zone with no placed places is absent here (callers use None).
+    """
+    sums = {}
+    for p in places:
+        zone, lat, lng = zone_for_place(p, area_zone_map), p.get("lat"), p.get("lng")
+        if zone is None or lat is None or lng is None:
+            continue
+        s = sums.setdefault(zone, [0.0, 0.0, 0])
+        s[0] += lat
+        s[1] += lng
+        s[2] += 1
+    return {z: {"lat": round(a / n, 5), "lng": round(b / n, 5)} for z, (a, b, n) in sums.items()}

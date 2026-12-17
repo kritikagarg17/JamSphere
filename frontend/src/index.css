@@ -77,3 +77,144 @@
 .on-leaf select:focus-visible {
   outline-offset: 2px;
 }
+
+/* ---- Map (S3-4) ---------------------------------------------------------------------- */
+
+/* OSM tiles muted and pulled toward volt, so the paper UI and the spark pins lead. */
+.js-map .leaflet-container {
+  background: var(--color-steel-soft);
+  font-family: var(--font-sans);
+}
+.js-map .leaflet-tile-pane {
+  filter: grayscale(1) sepia(0.35) hue-rotate(180deg) saturate(1.5) brightness(1.04) contrast(0.88);
+}
+.js-map .leaflet-control-attribution {
+  background: rgb(250 245 234 / 0.92);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  border-top-left-radius: 0.5rem;
+}
+.js-map .leaflet-control-attribution a {
+  color: var(--color-leaf-deep);
+  text-decoration: underline;
+}
+.js-map .leaflet-bar a {
+  width: 2.25rem;
+  height: 2.25rem;
+  line-height: 2.25rem;
+  color: var(--color-ink);
+  background: var(--color-card);
+}
+.js-map .leaflet-bar {
+  border: 1px solid rgb(107 91 69 / 0.25);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  box-shadow: var(--shadow-soft);
+}
+.js-map .leaflet-marker-icon:focus-visible {
+  outline: 3px solid var(--color-volt);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+/* Plan stops: spark fill, ink number, name beside. */
+.leaflet-marker-icon.js-stop {
+  display: flex;
+  align-items: center;
+}
+.js-stop__num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--color-spark);
+  border: 2px solid var(--color-ink);
+  color: var(--color-ink);
+  font: 700 0.85rem/1 var(--font-mono);
+  box-shadow: 0 2px 6px rgb(35 31 26 / 0.25);
+  transition: transform 160ms var(--ease-expo);
+}
+.js-stop__label {
+  display: none;
+  position: absolute;
+  left: 36px;
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(250 245 234 / 0.95);
+  border: 1px solid rgb(107 91 69 / 0.25);
+  color: var(--color-ink);
+  font: 600 0.75rem/1.4 var(--font-sans);
+}
+/* Names show when zoomed in, or for the highlighted, hovered or focused pin, so the city cluster stays readable. */
+.labels-on .js-stop__label,
+.js-stop.is-active .js-stop__label,
+.js-stop:hover .js-stop__label,
+.js-stop:focus-visible .js-stop__label {
+  display: block;
+}
+.js-stop:hover,
+.js-stop:focus-visible {
+  z-index: 2000 !important;
+}
+.js-stop.is-active .js-stop__num {
+  transform: scale(1.22);
+  outline: 3px solid var(--color-volt);
+  outline-offset: 2px;
+}
+.js-stop.is-active .js-stop__label {
+  background: var(--color-ink);
+  color: var(--color-card);
+  border-color: var(--color-ink);
+}
+
+/* Start / end: a quiet paper marker, so it never competes with the stops. */
+.leaflet-marker-icon.js-zone {
+  display: flex;
+  align-items: center;
+}
+.js-zone__dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--color-card);
+  border: 2px solid var(--color-leaf-deep);
+  color: var(--color-leaf-deep);
+}
+
+/* Discover: small category dots with a 28px hit area. */
+.leaflet-marker-icon.js-dot {
+  display: grid;
+  place-items: center;
+}
+.js-dot__fill {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  box-shadow: 0 1px 3px rgb(35 31 26 / 0.3);
+}
+.js-popup .leaflet-popup-content-wrapper {
+  background: var(--color-card);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-lift);
+}
+.js-popup .leaflet-popup-content {
+  margin: 0.9rem 1rem;
+}
+.js-map .js-popup a {
+  color: var(--color-leaf);
+}
+.js-popup .leaflet-popup-tip {
+  background: var(--color-card);
+}

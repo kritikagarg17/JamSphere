@@ -34,7 +34,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - S3-1 (CC) Design system and layout shell
 - S3-2 (CC) Discover screen and place detail
 - S3-3 (CC) Plan My Day form and timeline result
-- S3-4 (CC) Map with react-leaflet
+- [x] S3-4 (CC) Map with react-leaflet (OSM tiles, plan route, Discover map, place map; see `docs/map.md`)
 - S3-5 (CC) Playwright screenshot review against the design brief
 - S3-6 (CC) Jamshedpur Story gallery
 - S3-7 (CC) Search and place stories data

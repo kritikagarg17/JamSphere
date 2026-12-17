@@ -243,3 +243,27 @@ def test_end_to_end_real_data_ai_service_stopped():
     assert sum(d["verification_mix"].values()) == len(it["stops"])
     for a, b in zip(it["stops"], it["stops"][1:]):
         assert a["depart"] <= b["arrive"]
+
+
+def test_stops_carry_place_coordinates_for_the_map():
+    d = post(client(PLACES), body()).get_json()
+    by_id = {p["id"]: p for p in PLACES}
+    for s in d["itinerary"]["stops"]:
+        assert (s["lat"], s["lng"]) == (by_id[s["id"]]["lat"], by_id[s["id"]]["lng"])
+
+
+def test_stop_coordinates_do_not_change_order_or_timing(monkeypatch):
+    """lat/lng are copied onto stops after planning: every optimizer field reaches the API unchanged."""
+    import copy
+
+    import itinerary.service as service
+    seen = {}
+    real = service.plan
+
+    def spy(*args, **kwargs):
+        seen["stops"] = copy.deepcopy(real(*args, **kwargs)["stops"])
+        return copy.deepcopy(real(*args, **kwargs))
+
+    monkeypatch.setattr(service, "plan", spy)
+    stops = post(client(PLACES), body()).get_json()["itinerary"]["stops"]
+    assert seen["stops"] and [{k: s[k] for k in o} for s, o in zip(stops, seen["stops"])] == seen["stops"]

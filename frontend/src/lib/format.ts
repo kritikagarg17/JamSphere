@@ -10,6 +10,18 @@ export function formatDate(iso: string | null | undefined): string | null {
   return month ? `${Number(m[3])} ${month} ${m[1]}` : null
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+/** '2026-12-19' -> 'Sat 19 Dec 2026', so a date is never read as month-first. The weekday uses UTC, so no zone shifts it. */
+export function formatDateLong(iso: string | null | undefined): string | null {
+  const short = formatDate(iso)
+  if (!short) return null
+  const [y, m, d] = (iso as string).split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d))
+  if (date.getUTCDate() !== d) return null // 31 Feb and friends
+  return `${WEEKDAYS[date.getUTCDay()]} ${short}`
+}
+
 /** Fee for display. null is unknown, never free. */
 export function formatFee(inr: number | null | undefined): string | null {
   if (inr === null || inr === undefined) return null

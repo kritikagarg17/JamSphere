@@ -8,10 +8,12 @@ import { PlanForm } from '../components/planner/PlanForm'
 import { MissingPlaces, PlanNotes, SourceNote, Timeline } from '../components/planner/Timeline'
 import { TripIdeas } from '../components/planner/TripIdeas'
 import { Skeleton } from '../components/Skeleton'
+import { PlanMap } from '../components/map/lazy'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
 import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type ItineraryResponse, type Zone } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { DEFAULT_ZONE, defaultForm, mapApiError, toRequest, TRIP_IDEAS, validate, type FieldErrors, type PlanForm as Form } from '../lib/planForm'
+import { useReducedMotion } from '../lib/motion'
 import { savePlan } from '../lib/savedPlans'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { Page } from './Page'
@@ -53,30 +55,41 @@ function EmptyPlan() {
   )
 }
 
-function MapPanel({ data, className = '' }: { data: ItineraryResponse | null; className?: string }) {
-  const stops = data?.itinerary.stops ?? []
+function MapPanel({
+  data,
+  zones,
+  activeId,
+  onSelect,
+  className = '',
+}: {
+  data: ItineraryResponse | null
+  zones: Zone[] | null
+  activeId: string | null
+  onSelect: (id: string) => void
+  className?: string
+}) {
+  const it = data?.itinerary
   return (
-    <section aria-label="Map" className={`paper-card flex flex-col gap-4 rounded-[1.75rem] border border-sepia/10 p-5 shadow-soft ${className}`}>
-      <SketchPlaceholder variant="dalma" className="w-full max-w-[14rem] self-center opacity-90 lg:max-w-md" />
-      <div className="flex flex-col gap-1 text-center">
-        <p className="font-display text-lg font-bold tracking-[-0.02em] text-leaf-deep">The map is on its way</p>
-        <p className="text-sm text-sepia">{stops.length ? 'Your stops, in visiting order:' : 'Your route will be drawn here. For now the plan reads as a list.'}</p>
-      </div>
-      {stops.length > 0 && (
-        <ol className="flex flex-wrap justify-center gap-2">
-          {stops.map((s) => (
-            <li key={s.id} className="inline-flex items-center gap-2 rounded-full border border-sepia/15 bg-card py-1 pl-1 pr-3 text-sm text-ink">
-              <span className="grid size-7 place-items-center rounded-full border border-ink/20 bg-spark font-mono text-xs font-bold text-ink">{s.order}</span>
-              {s.name}
-            </li>
-          ))}
-        </ol>
+    <section aria-label="Map" className={`paper-card flex flex-col gap-3 rounded-[1.75rem] border border-sepia/10 p-3 shadow-soft ${className}`}>
+      <PlanMap
+        stops={it?.stops ?? []}
+        zones={zones}
+        startZone={it?.start_zone ?? ''}
+        endZone={it?.end_zone ?? ''}
+        activeId={activeId}
+        onSelect={onSelect}
+        className="min-h-[18rem] flex-1"
+      />
+      {!it?.stops.length && (
+        <p className="px-2 pb-1 text-center text-sm text-sepia">
+          {it ? 'No stops to draw for this day.' : 'Your route is drawn here once you build your day.'}
+        </p>
       )}
     </section>
   )
 }
 
-function Results({ status }: { status: Status }) {
+function Results({ status, activeId, onSelect }: { status: Status; activeId: string | null; onSelect: (id: string) => void }) {
   if (status.kind === 'idle') return null
   if (status.kind === 'loading') return <ShapingSkeleton />
   if (status.kind === 'failed')
@@ -97,7 +110,7 @@ function Results({ status }: { status: Status }) {
           </Link>
         )}
       </div>
-      {data.itinerary.stops.length ? <Timeline data={data} /> : <EmptyPlan />}
+      {data.itinerary.stops.length ? <Timeline data={data} activeId={activeId} onSelect={onSelect} /> : <EmptyPlan />}
       <PlanNotes data={data} />
       <MissingPlaces data={data} />
     </div>
@@ -106,6 +119,7 @@ function Results({ status }: { status: Status }) {
 
 export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'zones' | 'itinerary'>; now?: Date }) {
   const wide = useMediaQuery('(min-width: 1024px)')
+  const reduce = useReducedMotion()
   const [form, setForm] = useState<Form>(() => defaultForm(now))
   const [zones, setZones] = useState<Zone[] | null>(null)
   const [zonesFailed, setZonesFailed] = useState(false)
@@ -114,6 +128,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const [sheetOpen, setSheetOpen] = useState(false)
   const [announce, setAnnounce] = useState('')
+  const [activeId, setActiveId] = useState<string | null>(null)
   const editButton = useRef<HTMLButtonElement>(null)
   const summaryRef = useRef<HTMLDivElement>(null)
   const results = useRef<HTMLDivElement>(null)
@@ -162,6 +177,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
     inflight.current = ctl
     const request = toRequest(form)
     setStatus({ kind: 'loading' })
+    setActiveId(null)
     setSheetOpen(false)
     try {
       const data = await client.itinerary(request, ctl.signal)
@@ -186,6 +202,17 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
     }
   }
 
+  /** From a timeline stop: highlight its pin. */
+  function selectStop(id: string) {
+    setActiveId(id)
+  }
+
+  /** From a pin: highlight it and bring its timeline stop into view. */
+  function selectPin(id: string) {
+    setActiveId(id)
+    document.getElementById(`stop-${id}`)?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' })
+  }
+
   const formEl = (
     <PlanForm
       form={form}
@@ -202,7 +229,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   const data = status.kind === 'done' ? status.data : null
   const resultsEl = (
     <div ref={results} tabIndex={-1} aria-live="polite" aria-busy={status.kind === 'loading'} className="focus:outline-none">
-      <Results status={status} />
+      <Results status={status} activeId={activeId} onSelect={selectStop} />
     </div>
   )
 
@@ -218,7 +245,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
               <h2 className="font-display text-xl font-bold tracking-[-0.02em]">Your day</h2>
               {formEl}
             </aside>
-            <MapPanel data={data} className="sticky top-24 min-h-[34rem] justify-center" />
+            <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} className="sticky top-24 h-[min(40rem,calc(100dvh-7rem))]" />
             <div className="flex flex-col gap-5">
               <TripIdeas onPick={pickIdea} compact={status.kind !== 'idle'} />
               {resultsEl}
@@ -249,7 +276,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
             </button>
           </div>
           <TripIdeas onPick={pickIdea} compact />
-          <MapPanel data={data} />
+          <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} className={data ? 'h-[24rem]' : 'h-[16rem]'} />
           {status.kind === 'idle' && (
             <p className="text-center text-sepia">Pick a trip idea or tap Edit plan, then build your day.</p>
           )}

@@ -9,6 +9,7 @@ import { EmptyState } from '../components/EmptyState'
 import { Feature } from '../components/Feature'
 import { FeaturedStack } from '../components/FeaturedStack'
 import { ICON } from '../components/icons'
+import { PlacesMap } from '../components/map/lazy'
 import { NoResults } from '../components/NoResults'
 import { PlaceIndex } from '../components/PlaceIndex'
 import { Skeleton } from '../components/Skeleton'
@@ -49,6 +50,7 @@ export function Discover({ client = defaultApi, now: nowProp }: { client?: Pick<
   const [params, setParams] = useSearchParams()
   const q = (params.get('q') ?? '').trim()
   const category = params.get('category') ?? ''
+  const view = params.get('view') === 'map' ? 'map' : 'list'
   const [now] = useState(() => nowProp ?? new Date())
   const fieldId = useId()
   const field = useRef<HTMLInputElement>(null)
@@ -98,6 +100,18 @@ export function Discover({ client = defaultApi, now: nowProp }: { client?: Pick<
     return [...counts].sort((a, b) => b[1] - a[1])
   }, [allPlaces])
 
+  function pickView(v: 'list' | 'map') {
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (v === 'map') next.set('view', 'map')
+        else next.delete('view')
+        return next
+      },
+      { replace: true },
+    )
+  }
+
   function pickCategory(c: string) {
     setParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -144,10 +158,10 @@ export function Discover({ client = defaultApi, now: nowProp }: { client?: Pick<
               </form>
               <Feature name="map">
                 <div role="group" aria-label="View" className="flex gap-1 md:ml-auto">
-                  <Chip icon={<List {...ICON} size={16} />} selected onToggle={() => {}}>
+                  <Chip icon={<List {...ICON} size={16} />} selected={view === 'list'} onToggle={() => pickView('list')}>
                     List
                   </Chip>
-                  <Chip icon={<MapIcon {...ICON} size={16} />} onToggle={() => {}}>
+                  <Chip icon={<MapIcon {...ICON} size={16} />} selected={view === 'map'} onToggle={() => pickView('map')}>
                     Map
                   </Chip>
                 </div>
@@ -178,10 +192,12 @@ export function Discover({ client = defaultApi, now: nowProp }: { client?: Pick<
                   </p>
                   {list.places.length === 0 ? (
                     <NoResults q={q || categoryLabel(category)} />
+                  ) : view === 'map' ? (
+                    <PlacesMap places={list.places} className="h-[26rem] md:h-[34rem]" />
                   ) : (
                     <PlaceIndex places={list.places.slice(0, limit)} />
                   )}
-                  {list.places.length > limit && (
+                  {view === 'list' && list.places.length > limit && (
                     <Button variant="secondary" className="self-center" onClick={() => setShown({ key: listKey, n: limit + PAGE })}>
                       Show {Math.min(PAGE, list.places.length - limit)} more of {list.places.length - limit}
                     </Button>
