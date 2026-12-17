@@ -38,7 +38,7 @@ React, Vite, TypeScript and Tailwind in `frontend/`, styled by `docs/design-brie
 ```bash
 cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /health proxied to core-api
 ```
-- Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/story`, `/saved`, `/saved/:id`; anything else shows the 404 page.
+- Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/story`, `/story/:chapter_id`, `/saved`, `/saved/:id`; anything else shows the 404 page.
 - `src/lib/api.ts` is the typed client for places, zones, travel and itinerary. Errors arrive as `ApiError` with the server's `code`; when core-api cannot be reached a banner says so.
 - `src/lib/features.ts` holds feature flags (`whyThisStop`, `chat`, `report`, `share`, `map`); their slots render only when on.
 - Search: the nav field and the Discover field show results as you type (250 ms debounce) through `GET /api/places?q=`. Press `/` anywhere to focus search.
@@ -47,6 +47,7 @@ cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /healt
 - Maps (`src/components/map/`, builders in `src/lib/mapData.ts`) use OpenStreetMap tiles with no key unless `VITE_MAP_TILE_URL` names a keyed provider (`frontend/.env.example`, `src/lib/mapTiles.ts`); see `docs/map.md` for the tile usage policy and what each map shows. Discover has a List/Map toggle and place pages have a small map. "Use my location" on Plan my day picks the nearest start area on the device only; the position is never sent or stored (privacy rule in `docs/map.md`).
 - The last 5 non-empty plans are kept in localStorage (`src/lib/savedPlans.ts`) and listed at `/saved`; they open without a connection. If storage is blocked the planner still works.
 - For the tab session, `/plan` keeps its form and latest plan in sessionStorage (`src/lib/planSession.ts`), so leaving for a place page and coming back (link or browser Back) shows the same day; closing the tab ends it. Only form fields are stored (the chosen start zone, never a shared position). "New plan" clears both. Place pages opened from a plan stop show "Back to my plan".
+- Story (`/story`) shows the chapters from `GET /api/story` as framed cards on a paper wall (sideways scroll, drag, arrow keys or arrow buttons, light parallax) or as a list. List is the default under prefers-reduced-motion, and a first "Read the chapters as a list" link switches for screen reader and keyboard users; `?view=gallery|list` keeps the choice. Frames hold the existing pen sketches as decoration only, with the chapter title and the opening words of its own history. `/story/:chapter_id` shows history, culture, food notes (when present) and the source. See `docs/story-gallery.md`.
 - Place detail shows photos with their credit line, or a pen sketch when there are none, plus the sourced story parts and the Last verified postmark.
 - Colour tokens live in `src/design/tokens.ts` and `src/index.css`. `npm run contrast` rewrites `docs/contrast.md`, and a test fails if a used pair drops below WCAG AA.
 - Fonts are self-hosted with @fontsource; nothing loads from a font CDN.
@@ -81,6 +82,8 @@ To spot-check places by hand (from `services/core-api`):
 | `limit`, `offset` | paging; `limit` 1-100 (default 50), `offset` >= 0 |
 
 Every place in both endpoints also carries `photos` (a list, empty when none) and `story` (`{history, culture, food_notes, source_url, source_note}` or `null`), merged from the CSVs below.
+
+`GET /api/story` returns `{count, chapters}` from `data/story_chapters.csv` (`chapter_id, title, history, culture, food_notes, source_url, source_note`; empty cells are `null`, rows without a title or source are skipped). `GET /api/story/<chapter_id>` returns one chapter or 404. Both are read-only.
 
 `GET /api/places/<id>` returns one place or 404. Every error has the shape `{"error": {"code": "...", "message": "..."}}`. Data access goes through `places/repository.py` (`list`, `get`), so storage can change without touching the routes. See Storage backends below.
 

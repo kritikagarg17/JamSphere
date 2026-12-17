@@ -31,6 +31,17 @@ export interface Story {
   source_note: string
 }
 
+/** A row from story_chapters.csv. Text fields are null when the CSV cell is empty. No year or photo exists. */
+export interface Chapter {
+  chapter_id: string
+  title: string
+  history: string | null
+  culture: string | null
+  food_notes: string | null
+  source_url: string
+  source_note: string
+}
+
 /** Fields are null when the data does not know them; null fee means unknown, not free. */
 export interface Place {
   id: string
@@ -276,6 +287,8 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
     zones: (signal?: AbortSignal) => request<{ count: number; zones: Zone[] }>('/api/zones', { signal }),
     travel: (fromZone: string, toZone: string, signal?: AbortSignal) =>
       request<Travel>(withQuery('/api/travel', { from_zone: fromZone, to_zone: toZone }), { signal }),
+    story: (signal?: AbortSignal) => request<{ count: number; chapters: Chapter[] }>('/api/story', { signal }),
+    chapter: (id: string, signal?: AbortSignal) => request<Chapter>(`/api/story/${encodeURIComponent(id)}`, { signal }),
     itinerary: (body: ItineraryRequest, signal?: AbortSignal) =>
       request<ItineraryResponse>('/api/itinerary', {
         method: 'POST',
