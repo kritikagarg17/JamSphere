@@ -30,7 +30,7 @@ function Visual({ photo }: { photo?: HomePhoto }) {
     >
       <SketchPlaceholder variant="dalma" className="w-full max-md:hidden" />
       <SketchPlaceholder variant="roundabout" className="min-h-0 w-full flex-1 md:-mt-4" />
-      <figcaption className="font-mono text-xs text-ink max-md:pr-16 md:text-sm">No photo yet: the Dalma ridge and a Bistupur roundabout, drawn in pen.</figcaption>
+      <figcaption className="font-mono text-xs text-ink max-md:pr-16 md:text-sm">No photo yet: the Dalma ridge and a roundabout, drawn in pen.</figcaption>
     </figure>
   )
 }
@@ -57,7 +57,7 @@ export function Home({ photo }: { photo?: HomePhoto }) {
               <Button to="/plan" icon={<Route {...ICON} />}>
                 Plan my day
               </Button>
-              <p className="text-sm text-sepia">Go to Jubilee Park before 7am. The lawns are empty and the light is soft.</p>
+              <p className="text-sm text-sepia">Plan a day in the steel city around opening hours and travel time.</p>
             </FadeUp>
           </div>
 
