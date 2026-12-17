@@ -112,7 +112,29 @@ function MapPanel({
   )
 }
 
-function Results({ status, activeId, onSelect }: { status: Status; activeId: string | null; onSelect: (id: string) => void }) {
+/** Which trip idea the plan on screen came from, with where to change it. */
+function ShowingIdea({ title, wide }: { title: string; wide: boolean }) {
+  return (
+    <p className="rounded-2xl border border-leaf/25 bg-leaf/5 px-4 py-3 text-ink">
+      <span className="font-semibold text-leaf-deep">Showing: {title}.</span>{' '}
+      {wide ? 'Change anything on the left and build again.' : 'Tap Edit plan to change anything and build again.'}
+    </p>
+  )
+}
+
+function Results({
+  status,
+  activeId,
+  onSelect,
+  idea,
+  wide,
+}: {
+  status: Status
+  activeId: string | null
+  onSelect: (id: string) => void
+  idea: string | null
+  wide: boolean
+}) {
   if (status.kind === 'idle') return null
   if (status.kind === 'loading') return <ShapingSkeleton />
   if (status.kind === 'failed')
@@ -123,8 +145,10 @@ function Results({ status, activeId, onSelect }: { status: Status; activeId: str
       </p>
     )
   const { data, saved } = status
+  const ideaTitle = TRIP_IDEAS.find((t) => t.id === idea)?.title
   return (
     <div className="flex flex-col gap-4">
+      {ideaTitle && <ShowingIdea title={ideaTitle} wide={wide} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SourceNote source={data.source} />
         {saved && (
@@ -148,7 +172,12 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   const [form, setForm] = useState<Form>(() => restored?.form ?? defaultForm(now))
   const [zones, setZones] = useState<Zone[] | null>(null)
   // The position stays in memory on this page; only the chosen zone goes into the form and the request.
-  const pickZone = useCallback((zone: string) => setForm((f) => ({ ...f, start_zone: zone })), [])
+  // The trip idea the form was last filled from; any edit to the form clears it.
+  const [ideaId, setIdeaId] = useState<string | null>(() => restored?.idea ?? null)
+  const pickZone = useCallback((zone: string) => {
+    setForm((f) => ({ ...f, start_zone: zone }))
+    setIdeaId(null)
+  }, [])
   const myLocation = useMyLocation(zones, pickZone)
   const [zonesFailed, setZonesFailed] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -188,8 +217,8 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   useEffect(() => {
     if (status.kind === 'done') lastGood.current = { data: status.data, saved: status.saved }
     const good = lastGood.current
-    writePlanSession({ form, result: good?.data ?? null, saved: good?.saved ?? false })
-  }, [form, status])
+    writePlanSession({ form, result: good?.data ?? null, saved: good?.saved ?? false, idea: ideaId })
+  }, [form, status, ideaId])
 
   function newPlan() {
     inflight.current?.abort()
@@ -201,6 +230,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
     setActiveId(null)
     setErrors({})
     setSummary([])
+    setIdeaId(null)
     myLocation.clear()
     setAnnounce('Started a new plan. The form is back to its defaults.')
   }
@@ -213,22 +243,33 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   function pickIdea(id: string) {
     const idea = TRIP_IDEAS.find((t) => t.id === id)
     if (!idea) return
-    setForm((f) => ({ ...f, ...idea.values }))
-    setErrors({})
-    setSummary([])
-    setAnnounce(`Filled in: ${idea.title}. Check the date and starting area, then build your day.`)
-    if (!wide) setSheetOpen(true)
+    // Keeps the date and start area already in the form, and builds straight away.
+    const next = { ...form, ...idea.values }
+    setForm(next)
+    setIdeaId(idea.id)
+    setAnnounce(`Building your day: ${idea.title}.`)
+    void submit(next)
   }
 
-  async function submit() {
-    const found = validate(form, zones?.map((z) => z.name) ?? [])
+  /** A visitor's own edit: the plan no longer matches the trip idea. */
+  function editForm(next: Form) {
+    setForm(next)
+    setIdeaId(null)
+  }
+
+  async function submit(f: Form = form) {
+    const found = validate(f, zones?.map((z) => z.name) ?? [])
     setSummary([])
     setErrors(found)
-    if (Object.keys(found).length) return
+    if (Object.keys(found).length) {
+      // The field message lives in the form, which is in the sheet on phones.
+      if (!wide) setSheetOpen(true)
+      return
+    }
     inflight.current?.abort()
     const ctl = new AbortController()
     inflight.current = ctl
-    const request = toRequest(form)
+    const request = toRequest(f)
     setStatus({ kind: 'loading' })
     setActiveId(null)
     setSheetOpen(false)
@@ -236,7 +277,9 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       const data = await client.itinerary(request, ctl.signal)
       const saved = data.itinerary.stops.length > 0 && savePlan(request, data) !== null
       setStatus({ kind: 'done', data, saved })
-      results.current?.focus({ preventScroll: wide })
+      results.current?.focus({ preventScroll: true })
+      // On phones the results sit below the map: bring them into view.
+      if (!wide) results.current?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') return
       if (e instanceof ApiError && e.status === 400) {
@@ -269,7 +312,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   const formEl = (
     <PlanForm
       form={form}
-      onChange={setForm}
+      onChange={editForm}
       zones={zones}
       zonesFailed={zonesFailed}
       errors={errors}
@@ -282,8 +325,8 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   )
   const data = status.kind === 'done' ? status.data : null
   const resultsEl = (
-    <div ref={results} tabIndex={-1} aria-live="polite" aria-busy={status.kind === 'loading'} className="focus:outline-none">
-      <Results status={status} activeId={activeId} onSelect={selectStop} />
+    <div ref={results} tabIndex={-1} aria-live="polite" aria-busy={status.kind === 'loading'} className="scroll-mt-28 focus:outline-none">
+      <Results status={status} activeId={activeId} onSelect={selectStop} idea={ideaId} wide={wide} />
     </div>
   )
 
@@ -304,7 +347,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
             </aside>
             <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className="sticky top-24 h-[min(40rem,calc(100dvh-7rem))]" />
             <div className="flex flex-col gap-5">
-              <TripIdeas onPick={pickIdea} compact={status.kind !== 'idle'} />
+              <TripIdeas onPick={pickIdea} active={ideaId} compact={status.kind !== 'idle'} />
               {resultsEl}
             </div>
           </div>
@@ -337,7 +380,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
               <NewPlanButton onClick={newPlan} />
             </div>
           )}
-          <TripIdeas onPick={pickIdea} compact />
+          <TripIdeas onPick={pickIdea} active={ideaId} compact />
           <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className={data ? 'h-[28rem]' : myLocation.position ? 'h-[20rem]' : 'h-[16rem]'} />
           {status.kind === 'idle' && (
             <p className="text-center text-sepia">Pick a trip idea or tap Edit plan, then build your day.</p>

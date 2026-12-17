@@ -95,11 +95,9 @@ async function renderPlan(handler: Parameters<typeof server>[0] = () => json(res
   return { ...s, user }
 }
 
-/** Mobile layout (tests run without a wide viewport): open the sheet, then submit. */
+/** A trip idea fills the form and builds the day in one click. */
 async function fillAndBuild(user: ReturnType<typeof userEvent.setup>, idea = 'A family day') {
   await user.click(screen.getByRole('button', { name: new RegExp(idea) }))
-  const dialog = await screen.findByRole('dialog', { name: 'Your day' })
-  await user.click(within(dialog).getByRole('button', { name: 'Build my day' }))
 }
 
 // Spy on Motion's animate so the route draw-on can be observed; it still runs for real.
@@ -294,14 +292,90 @@ describe('mobile bottom sheet', () => {
     expect(edit).toHaveFocus()
   })
 
-  it('a trip idea fills the form and opens the sheet', async () => {
+})
+
+/* ---------- trip ideas ---------- */
+
+describe('trip ideas', () => {
+  const idea = (name: RegExp) => screen.getByRole('button', { name })
+
+  it('one click fills the form and builds the day with the form date and start area', async () => {
+    const { user, fetch } = await renderPlan()
+    await user.click(idea(/Heritage and food/))
+    await screen.findByRole('region', { name: /^Your plan$/ })
+    const calls = itineraryCalls(fetch)
+    expect(calls).toHaveLength(1)
+    expect(JSON.parse(String(calls[0][1]?.body))).toMatchObject({
+      date: '2026-12-19', start_time: '10:00', end_time: '19:00', start_zone: 'Tatanagar Station',
+      group: ['couple'], interests: ['heritage', 'temple', 'food'], max_stops: 5,
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByText('Building your day: Heritage and food.')).toBeInTheDocument()
+  })
+
+  it('marks the idea as selected and says which idea the plan shows', async () => {
     const { user } = await renderPlan()
-    await user.click(screen.getByRole('button', { name: /Heritage and food/ }))
-    const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByRole('button', { name: 'Couple' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(dialog).getByRole('button', { name: 'Heritage' })).toHaveAttribute('aria-pressed', 'true')
-    expect(within(dialog).getByLabelText('Start')).toHaveValue('10:00')
-    expect(within(dialog).getByLabelText('Date')).toHaveValue('2026-12-19')
+    await user.click(idea(/A family day/))
+    await screen.findByRole('region', { name: /^Your plan$/ })
+    expect(idea(/A family day/)).toHaveAttribute('aria-pressed', 'true')
+    expect(idea(/Heritage and food/)).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByText(/Showing: A family day\./).closest('p')).toHaveTextContent('Showing: A family day. Tap Edit plan to change anything and build again.')
+  })
+
+  it('on a wide screen the line points to the form on the left', async () => {
+    media.wide = true
+    const { client } = server(() => json(response()))
+    const user = userEvent.setup()
+    renderWithRouter(<Plan client={client} now={NOW} />, { path: '/plan', at: '/plan' })
+    await screen.findByRole('option', { name: 'Fixture Town' })
+    await user.click(idea(/A family day/))
+    await screen.findByRole('region', { name: /^Your plan$/ })
+    expect(screen.getByText(/Showing: A family day\./).closest('p')).toHaveTextContent('Change anything on the left and build again.')
+  })
+
+  it('scrolls the results into view on phones when the plan arrives', async () => {
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const { user } = await renderPlan()
+    await user.click(idea(/A family day/))
+    await screen.findByRole('region', { name: /^Your plan$/ })
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' }))
+  })
+
+  it('editing the form clears the selected idea and the line', async () => {
+    const { user } = await renderPlan()
+    await user.click(idea(/A family day/))
+    await screen.findByText(/Showing: A family day/)
+    await user.click(screen.getByRole('button', { name: 'Edit plan' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Your day' })).getByRole('button', { name: 'Solo' }))
+    expect(idea(/A family day/)).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByText(/Showing:/)).toBeNull()
+  })
+
+  it('with no start area it shows the field message and sends nothing', async () => {
+    const zones = [ZONES[1]]
+    const fetch = vi.fn(async (input: RequestInfo | URL) =>
+      new URL(String(input), 'http://test').pathname === '/api/zones' ? json({ count: 1, zones }) : json(response()),
+    )
+    const user = userEvent.setup()
+    renderWithRouter(<Plan client={createApiClient({ fetch: fetch as typeof globalThis.fetch })} now={NOW} />, { path: '/plan', at: '/plan' })
+    await screen.findByText(/from an area you choose/)
+    await user.click(idea(/A family day/))
+    const dialog = screen.getByRole('dialog', { name: 'Your day' })
+    expect(within(dialog).getByText('Pick where you start. The day ends back there.')).toBeInTheDocument()
+    expect(fetch.mock.calls.filter(([u]) => String(u).includes('/api/itinerary'))).toHaveLength(0)
+  })
+
+  it('an early-morning idea still shows the leave-later banner', async () => {
+    const { user } = await renderPlan(() => json(response({ itinerary: { start: '05:30', suggested_departure: '06:10' } })))
+    await user.click(idea(/An early morning/))
+    expect(await screen.findByRole('note')).toHaveTextContent('Leave at 06:10, not 05:30')
+  })
+
+  it('the plan from an idea is saved on this device', async () => {
+    const { user } = await renderPlan()
+    await user.click(idea(/A family day/))
+    expect(await screen.findByRole('link', { name: /Saved on this device/ })).toBeInTheDocument()
+    expect(listSaved()[0].request.interests).toEqual(['family', 'park', 'nature'])
   })
 })
 
@@ -402,9 +476,10 @@ describe('use my location', () => {
     delete (navigator as { geolocation?: unknown }).geolocation
   })
 
-  /** A trip idea fills group and interests, and opens the sheet (mobile layout in tests). */
+  /** A trip idea fills group and interests (and builds); then Edit plan opens the sheet (mobile layout in tests). */
   async function openSheet(user: ReturnType<typeof userEvent.setup>) {
     await user.click(screen.getByRole('button', { name: /A family day/ }))
+    await user.click(screen.getByRole('button', { name: 'Edit plan' }))
     return screen.getByRole('dialog', { name: 'Your day' })
   }
 
@@ -450,7 +525,7 @@ describe('use my location', () => {
     expect(within(dialog).getByText(message)).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Start and end in')).toHaveValue('Tatanagar Station')
     await user.click(within(dialog).getByRole('button', { name: 'Build my day' }))
-    expect(itineraryCalls(fetch)).toHaveLength(1)
+    expect(itineraryCalls(fetch)).toHaveLength(2)
   })
 
   it('without the Geolocation API it says so instead of failing', async () => {
@@ -474,7 +549,7 @@ describe('use my location', () => {
       expect(sent).not.toContain(digits)
       expect(stored).not.toContain(digits)
     }
-    expect(JSON.parse(String(itineraryCalls(fetch)[0][1]?.body)).start_zone).toBe('Fixture Town')
+    expect(JSON.parse(String(itineraryCalls(fetch).at(-1)?.[1]?.body)).start_zone).toBe('Fixture Town')
   })
 })
 
@@ -591,6 +666,8 @@ describe('keep the plan for this tab', () => {
     const dialog = screen.getByRole('dialog', { name: 'Your day' })
     expect(within(dialog).getByRole('button', { name: 'Kids' })).toHaveAttribute('aria-pressed', 'true')
     expect(itineraryCalls(fetch)).toHaveLength(1)
+    expect(screen.getByRole('button', { name: /A family day/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/Showing: A family day/)).toBeInTheDocument()
   })
 
   it('restores the plan after the browser Back button', async () => {
@@ -623,6 +700,7 @@ describe('keep the plan for this tab', () => {
     try {
       const { user, router } = await renderTrip()
       await user.click(screen.getByRole('button', { name: /A family day/ }))
+      await user.click(screen.getByRole('button', { name: 'Edit plan' }))
       const dialog = screen.getByRole('dialog', { name: 'Your day' })
       await user.click(within(dialog).getByRole('button', { name: 'Use my location' }))
       await user.click(within(dialog).getByRole('button', { name: 'Build my day' }))
