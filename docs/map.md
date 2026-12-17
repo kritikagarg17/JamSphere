@@ -8,9 +8,19 @@ The public OSM tile server is run by volunteers on donated servers. Its [tile us
 
 ## What the maps show
 
-- **Plan My Day:** numbered spark pins in visit order, and a dotted volt line between them labelled "approximate route". The line is straight, not a road route, because there is no routing API. Start and end markers sit at the zone's centre, which core-api derives as the average position of that zone's places (`GET /api/zones`, field `centre`, null when a zone has no places). Their label reads "approx. centre of {zone}" and they are never shown as an address. Selecting a stop in the timeline highlights its pin, and selecting a pin highlights its stop. Pins are keyboard focusable and respond to Enter and Space. The line draws on once per plan unless reduced motion is on.
+- **Plan My Day:** numbered spark pins in visit order, and a dotted volt line between them labelled "approximate route". The line is straight, not a road route, because there is no routing API. Start and end markers are neutral flags at the zone's centre, which core-api derives as the average position of that zone's places (`GET /api/zones`, field `centre`, null when a zone has no places). The legend reads "Start and end area · approx. centre of {zone}", and the marker is never shown as an address or as the visitor's position. Selecting a stop in the timeline highlights its pin, and selecting a pin highlights its stop. Pins are keyboard focusable and respond to Enter and Space. The line draws on once per plan unless reduced motion is on.
 - **Discover:** the List/Map toggle (`?view=map`) shows every matching place as a small pin coloured by its first category. The popup shows name, area, verification badge and a link to the place page.
 - **Place detail:** a small still map with one pin and an "Open in OpenStreetMap" link.
+
+## Location privacy
+
+Nothing on a map may suggest JamSphere knows where the visitor is, unless they chose to share it.
+
+- "Use my location" on Plan My Day asks the browser once per click (`getCurrentPosition`, never `watchPosition`). It never runs automatically.
+- The position stays in memory on the Plan page (`src/lib/useMyLocation.ts`). It is never sent to core-api or any other server, never stored (no localStorage, no saved plans) and never logged. A test checks that no request or stored value carries its digits.
+- It is matched to the nearest zone by distance to `zone.centre` (`nearestZone` in `src/lib/mapData.ts`). Only that zone's name goes into the form and the request. If every centre is more than 25 km away, the page says the visitor seems to be outside Jamshedpur and changes nothing.
+- While a position is held, the plan map shows a small "You are here" dot. "Remove my location" clears the position and the dot but keeps the chosen start zone, and leaving the page also forgets the position.
+- A refused permission, an unavailable position, a timeout or a missing API each get a plain message, and the form keeps working. Browsers allow location only on secure pages (HTTPS or localhost), and the form says so.
 
 ## Interaction
 
