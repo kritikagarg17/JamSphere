@@ -36,6 +36,11 @@ export function istNow(now: Date = new Date()): { day: (typeof DAYS)[number]; mi
   }
 }
 
+/** Today's date in Jamshedpur as YYYY-MM-DD, whatever the browser time zone. */
+export function istToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + IST_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10)
+}
+
 export type OpenState =
   | { kind: 'open'; until: string }
   | { kind: 'closed' }
