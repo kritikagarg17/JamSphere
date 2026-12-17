@@ -46,3 +46,13 @@ describe('PhotoGallery size limits', () => {
     expect(container.querySelector('figcaption')).toHaveTextContent('Photo: A. Photographer · CC BY-SA 4.0')
   })
 })
+
+describe('PhotoGallery grid', () => {
+  it('shows every photo whole side by side from md up and keeps the strip on phones', () => {
+    const photos = [1, 2, 3].map((n) => ({ ...photo, file: `p${n}.jpg`, caption: `Photo ${n}` }))
+    render(<PhotoGallery grid place={{ name: 'Chapter', category: null, photos }} />)
+    const list = screen.getByRole('list', { name: 'Photos of Chapter' })
+    expect(list).toHaveClass('flex', 'overflow-x-auto', 'md:grid', 'md:grid-cols-3', 'md:overflow-visible')
+    for (const li of screen.getAllByRole('listitem')) expect(li).toHaveClass('w-[85%]', 'md:w-full')
+  })
+})

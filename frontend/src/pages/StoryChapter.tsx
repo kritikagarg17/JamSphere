@@ -66,7 +66,8 @@ export function StoryChapter({ client = defaultApi }: { client?: Pick<ApiClient,
   const c = state.chapter
   return (
     <Page lines={[c.title]}>
-      <div className="flex max-w-3xl flex-col gap-4">
+      {/* Photos use the full page width (a grid from md up, so none is cut off); the text keeps a reading column. */}
+      <div className="flex flex-col gap-4">
         {back}
         {(c.photos?.length ?? 0) > 0 && (
           <section aria-labelledby="chapter-photos-h" className="flex flex-col gap-3">
@@ -74,11 +75,14 @@ export function StoryChapter({ client = defaultApi }: { client?: Pick<ApiClient,
               Photos for this chapter
             </h2>
             <PhotoGallery
+              grid
               place={{ name: c.title, category: null, photos: (c.photos ?? []).flatMap((f) => (f.photo ? [f.photo] : [])) }}
             />
           </section>
         )}
-        <StorySection story={c} heading="The chapter" emptyText="This chapter has no text yet." />
+        <div className="max-w-3xl">
+          <StorySection story={c} heading="The chapter" emptyText="This chapter has no text yet." />
+        </div>
       </div>
     </Page>
   )
