@@ -113,10 +113,38 @@ def test_reference_month_defaults_to_now():
     assert reference_month({}, now=datetime(2026, 5, 3)) == "may"
 
 
-def test_q_matches_name_tags_description(client):
-    assert ids(client, "?q=LAKE") == {"lake-park"}           # name
-    assert ids(client, "?q=boating") == {"lake-park"}        # tag
-    assert ids(client, "?q=industrial") == {"steel-museum"}  # description
+def test_q_matches_name_area_tags_category(client):
+    assert ids(client, "?q=LAKE") == {"lake-park"}                      # name, case-insensitive
+    assert ids(client, "?q=boating") == {"lake-park"}                   # tag
+    assert ids(client, "?q=sonari") == {"split-dhaba"}                  # area
+    assert ids(client, "?q=food") == {"split-dhaba", "night-cafe"}      # category
+    assert ids(client, "?q=heritage") == {"steel-museum", "agiary-exterior"}
+
+
+def test_q_ignores_description(client):
+    assert ids(client, "?q=industrial") == set()
+
+
+def test_q_is_plural_tolerant_and_prefix_matches(client):
+    assert ids(client, "?q=lakes") == {"lake-park"}
+    assert ids(client, "?q=Foods") == {"split-dhaba", "night-cafe"}
+    assert ids(client, "?q=boat") == {"lake-park"}                      # typing in progress
+
+
+def test_q_needs_every_word(client):
+    assert ids(client, "?q=lake sakchi") == {"lake-park"}
+    assert ids(client, "?q=lake sonari") == set()
+
+
+def test_q_matches_aliases_when_present():
+    app = create_app(InMemoryPlaceRepository([place("bistupur-gurdwara", aliases=["Gurudwara Sahib"])]))
+    r = app.test_client().get("/api/places?q=gurudwara")
+    assert [p["id"] for p in r.get_json()["places"]] == ["bistupur-gurdwara"]
+
+
+def test_q_combines_with_filters(client):
+    assert ids(client, "?q=food&open_at=2026-12-14T12:00") == {"split-dhaba"}
+    assert ids(client, "?q=food&area=kadma") == {"night-cafe"}
 
 
 def test_verification(client):
@@ -213,7 +241,9 @@ def test_bad_values_return_400(client, query):
 def test_get_place_by_id(client):
     r = client.get("/api/places/night-cafe")
     assert r.status_code == 200
-    assert r.get_json() == next(p for p in PLACES if p["id"] == "night-cafe")
+    body = r.get_json()
+    assert body.pop("photos") == [] and body.pop("story") is None  # added from the CSVs (S3-2)
+    assert body == next(p for p in PLACES if p["id"] == "night-cafe")
 
 
 def test_unknown_place_returns_404(client):
@@ -246,4 +276,7 @@ def test_real_places_returned_with_all_fields():
         for field in ("source_id", "altitude_m", "access", "iconic", "notes", "verification"):
             assert field in p
     first = raw[0]
-    assert app.test_client().get(f"/api/places/{first['id']}").get_json() == first
+    got = app.test_client().get(f"/api/places/{first['id']}").get_json()
+    assert isinstance(got.pop("photos"), list) and "story" in got
+    got.pop("story")
+    assert got == first
