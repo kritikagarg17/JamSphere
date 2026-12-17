@@ -129,8 +129,9 @@ def test_ai_service_garbage_falls_back(fake, status, body, reason):
     assert_baseline(recommend(PLACES, QUERY, url), reason)
 
 
-def test_timeout_constant_defaults_to_3_seconds():
-    assert config.DEFAULT_TIMEOUT_S == 3.0
+def test_timeout_constant_defaults_to_4_seconds():
+    """Short enough that a plan never waits for a sleeping free-tier ai-service."""
+    assert config.DEFAULT_TIMEOUT_S == 4.0
 
 
 def test_bad_query_raises_before_any_call():

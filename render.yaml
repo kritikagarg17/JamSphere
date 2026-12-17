@@ -1,0 +1,41 @@
+# Render Blueprint: core-api and ai-service as two free Docker web services. See docs/deploy.md.
+# Values marked sync: false are asked for once, when the Blueprint is first created; set them by hand
+# in the dashboard afterwards. Nothing secret lives in this file.
+services:
+  - type: web
+    name: jamsphere-core-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/core-api/Dockerfile
+    dockerContext: ./services/core-api
+    buildFilter:
+      paths:
+        - services/core-api/**
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATA_BACKEND
+        value: json
+      - key: AI_TIMEOUT_S
+        value: "4"
+      # The Cloudflare Pages origin, for example https://jamsphere.pages.dev (exact, no wildcard).
+      - key: CORS_ORIGINS
+        sync: false
+      # The ai-service public URL, for example https://jamsphere-ai-service.onrender.com
+      # (free services cannot receive private network traffic, so use the public URL).
+      - key: AI_SERVICE_URL
+        sync: false
+
+  - type: web
+    name: jamsphere-ai-service
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/ai-service/Dockerfile
+    dockerContext: ./services/ai-service
+    buildFilter:
+      paths:
+        - services/ai-service/**
+    healthCheckPath: /health
+    autoDeploy: true

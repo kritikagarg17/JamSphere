@@ -1,0 +1,19 @@
+# Keep the build context to what the image needs.
+.git
+.gitignore
+.venv
+venv
+env
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+tests
+.env
+.env.*
+!.env.example
+Dockerfile
+.dockerignore

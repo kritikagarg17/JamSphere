@@ -2,6 +2,8 @@
  * Typed client for core-api. In dev, Vite proxies /api and /health to core-api on port 5000.
  * Every failure becomes an ApiError with the server's {error:{code,message}} shape.
  * If core-api cannot be reached, reachability flips to false so the shell can show a banner.
+ * With wake options (the deployed client), a slow or sleeping server shows a waking note and is retried
+ * with backoff on network errors and 502/503/504 only, for up to budgetMs, before the normal error.
  */
 
 export type Verification = 'unverified' | 'spot-checked' | 'visited'
@@ -245,6 +247,48 @@ function isErrorBody(body: unknown): body is ApiErrorBody {
   return typeof e?.code === 'string' && typeof e?.message === 'string'
 }
 
+/*
+ * Waking store. Free hosting puts core-api to sleep after 15 idle minutes; waking takes about a minute.
+ * While any request is slow (over slowMs) or retrying, waking is true and the shell shows a calm note.
+ */
+let wakingCount = 0
+const wakingListeners = new Set<() => void>()
+function changeWaking(delta: 1 | -1) {
+  const before = wakingCount > 0
+  wakingCount = Math.max(0, wakingCount + delta)
+  if (before !== wakingCount > 0) wakingListeners.forEach((l) => l())
+}
+export const waking = {
+  get: () => wakingCount > 0,
+  subscribe(listener: () => void) {
+    wakingListeners.add(listener)
+    return () => wakingListeners.delete(listener)
+  },
+  /** For tests. */
+  reset() {
+    wakingCount = 1
+    changeWaking(-1)
+  },
+}
+
+export interface WakeOptions {
+  /** A request slower than this shows the waking note. */
+  slowMs: number
+  /** Retries stop, and the normal error shows, once this much time has passed since the first attempt. */
+  budgetMs: number
+  /** Waits between attempts; the last one repeats. */
+  backoffMs: number[]
+}
+
+/** For the deployed app on free hosting. Tests build clients without retries unless they pass these. */
+export const WAKE_DEFAULTS: WakeOptions = { slowMs: 3_000, budgetMs: 90_000, backoffMs: [1_000, 2_000, 4_000, 8_000, 15_000] }
+
+/** Time a final try gets before the budget runs out. */
+const LAST_TRY_MS = 2_000
+
+/** Only these mean the server is asleep or not up yet. 4xx and other 5xx are real answers: never retried. */
+const RETRY_STATUSES = new Set([502, 503, 504])
+
 type Query = Record<string, string | number | boolean | undefined>
 
 function withQuery(path: string, query?: Query) {
@@ -254,34 +298,117 @@ function withQuery(path: string, query?: Query) {
   return qs ? `${path}?${qs}` : path
 }
 
-export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetch } = {}) {
+const unreachable = (status: number) => new ApiError(UNREACHABLE, 'JamSphere cannot reach its server right now.', status)
+
+function abortError() {
+  return new DOMException('The operation was aborted.', 'AbortError')
+}
+
+/** Resolves after ms, or rejects with an AbortError as soon as signal aborts. */
+function pause(ms: number, signal?: AbortSignal | null) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(abortError())
+    const done = () => {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', onAbort)
+    }
+    const onAbort = () => {
+      done()
+      reject(abortError())
+    }
+    const timer = setTimeout(() => {
+      done()
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+type Attempt<T> = { ok: true; value: T } | { ok: false; error: ApiError; retry: boolean }
+
+export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetch; wake?: WakeOptions } = {}) {
   const base = options.baseUrl ?? ''
   const doFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args))
+  const wake = options.wake
 
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  /** One try. Aborts are rethrown; everything else becomes an Attempt. Does not touch the stores. */
+  async function attempt<T>(path: string, init: RequestInit | undefined, signal: AbortSignal | undefined): Promise<Attempt<T>> {
     let res: Response
     try {
-      res = await doFetch(base + path, { headers: { Accept: 'application/json', ...init?.headers }, ...init })
+      res = await doFetch(base + path, { headers: { Accept: 'application/json', ...init?.headers }, ...init, signal })
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') throw err
-      setReachable(false)
-      throw new ApiError(UNREACHABLE, 'JamSphere cannot reach its server right now.', 0)
+      return { ok: false, error: unreachable(0), retry: true }
     }
     const body: unknown = await res.json().catch(() => null)
-    if (res.ok && body !== null) {
+    if (res.ok && body !== null) return { ok: true, value: body as T }
+    const retry = RETRY_STATUSES.has(res.status)
+    if (isErrorBody(body)) return { ok: false, error: new ApiError(body.error.code, body.error.message, res.status), retry }
+    // No JSON error body: a gateway or the dev proxy answered because core-api is down or asleep.
+    if (res.status >= 500 || res.status === 0) return { ok: false, error: unreachable(res.status), retry }
+    return { ok: false, error: new ApiError('bad_response', `Unexpected response (${res.status})`, res.status), retry: false }
+  }
+
+  function settle<T>(result: Attempt<T>): T {
+    if (result.ok) {
       setReachable(true)
-      return body as T
+      return result.value
     }
-    if (isErrorBody(body)) {
-      setReachable(true)
-      throw new ApiError(body.error.code, body.error.message, res.status)
+    setReachable(result.error.code !== UNREACHABLE)
+    throw result.error
+  }
+
+  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+    const outer = init?.signal ?? undefined
+    if (!wake) return settle(await attempt<T>(path, init, outer))
+
+    // Retrying: one controller for the whole budget, so a request that hangs past it is cut off too.
+    const ctl = new AbortController()
+    const forward = () => ctl.abort()
+    outer?.addEventListener('abort', forward, { once: true })
+    if (outer?.aborted) ctl.abort()
+    let isWaking = false
+    const startWaking = () => {
+      if (!isWaking) {
+        isWaking = true
+        changeWaking(1)
+      }
     }
-    // No JSON error body: a gateway or the dev proxy answered because core-api is down.
-    if (res.status >= 500 || res.status === 0) {
-      setReachable(false)
-      throw new ApiError(UNREACHABLE, 'JamSphere cannot reach its server right now.', res.status)
+    const started = Date.now()
+    const slowTimer = setTimeout(startWaking, wake.slowMs)
+    let outOfTime = false
+    const budgetTimer = setTimeout(() => {
+      outOfTime = true
+      ctl.abort()
+    }, wake.budgetMs)
+    try {
+      for (let n = 0; ; n++) {
+        let result: Attempt<T>
+        try {
+          result = await attempt<T>(path, init, ctl.signal)
+        } catch (err) {
+          if (outOfTime && !outer?.aborted) return settle<T>({ ok: false, error: unreachable(0), retry: false })
+          throw err
+        }
+        if (result.ok || !result.retry) return settle(result)
+        // The last wait is shortened so a final try still gets about 2 s before the budget runs out.
+        const left = wake.budgetMs - (Date.now() - started) - LAST_TRY_MS
+        const delay = Math.min(wake.backoffMs[Math.min(n, wake.backoffMs.length - 1)], left)
+        if (delay <= 0) return settle(result)
+        startWaking()
+        try {
+          await pause(delay, ctl.signal)
+        } catch (err) {
+          if (outOfTime && !outer?.aborted) return settle(result)
+          throw err
+        }
+      }
+    } finally {
+      clearTimeout(slowTimer)
+      clearTimeout(budgetTimer)
+      outer?.removeEventListener('abort', forward)
+      if (isWaking) changeWaking(-1)
     }
-    throw new ApiError('bad_response', `Unexpected response (${res.status})`, res.status)
   }
 
   return {
@@ -316,4 +443,18 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
 
 export type ApiClient = ReturnType<typeof createApiClient>
 
-export const api = createApiClient({ baseUrl: import.meta.env.VITE_API_BASE ?? '' })
+const API_BASE = import.meta.env.VITE_API_BASE ?? ''
+
+export const api = createApiClient({ baseUrl: API_BASE, wake: WAKE_DEFAULTS })
+
+/**
+ * Fire-and-forget GET /health on app start, so a sleeping core-api (and, through it, ai-service) starts
+ * waking while the visitor reads the first screen. Never shows anything and never throws.
+ */
+export function wakeServer(doFetch: typeof fetch = (...args) => fetch(...args), baseUrl = API_BASE) {
+  try {
+    void doFetch(baseUrl + '/health', { headers: { Accept: 'application/json' } }).catch(() => {})
+  } catch {
+    // A fetch that throws synchronously changes nothing: the first real request will wake the server.
+  }
+}

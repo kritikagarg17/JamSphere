@@ -33,6 +33,9 @@ cd services/ai-service && python -m pip install -r requirements.txt && python -m
 cd frontend && npm ci && npm test
 ```
 
+## Deploy
+Free setup: frontend on Cloudflare Pages, core-api and ai-service as two Render free web services from `render.yaml`. Step by step, the production MapTiler key, a pre-launch checklist and rollback: [`docs/deploy.md`](docs/deploy.md). Config is environment variables only (`.env.example`): core-api reads `AI_SERVICE_URL`, `AI_TIMEOUT_S` (4 s), `CORS_ORIGINS` (exact origins, no wildcard; empty means the local Vite servers) and `PORT`.
+
 ## Screens
 Captured by `npm run e2e` at 375px and 1280px; all 16 are in `docs/screenshots/`. Sprint 3 review: `docs/sprint-3-review.md`.
 

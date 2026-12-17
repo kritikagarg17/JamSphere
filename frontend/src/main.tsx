@@ -10,6 +10,10 @@ import './index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { wakeServer } from './lib/api'
+
+// Free hosting sleeps when idle: start waking core-api (and, through it, ai-service) right away.
+wakeServer()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

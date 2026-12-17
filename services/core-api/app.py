@@ -4,17 +4,20 @@ import requests
 from flask import Flask, jsonify
 from werkzeug.exceptions import HTTPException
 
+from cors import init_cors
 from itinerary import itinerary_bp
 from places import make_repository, places_bp
 from places.media import PlaceMedia
+from recommend import warmup
 from recommend.config import RECOMMENDER_TIMEOUT_S
 from story import StoryChapters, StoryMedia, story_bp
 from travel import load_area_zone_map, load_travel_matrix, travel_bp
 
 
 def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, place_media=None, story_chapters=None,
-               story_media=None):
+               story_media=None, cors_origins=None):
     app = Flask(__name__)
+    init_cors(app, cors_origins)
     app.config["PLACE_REPOSITORY"] = place_repository or make_repository()
     app.config["PLACE_MEDIA"] = place_media or PlaceMedia()
     app.config["STORY_CHAPTERS"] = story_chapters or StoryChapters()
@@ -28,6 +31,8 @@ def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, pl
 
     @app.get("/health")
     def health():
+        # The frontend calls this on start: wake ai-service too, in the background, without waiting.
+        warmup.wake(app.config["AI_SERVICE_URL"])
         return jsonify(status="ok", service="core-api")
 
     @app.get("/health/deps")
@@ -64,4 +69,4 @@ def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, pl
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=True)
