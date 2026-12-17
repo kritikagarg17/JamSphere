@@ -1,4 +1,5 @@
-import { GalleryHorizontalEnd, List, RotateCw } from 'lucide-react'
+import { Box, GalleryHorizontalEnd, List, RotateCw } from 'lucide-react'
+import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
@@ -7,13 +8,16 @@ import { Skeleton } from '../components/Skeleton'
 import { api as defaultApi, type ApiClient } from '../lib/api'
 import { useReducedMotion } from '../lib/motion'
 import { StoryGallery } from '../story/StoryGallery'
+import { canUseWebGL } from '../story/corridor/webgl'
+import { StoryCorridor, type LoadScene } from '../story/StoryCorridor'
 import { StoryList } from '../story/StoryList'
 import { useChapters } from '../story/useChapters'
 import { Page } from './Page'
 
-type View = 'gallery' | 'list'
+type View = '3d' | 'gallery' | 'list'
+const VIEWS: View[] = ['3d', 'gallery', 'list']
 
-function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => void }) {
+function ViewToggle({ view, onChange, with3d }: { view: View; onChange: (v: View) => void; with3d: boolean }) {
   const opt = (v: View, label: string, Icon: typeof List) => (
     <button
       type="button"
@@ -29,19 +33,31 @@ function ViewToggle({ view, onChange }: { view: View; onChange: (v: View) => voi
   )
   return (
     <div role="group" aria-label="View" className="inline-flex self-start rounded-full border border-sepia/15 bg-card p-1">
+      {with3d && opt('3d', '3D', Box)}
       {opt('gallery', 'Gallery', GalleryHorizontalEnd)}
       {opt('list', 'List', List)}
     </div>
   )
 }
 
-/** The city's story as framed chapters on a paper wall, or as a plain list. */
-export function Story({ client = defaultApi }: { client?: Pick<ApiClient, 'story'> }) {
+/**
+ * The city's story as a walk-through 3D corridor, framed chapters on a paper wall, or a plain list.
+ * 3D is the default only when WebGL works and reduced motion is off; if it fails to start, the gallery takes over.
+ */
+export function Story({ client = defaultApi, webgl = canUseWebGL, loadScene }: {
+  client?: Pick<ApiClient, 'story'>
+  webgl?: () => boolean
+  loadScene?: LoadScene
+}) {
   const { state, retry } = useChapters(client)
   const reduce = useReducedMotion()
   const [params, setParams] = useSearchParams()
-  const asked = params.get('view')
-  const view: View = asked === 'gallery' || asked === 'list' ? asked : reduce ? 'list' : 'gallery'
+  const [hasWebGL] = useState(webgl)
+  const [failed, setFailed] = useState(false)
+  const can3d = hasWebGL && !failed
+  const asked = params.get('view') as View | null
+  const flat: View = reduce ? 'list' : 'gallery'
+  const view: View = asked && VIEWS.includes(asked) ? (asked === '3d' && !can3d ? flat : asked) : can3d && !reduce ? '3d' : flat
 
   const setView = (v: View) => setParams((p) => {
     const next = new URLSearchParams(p)
@@ -81,7 +97,7 @@ export function Story({ client = defaultApi }: { client?: Pick<ApiClient, 'story
   } else {
     body = (
       <div className="flex flex-col gap-5">
-        {view === 'gallery' && (
+        {view !== 'list' && (
           <a
             href="#list-h"
             onClick={(e) => {
@@ -93,8 +109,19 @@ export function Story({ client = defaultApi }: { client?: Pick<ApiClient, 'story
             Read the chapters as a list
           </a>
         )}
-        <ViewToggle view={view} onChange={setView} />
-        {view === 'gallery' ? <StoryGallery chapters={state.chapters} /> : <StoryList chapters={state.chapters} />}
+        <ViewToggle view={view} onChange={setView} with3d={can3d} />
+        {failed && view !== 'list' && (
+          <p className="font-mono text-xs text-sepia" role="status">
+            The 3D corridor could not start on this device, so here is the gallery.
+          </p>
+        )}
+        {view === '3d' ? (
+          <StoryCorridor chapters={state.chapters} onFail={() => setFailed(true)} load={loadScene} />
+        ) : view === 'gallery' ? (
+          <StoryGallery chapters={state.chapters} />
+        ) : (
+          <StoryList chapters={state.chapters} />
+        )}
       </div>
     )
   }

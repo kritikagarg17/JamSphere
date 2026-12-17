@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
+import { PhotoGallery } from '../components/PhotoGallery'
 import { ICON } from '../components/icons'
 import { Skeleton } from '../components/Skeleton'
 import { StorySection } from '../components/StorySection'
@@ -17,7 +18,7 @@ const back = (
   </Link>
 )
 
-/** One chapter: title, history, culture, food notes when present, and its source. */
+/** One chapter: its photos with credits, title, history, culture, food notes when present, and its source. */
 export function StoryChapter({ client = defaultApi }: { client?: Pick<ApiClient, 'chapter'> }) {
   const { chapterId = '' } = useParams()
   const [attempt, setAttempt] = useState(0)
@@ -67,6 +68,16 @@ export function StoryChapter({ client = defaultApi }: { client?: Pick<ApiClient,
     <Page lines={[c.title]}>
       <div className="flex max-w-3xl flex-col gap-4">
         {back}
+        {(c.photos?.length ?? 0) > 0 && (
+          <section aria-labelledby="chapter-photos-h" className="flex flex-col gap-3">
+            <h2 id="chapter-photos-h" className="sr-only">
+              Photos for this chapter
+            </h2>
+            <PhotoGallery
+              place={{ name: c.title, category: null, photos: (c.photos ?? []).flatMap((f) => (f.photo ? [f.photo] : [])) }}
+            />
+          </section>
+        )}
         <StorySection story={c} heading="The chapter" emptyText="This chapter has no text yet." />
       </div>
     </Page>
