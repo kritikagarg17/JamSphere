@@ -68,3 +68,12 @@
   background-color: var(--color-steel-soft);
   background-image: repeating-linear-gradient(-45deg, rgb(86 98 107 / 0.16) 0 1px, transparent 1px 7px);
 }
+
+/* On leaf panels (planner rail and sheet) the volt ring disappears, so focus is white. */
+.on-leaf :focus-visible {
+  outline-color: var(--color-white);
+}
+.on-leaf input:focus-visible,
+.on-leaf select:focus-visible {
+  outline-offset: 2px;
+}
