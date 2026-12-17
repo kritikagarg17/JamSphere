@@ -64,9 +64,10 @@ export function cleanAttribution(raw: string): string {
 /**
  * The provider's logo goes at the start of the attribution bar, so it is never covered: on phones the bar
  * spans the whole bottom edge, and the plan legend sits bottom left.
+ * Sized by the .js-tile-logo rule in index.css, not an inline style, so the CSP needs no 'unsafe-inline'.
  */
 function logoHtml(src: string, href: string | null): string {
-  const img = `<img class="js-tile-logo" src="${escape(src)}" alt="Map tiles provider logo" referrerpolicy="${TILE_REFERRER_POLICY}" style="display:inline-block;height:14px;width:auto;vertical-align:-2px">`
+  const img = `<img class="js-tile-logo" src="${escape(src)}" alt="Map tiles provider logo" referrerpolicy="${TILE_REFERRER_POLICY}">`
   return href ? `<a href="${escape(href)}" target="_blank" rel="noopener noreferrer">${img}</a>` : img
 }
 

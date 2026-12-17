@@ -346,3 +346,31 @@
     break-inside: avoid;
   }
 }
+
+/* The tile provider's logo in the map credit (mapTiles.ts). A class, not an inline style: the CSP blocks those. */
+.js-tile-logo {
+  display: inline-block;
+  height: 14px;
+  width: auto;
+  vertical-align: -2px;
+}
+
+/* Discover pin fills, one per category in pins.ts CATEGORY_FILL. Classes, not inline styles, for the CSP. */
+.js-dot__fill--food {
+  background: var(--color-spark);
+}
+.js-dot__fill--heritage {
+  background: var(--color-signal);
+}
+.js-dot__fill--nature {
+  background: var(--color-leaf);
+}
+.js-dot__fill--family {
+  background: var(--color-volt);
+}
+.js-dot__fill--adventure {
+  background: var(--color-steel);
+}
+.js-dot__fill--other {
+  background: var(--color-card);
+}

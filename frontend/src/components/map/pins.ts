@@ -44,7 +44,7 @@ export const hereIcon = () =>
     iconAnchor: [11, 11],
   })
 
-/** Category colours for Discover pins. Every fill carries an ink ring so it reads on any tile. */
+/** Category colours for Discover pins (the legend; the pins use matching .js-dot__fill--* rules in index.css). */
 export const CATEGORY_FILL: Record<string, string> = {
   food: 'var(--color-spark)',
   heritage: 'var(--color-signal)',
@@ -62,7 +62,8 @@ export function placeIcon(category: string | null) {
   if (!icon) {
     icon = L.divIcon({
       className: 'js-dot',
-      html: `<span class="js-dot__fill" style="background:${CATEGORY_FILL[key] ?? OTHER_FILL}"></span>`,
+      // A class per known category (index.css), never an inline style: the CSP blocks style attributes.
+      html: `<span class="js-dot__fill js-dot__fill--${key in CATEGORY_FILL ? key : 'other'}"></span>`,
       iconSize: [28, 28],
       iconAnchor: [14, 14],
       popupAnchor: [0, -10],
