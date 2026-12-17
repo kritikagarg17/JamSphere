@@ -1,0 +1,25 @@
+import type { RouteObject } from 'react-router'
+import { Shell } from './components/Shell'
+import { Discover } from './pages/Discover'
+import { Home } from './pages/Home'
+import { NotFound } from './pages/NotFound'
+import { PlaceDetail } from './pages/PlaceDetail'
+import { Plan } from './pages/Plan'
+import { Saved } from './pages/Saved'
+import { Story } from './pages/Story'
+
+export const routes: RouteObject[] = [
+  {
+    path: '/',
+    Component: Shell,
+    children: [
+      { index: true, Component: Home },
+      { path: 'discover', Component: Discover },
+      { path: 'places/:id', Component: PlaceDetail },
+      { path: 'plan', Component: Plan },
+      { path: 'story', Component: Story },
+      { path: 'saved', Component: Saved },
+      { path: '*', Component: NotFound },
+    ],
+  },
+]
