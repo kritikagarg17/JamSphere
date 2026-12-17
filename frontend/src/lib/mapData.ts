@@ -144,3 +144,30 @@ export function partialPath(points: Point[], t: number): Point[] {
 export function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string)
 }
+
+/** Great-circle distance in km. */
+export function distanceKm(a: LatLng, b: LatLng): number {
+  const R = 6371
+  const rad = Math.PI / 180
+  const dLat = (b.lat - a.lat) * rad
+  const dLng = (b.lng - a.lng) * rad
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
+export const NEAREST_ZONE_MAX_KM = 25
+
+/**
+ * The zone whose derived centre is closest to the position, or null when every centre is further than `maxKm`
+ * (the visitor is outside Jamshedpur) or no zone has a centre. Exactly `maxKm` still counts as near.
+ */
+export function nearestZone(position: LatLng, zones: Zone[] | null | undefined, maxKm = NEAREST_ZONE_MAX_KM): { zone: string; km: number } | null {
+  if (!valid(position.lat, position.lng)) return null
+  let best: { zone: string; km: number } | null = null
+  for (const z of zones ?? []) {
+    if (!z.centre || !valid(z.centre.lat, z.centre.lng)) continue
+    const km = distanceKm(position, z.centre)
+    if (km <= maxKm && (!best || km < best.km)) best = { zone: z.name, km }
+  }
+  return best
+}

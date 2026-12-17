@@ -1,5 +1,5 @@
 import { Bookmark, CloudOff, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { BottomSheet } from '../components/BottomSheet'
 import { ICON } from '../components/icons'
@@ -10,12 +10,13 @@ import { TripIdeas } from '../components/planner/TripIdeas'
 import { Skeleton } from '../components/Skeleton'
 import { PlanMap } from '../components/map/lazy'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
-import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type ItineraryResponse, type Zone } from '../lib/api'
+import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type ItineraryResponse, type LatLng, type Zone } from '../lib/api'
 import { formatDate } from '../lib/format'
 import { DEFAULT_ZONE, defaultForm, mapApiError, toRequest, TRIP_IDEAS, validate, type FieldErrors, type PlanForm as Form } from '../lib/planForm'
 import { useReducedMotion } from '../lib/motion'
 import { savePlan } from '../lib/savedPlans'
 import { useMediaQuery } from '../lib/useMediaQuery'
+import { useMyLocation } from '../lib/useMyLocation'
 import { Page } from './Page'
 
 type Status =
@@ -60,12 +61,16 @@ function MapPanel({
   zones,
   activeId,
   onSelect,
+  here,
+  onRemoveHere,
   className = '',
 }: {
   data: ItineraryResponse | null
   zones: Zone[] | null
   activeId: string | null
   onSelect: (id: string) => void
+  here: LatLng | null
+  onRemoveHere: () => void
   className?: string
 }) {
   const it = data?.itinerary
@@ -78,6 +83,8 @@ function MapPanel({
         endZone={it?.end_zone ?? ''}
         activeId={activeId}
         onSelect={onSelect}
+        here={here}
+        onRemoveHere={onRemoveHere}
         className="min-h-[18rem] flex-1"
       />
       {!it?.stops.length && (
@@ -122,6 +129,9 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   const reduce = useReducedMotion()
   const [form, setForm] = useState<Form>(() => defaultForm(now))
   const [zones, setZones] = useState<Zone[] | null>(null)
+  // The position stays in memory on this page; only the chosen zone goes into the form and the request.
+  const pickZone = useCallback((zone: string) => setForm((f) => ({ ...f, start_zone: zone })), [])
+  const myLocation = useMyLocation(zones, pickZone)
   const [zonesFailed, setZonesFailed] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [summary, setSummary] = useState<string[]>([])
@@ -224,6 +234,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       summaryRef={summaryRef}
       busy={status.kind === 'loading'}
       onSubmit={submit}
+      location={{ state: myLocation.state, locate: myLocation.locate }}
     />
   )
   const data = status.kind === 'done' ? status.data : null
@@ -245,7 +256,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
               <h2 className="font-display text-xl font-bold tracking-[-0.02em]">Your day</h2>
               {formEl}
             </aside>
-            <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} className="sticky top-24 h-[min(40rem,calc(100dvh-7rem))]" />
+            <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className="sticky top-24 h-[min(40rem,calc(100dvh-7rem))]" />
             <div className="flex flex-col gap-5">
               <TripIdeas onPick={pickIdea} compact={status.kind !== 'idle'} />
               {resultsEl}
@@ -276,7 +287,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
             </button>
           </div>
           <TripIdeas onPick={pickIdea} compact />
-          <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} className={data ? 'h-[24rem]' : 'h-[16rem]'} />
+          <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className={data ? 'h-[28rem]' : myLocation.position ? 'h-[20rem]' : 'h-[16rem]'} />
           {status.kind === 'idle' && (
             <p className="text-center text-sepia">Pick a trip idea or tap Edit plan, then build your day.</p>
           )}
