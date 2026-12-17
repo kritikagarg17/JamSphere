@@ -123,7 +123,7 @@ export function SharedPlanPage({ client = defaultApi }: { client?: Pick<ApiClien
                 Some times changed from the link: they were re-checked against today's opening hours and travel times.
               </p>
             )}
-            <PlanActions request={state.request} response={state.data} name={name} savedId={savedId} onSaved={(p) => setSaved({ hash, id: p.id })} />
+            <PlanActions request={state.request} response={state.data} name={name} savedId={savedId} onSaved={(p) => setSaved({ hash, id: p.id })} note="Press Save plan to keep a named copy on this device." />
             <SourceNote source={state.data.source} />
             {state.data.itinerary.stops.length ? (
               <Timeline data={state.data} />

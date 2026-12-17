@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { BottomSheet } from '../components/BottomSheet'
 import { ICON } from '../components/icons'
 import { JourneyBar, type Step } from '../components/planner/JourneyBar'
-import { PlanActions } from '../components/planner/PlanActions'
+import { LATEST_NOTE, PlanActions } from '../components/planner/PlanActions'
 import { PlanForm } from '../components/planner/PlanForm'
 import { MissingPlaces, PlanNotes, SourceNote, Timeline } from '../components/planner/Timeline'
 import { TripIdeas } from '../components/planner/TripIdeas'
@@ -152,7 +152,7 @@ function Results({
     <div className="flex flex-col gap-4">
       {ideaTitle && <ShowingIdea title={ideaTitle} wide={wide} />}
       <SourceNote source={data.source} />
-      <PlanActions request={request} response={data} name={ideaTitle ?? defaultName(request)} savedId={savedId} onSaved={(p) => onSaved(p.id)} />
+      <PlanActions request={request} response={data} name={ideaTitle ?? defaultName(request)} savedId={savedId} onSaved={(p) => onSaved(p.id)} note={LATEST_NOTE} />
       {data.itinerary.stops.length ? <Timeline data={data} activeId={activeId} onSelect={onSelect} linkState={FROM_PLAN} /> : <EmptyPlan />}
       <PlanNotes data={data} />
       <MissingPlaces data={data} linkState={FROM_PLAN} />

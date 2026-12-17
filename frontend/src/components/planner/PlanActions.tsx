@@ -15,9 +15,12 @@ const SAVE_FAILED: Record<'full' | 'too_large' | 'storage', string> = {
   storage: 'This browser is not letting JamSphere store anything (private mode or blocked storage). Use Share or Download to keep this plan.',
 }
 
+/** The /plan note: the latest plan is kept automatically; Save plan adds a named copy to My plans. */
+export const LATEST_NOTE = 'Your latest plan is kept on this device. Press Save plan to keep a named copy.'
+
 /**
- * Save, Share, Download and Print for one plan. savedId: the plan is already in My plans.
- * Hidden when printing; the plan itself prints.
+ * Save, Share, Download and Print for one plan. savedId: this copy is already in My plans.
+ * note: the line under the buttons. Hidden when printing; the plan itself prints.
  */
 export function PlanActions({
   request,
@@ -25,12 +28,14 @@ export function PlanActions({
   name,
   savedId,
   onSaved,
+  note,
 }: {
   request: ItineraryRequest
   response: ItineraryResponse
   name: string
   savedId: string | null
   onSaved?: (plan: SavedPlan) => void
+  note: string
 }) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
@@ -46,7 +51,7 @@ export function PlanActions({
     const r = savePlan(request, response, name)
     if (r.ok) {
       setError('')
-      setStatus('Saved to My plans on this device.')
+      setStatus(`Saved a copy to My plans as "${r.plan.name}".`)
       onSaved?.(r.plan)
     } else {
       setError(SAVE_FAILED[r.reason])
@@ -102,7 +107,7 @@ export function PlanActions({
           <Printer {...ICON} size={18} /> Print
         </button>
       </div>
-      <p className="font-mono text-xs text-sepia">Saved on this device only. Use Share to open it elsewhere.</p>
+      <p className="font-mono text-xs text-sepia">{note}</p>
       {link && (
         <label className="flex flex-col gap-1 text-sm text-ink">
           Share link

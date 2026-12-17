@@ -384,16 +384,30 @@ describe('trip ideas', () => {
     expect(await screen.findByRole('note')).toHaveTextContent('Leave at 06:10, not 05:30')
   })
 
-  it('a plan is saved only when the visitor taps Save plan, with the device-only note beside it', async () => {
+  it('the latest plan is kept automatically; Save plan adds a named copy to My plans', async () => {
     const { user } = await renderPlan()
     await user.click(idea(/A family day/))
     await screen.findByRole('region', { name: 'Your plan' })
-    expect(screen.getByText('Saved on this device only. Use Share to open it elsewhere.')).toBeInTheDocument()
+    expect(screen.getByText('Your latest plan is kept on this device. Press Save plan to keep a named copy.')).toBeInTheDocument()
+    expect(readPlanSession()?.result?.itinerary.stops).toHaveLength(2)
     expect(listSaved()).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Save plan' }))
     expect(await screen.findByRole('link', { name: 'Saved' })).toHaveAttribute('href', `/saved/${listSaved()[0].id}`)
     expect(listSaved()[0].request.interests).toEqual(['family', 'park', 'nature'])
     expect(listSaved()[0].name).toBe('A family day')
+    expect(screen.getByRole('status')).toHaveTextContent('Saved a copy to My plans as "A family day".')
+  })
+
+  it('a new page restores the latest plan from localStorage without saving it to My plans', async () => {
+    const { user } = await renderPlan()
+    await user.click(idea(/A family day/))
+    await screen.findByRole('region', { name: 'Your plan' })
+    cleanup()
+    sessionStorage.clear() // a closed tab loses its sessionStorage; the plan must not depend on it
+    await renderPlan()
+    expect(await screen.findByRole('link', { name: 'Fixture Garden' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save plan' })).toBeInTheDocument()
+    expect(listSaved()).toEqual([])
   })
 })
 

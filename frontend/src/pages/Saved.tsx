@@ -217,7 +217,7 @@ export function SavedPlanPage() {
         <Link to="/saved" className="inline-flex min-h-11 items-center gap-2 self-start font-medium text-leaf hover:underline print:hidden">
           <ArrowLeft {...ICON} /> My plans
         </Link>
-        <PlanActions request={plan.request} response={plan.response} name={plan.name} savedId={plan.id} onSaved={setPlan} />
+        <PlanActions request={plan.request} response={plan.response} name={plan.name} savedId={plan.id} onSaved={setPlan} note="Saved on this device only. Use Share to open it elsewhere." />
         <SourceNote source={plan.response.source} />
         <Timeline data={plan.response} />
         <PlanNotes data={plan.response} />
