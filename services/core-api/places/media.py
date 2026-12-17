@@ -17,6 +17,8 @@ MEDIA_COLUMNS = ["place_id", "file", "caption", "credit", "license", "source_url
 STORY_COLUMNS = ["place_id", "history", "culture", "food_notes", "source_url", "source_note"]
 STORY_TEXT = ("history", "culture", "food_notes")
 EXAMPLE_PREFIX = "example-"
+# Site-level photos (not tied to a place) allowed in place_media.csv. Never attached to a place in the API.
+SITE_PHOTO_IDS = {"jamshedpur-hero"}
 
 
 def read_rows(path, columns):
