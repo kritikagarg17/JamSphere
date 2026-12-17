@@ -66,7 +66,7 @@ Nothing on a map may suggest JamSphere knows where the visitor is, unless they c
 
 ## Interaction
 
-The Plan and Discover maps behave like a normal web map: drag to pan, double-click to zoom, the zoom buttons, and keyboard (arrows, +/-). The mouse wheel zooms only after the map is clicked or focused, and stops when focus leaves it, so the page still scrolls past the map. A hint, "Click the map, then scroll to zoom", shows until the first use and is remembered in localStorage (`jamsphere.mapWheelHintSeen`). On touch screens (`pointer: coarse`) one finger scrolls the page and two fingers pan and pinch: one-finger dragging is off, Leaflet's touch zoom moves the map with the fingers, and a one-finger swipe briefly shows "Use two fingers to move the map". The Reset view button refits the starting bounds. The place page map stays still.
+The Plan and Discover maps behave like a normal web map: drag to pan, double-click to zoom, the zoom buttons, and keyboard (arrows, +/-). The mouse wheel zooms only after the map is clicked or focused, and stops when focus leaves it, so the page still scrolls past the map. A hint, "Click, then scroll to zoom", shows until the first use and is remembered in localStorage (`jamsphere.mapWheelHintSeen`). On touch screens (`pointer: coarse`) one finger scrolls the page and two fingers pan and pinch: one-finger dragging is off, Leaflet's touch zoom moves the map with the fingers, and a one-finger swipe briefly shows "Use two fingers to move the map". The Reset view button refits the starting bounds. The place page map stays still.
 
 Places without coordinates are never placed by guesswork. They are left off the map and named or counted under it.
 
