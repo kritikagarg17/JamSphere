@@ -1,5 +1,6 @@
 /// <reference types="node" />
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { animate } from 'motion'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,11 +10,12 @@ import { defaultForm, INTERESTS, mapApiError, validate } from './lib/planForm'
 import { listSaved, SAVED_KEY, savePlan } from './lib/savedPlans'
 import { Plan } from './pages/Plan'
 import { renderApp, renderWithRouter } from './test/render'
+import { media } from './test/setup'
 
 /* ---------- fixtures (fictional places, not real data) ---------- */
 
 const ZONES = [
-  { name: 'Tatanagar Station', areas: ['Parsudih / Tatanagar'] },
+  { name: 'Tatanagar Station', areas: ['Parsudih / Tatanagar'], centre: { lat: 22.77, lng: 86.2 } },
   { name: 'Fixture Town', areas: ['North Fixture', 'South Fixture'] },
 ]
 
@@ -94,6 +96,12 @@ async function fillAndBuild(user: ReturnType<typeof userEvent.setup>, idea = 'A 
   const dialog = await screen.findByRole('dialog', { name: 'Your day' })
   await user.click(within(dialog).getByRole('button', { name: 'Build my day' }))
 }
+
+// Spy on Motion's animate so the route draw-on can be observed; it still runs for real.
+vi.mock('motion', async (load) => {
+  const real = await load<typeof import('motion')>()
+  return { ...real, animate: vi.fn(real.animate) }
+})
 
 beforeEach(() => localStorage.clear())
 
@@ -289,6 +297,81 @@ describe('mobile bottom sheet', () => {
     expect(within(dialog).getByRole('button', { name: 'Heritage' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(dialog).getByLabelText('Start')).toHaveValue('10:00')
     expect(within(dialog).getByLabelText('Date')).toHaveValue('2026-12-19')
+  })
+})
+
+/* ---------- map ---------- */
+
+describe('plan map', () => {
+  const located = () =>
+    json(
+      response({
+        itinerary: {
+          stops: [
+            stop({ id: 'fixture-garden', order: 1, lat: 22.8, lng: 86.18 }),
+            stop({ id: 'fixture-tower', order: 2, lat: 22.81, lng: 86.19 }),
+            stop({ id: 'fixture-nowhere', order: 3, lat: null, lng: null }),
+          ],
+        },
+      }),
+    )
+
+  it('shows the chosen date in words next to the date field', async () => {
+    const { user } = await renderPlan()
+    await user.click(screen.getByRole('button', { name: 'Edit plan' }))
+    const dialog = screen.getByRole('dialog', { name: 'Your day' })
+    expect(within(dialog).getByText('Sat 19 Dec 2026')).toBeInTheDocument()
+    fireEvent.change(within(dialog).getByLabelText('Date'), { target: { value: '2026-12-21' } })
+    expect(within(dialog).getByText('Mon 21 Dec 2026')).toBeInTheDocument()
+  })
+
+  it('numbered, labelled pins with an approximate start and end, and a note for a stop with no location', async () => {
+    const { user } = await renderPlan(located)
+    await fillAndBuild(user)
+    const map = await screen.findByRole('region', { name: 'Map of your plan' })
+    expect(within(map).getByRole('button', { name: 'Stop 1: Fixture Garden' })).toBeInTheDocument()
+    expect(within(map).getByRole('button', { name: 'Stop 2: Fixture Tower' })).toBeInTheDocument()
+    expect(within(map).getByText('approximate route')).toBeInTheDocument()
+    expect(within(map).getByText(/approx\. centre of Tatanagar Station/)).toBeInTheDocument()
+    expect(within(map).getByText('Not on the map (no location recorded): Fixture Nowhere')).toBeInTheDocument()
+    expect(map.querySelector('.leaflet-control-attribution')).toHaveTextContent('OpenStreetMap')
+  })
+
+  it('a timeline stop highlights its pin, and a pin highlights its stop', async () => {
+    const { user } = await renderPlan(located)
+    await fillAndBuild(user)
+    const map = await screen.findByRole('region', { name: 'Map of your plan' })
+    const plan = screen.getByRole('region', { name: 'Your plan' })
+    const pin1 = within(map).getByRole('button', { name: 'Stop 1: Fixture Garden' })
+    const row2 = within(plan).getByRole('button', { name: 'Show stop 2, Fixture Tower, on the map' })
+
+    await user.click(row2)
+    expect(row2).toHaveAttribute('aria-pressed', 'true')
+    expect(within(map).getByRole('button', { name: 'Stop 2: Fixture Tower' })).toHaveAttribute('aria-pressed', 'true')
+    expect(pin1).toHaveAttribute('aria-pressed', 'false')
+
+    // Keyboard: Enter on a focused pin.
+    pin1.focus()
+    fireEvent.keyDown(pin1, { key: 'Enter', code: 'Enter' })
+    expect(within(plan).getByRole('button', { name: 'Show stop 1, Fixture Garden, on the map' })).toHaveAttribute('aria-pressed', 'true')
+    expect(row2).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('the route draws on when a plan arrives, and reduced motion skips the draw-on', async () => {
+    const draw = () => (vi.mocked(animate).mock.calls as unknown[][]).filter(([from, to]) => from === 0 && to === 1)
+    vi.mocked(animate).mockClear()
+    const first = await renderPlan(located)
+    await fillAndBuild(first.user)
+    await screen.findByRole('region', { name: 'Map of your plan' })
+    expect(draw()).toHaveLength(1)
+    cleanup()
+
+    vi.mocked(animate).mockClear()
+    media.reduce = true
+    const second = await renderPlan(located)
+    await fillAndBuild(second.user)
+    await screen.findByRole('button', { name: 'Stop 1: Fixture Garden' })
+    expect(draw()).toHaveLength(0)
   })
 })
 

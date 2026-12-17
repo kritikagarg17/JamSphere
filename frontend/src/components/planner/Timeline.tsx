@@ -36,19 +36,42 @@ function LegLine({ leg, label }: { leg: Leg; label: string }) {
   )
 }
 
-function StopCard({ stop, leg }: { stop: Stop; leg?: Leg }) {
+type Select = { activeId?: string | null; onSelect?: (id: string) => void }
+
+function StopCard({ stop, leg, activeId, onSelect }: { stop: Stop; leg?: Leg } & Select) {
   const fee = formatFee(stop.entry_fee_inr)
+  const active = activeId === stop.id
+  const num = 'grid size-8 place-items-center rounded-full border font-mono text-sm font-bold text-ink'
   return (
-    <li className="relative pl-12">
+    <li id={`stop-${stop.id}`} className="relative scroll-mt-24 pl-12">
       <span aria-hidden="true" className="absolute bottom-0 left-[1.05rem] top-0 border-l-2 border-dotted border-volt/70" />
       {leg && <LegLine leg={leg} label={`Getting to ${stop.name}`} />}
-      <article className="relative rounded-2xl border border-sepia/15 bg-card p-4 shadow-soft">
-        <span
-          aria-hidden="true"
-          className="absolute -left-[2.6rem] top-4 grid size-8 place-items-center rounded-full border border-ink/20 bg-spark font-mono text-sm font-bold text-ink"
-        >
-          {stop.order}
-        </span>
+      <article
+        onClick={(e) => {
+          // The whole card highlights its pin; links inside still just navigate.
+          if (onSelect && !(e.target as HTMLElement).closest('a,button')) onSelect(stop.id)
+        }}
+        className={`relative rounded-2xl border bg-card p-4 shadow-soft transition-colors ${
+          active ? 'border-volt ring-2 ring-volt/40' : 'border-sepia/15'
+        } ${onSelect ? 'cursor-pointer' : ''}`}
+      >
+        {onSelect ? (
+          <button
+            type="button"
+            aria-pressed={active}
+            aria-label={`Show stop ${stop.order}, ${stop.name}, on the map`}
+            onClick={() => onSelect(stop.id)}
+            className="absolute -left-[2.975rem] top-2.5 grid size-11 place-items-center rounded-full"
+          >
+            <span aria-hidden="true" className={`${num} ${active ? 'border-ink bg-spark ring-2 ring-volt ring-offset-2 ring-offset-paper' : 'border-ink/20 bg-spark'}`}>
+              {stop.order}
+            </span>
+          </button>
+        ) : (
+          <span aria-hidden="true" className={`absolute -left-[2.6rem] top-4 ${num} border-ink/20 bg-spark`}>
+            {stop.order}
+          </span>
+        )}
         <p className="font-mono text-sm text-ink">
           <span className="sr-only">Stop {stop.order}. </span>
           <time>{stop.arrive}</time>
@@ -162,7 +185,7 @@ export function MissingPlaces({ data }: { data: ItineraryResponse }) {
 }
 
 /** The timed plan: stops with the leg into each, then the way back and the totals. */
-export function Timeline({ data }: { data: ItineraryResponse }) {
+export function Timeline({ data, activeId, onSelect }: { data: ItineraryResponse } & Select) {
   const it = data.itinerary
   const back = it.legs[it.stops.length]
   const fare = fareRange(it.total_fare_inr)
@@ -183,7 +206,7 @@ export function Timeline({ data }: { data: ItineraryResponse }) {
 
       <ol className="flex flex-col gap-1">
         {it.stops.map((s, i) => (
-          <StopCard key={s.id} stop={s} leg={it.legs[i]} />
+          <StopCard key={s.id} stop={s} leg={it.legs[i]} activeId={activeId} onSelect={onSelect} />
         ))}
         <li className="relative pl-12">
           <span aria-hidden="true" className="absolute left-[1.05rem] top-0 h-6 border-l-2 border-dotted border-volt/70" />

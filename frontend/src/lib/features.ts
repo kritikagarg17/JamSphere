@@ -4,8 +4,8 @@ export const FEATURES = {
   chat: false,
   report: false,
   share: false,
-  /** List/map toggle on Discover; the map arrives in S3-3. */
-  map: false,
+  /** List/map toggle on Discover (S3-4). */
+  map: true,
 } as const
 
 export type FeatureName = keyof typeof FEATURES

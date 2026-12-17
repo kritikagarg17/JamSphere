@@ -90,9 +90,13 @@ export interface PlaceFilters {
   offset?: number
 }
 
+export type LatLng = { lat: number; lng: number }
+
 export interface Zone {
   name: string
   areas: string[]
+  /** Average position of the zone's places (derived, approximate). null when the zone has no places. */
+  centre?: LatLng | null
 }
 
 export interface Travel {
@@ -138,6 +142,9 @@ export interface Stop {
   verification: Verification | null
   last_verified: string | null
   verified_source: string | null
+  /** Copied from the place for the map. Older servers omit them. */
+  lat?: number | null
+  lng?: number | null
 }
 
 export interface Leg {
