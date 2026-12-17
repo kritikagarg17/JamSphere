@@ -71,11 +71,14 @@ export function SharedPlanPage({ client = defaultApi }: { client?: Pick<ApiClien
           return
         }
         const offline = e instanceof ApiError && e.code === UNREACHABLE
+        const busy = e instanceof ApiError && e.status === 429
         settle({
           kind: 'failed',
           message: offline
             ? 'JamSphere cannot reach its server, and a shared plan has to be checked against it before it opens. Try again when you are online.'
-            : 'Something went wrong while opening this plan. Try again in a moment.',
+            : busy
+              ? 'Too many requests from this connection just now. Wait a minute and reload this page.'
+              : 'Something went wrong while opening this plan. Try again in a moment.',
         })
       })
     return () => ctl.abort()

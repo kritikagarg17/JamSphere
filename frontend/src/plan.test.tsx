@@ -254,6 +254,15 @@ describe('Plan my day', () => {
     expect(screen.queryByRole('link', { name: 'Saved' })).toBeNull()
   })
 
+  it('a 429 from the server gets a plain wait-a-minute message, and is not retried', async () => {
+    const { user, fetch } = await renderPlan(() =>
+      json({ error: { code: 'rate_limited', message: 'Too many requests. Try again in 30 seconds.' } }, 429),
+    )
+    await fillAndBuild(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wait a minute, then build again')
+    expect(itineraryCalls(fetch)).toHaveLength(1)
+  })
+
   it('defaults the date to today in IST, not the browser date', async () => {
     const original = process.env.TZ
     process.env.TZ = 'America/Los_Angeles'

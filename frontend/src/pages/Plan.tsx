@@ -290,7 +290,9 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       const message =
         e instanceof ApiError && e.code === UNREACHABLE
           ? 'JamSphere cannot reach its server right now. Your choices are kept; try again in a moment.'
-          : 'Something went wrong while planning. Your choices are kept; try again.'
+          : e instanceof ApiError && e.status === 429
+            ? 'That was a lot of plans in a short time. Wait a minute, then build again; your choices are kept.'
+            : 'Something went wrong while planning. Your choices are kept; try again.'
       setStatus({ kind: 'failed', message })
     }
   }
