@@ -1,0 +1,199 @@
+/**
+ * Static snapshot of each page: the same headings and lead lines as the React pages, plus the data the page
+ * shows. Only real values from the repo data; an unknown value reads "Not known yet", as in the app.
+ */
+import { categoryLabel } from '../../src/lib/categories.ts'
+import { formatDate, formatFee, formatMinutes } from '../../src/lib/format.ts'
+import { hoursSummary } from '../../src/lib/hours.ts'
+import { storySources } from '../../src/lib/sources.ts'
+import { excerpt } from '../../src/story/excerpt.ts'
+import type { Chapter, Photo, Place, Story, Verification } from './data.ts'
+import { esc } from './html.ts'
+
+export interface Snapshot {
+  /** Page name for the title pattern. */
+  name: string
+  description: string
+  body: string
+}
+
+const h1 = (text: string) => `<h1>${esc(text)}</h1>`
+const lead = (text: string) => `<p class="ssg-lead">${esc(text)}</p>`
+const link = (to: string, text: string) => `<a href="${esc(to)}">${esc(text)}</a>`
+const fact = (label: string, value: string | null) =>
+  `<dt>${esc(label)}</dt><dd>${value === null || value === '' ? '<em>Not known yet</em>' : esc(value)}</dd>`
+
+/** Badge text, as VerificationBadge shows it: unverified places never show a date, so they never look checked. */
+export function verificationText(status: Verification | null | undefined, lastVerified: string | null | undefined): string {
+  const s: Verification = status ?? 'unverified'
+  const label = { unverified: 'Unverified', 'spot-checked': 'Spot-checked', visited: 'Visited' }[s]
+  if (s === 'unverified') return label
+  const date = formatDate(lastVerified)
+  return `${label} · ${date ? `Checked ${date}` : 'date not recorded'}`
+}
+
+const MONTH = (m: string) => m[0].toUpperCase() + m.slice(1)
+
+function credits(photos: Photo[]): string {
+  if (photos.length === 0) return ''
+  const items = photos
+    .map((p) => {
+      const caption = p.caption ? `${esc(p.caption)}. ` : ''
+      const source = p.source_url ? ` · <a href="${esc(p.source_url)}" rel="noopener noreferrer">source</a>` : ''
+      return `<li>${caption}Photo: ${esc(p.credit)} · ${esc(p.license)}${source}</li>`
+    })
+    .join('')
+  return `<section><h2>Photo credits</h2><ul class="ssg-credits">${items}</ul></section>`
+}
+
+const STORY_PARTS = [
+  ['history', 'History'],
+  ['culture', 'Culture'],
+  ['food_notes', 'Food and authentic things'],
+] as const
+
+function storyHtml(story: Story | null, heading: string, emptyText: string): string {
+  const parts = story ? STORY_PARTS.filter(([k]) => story[k]) : []
+  if (!story || parts.length === 0) return `<section><h2>${esc(heading)}</h2><p>${esc(emptyText)}</p></section>`
+  const body = parts.map(([k, title]) => `<h3>${title}</h3><p>${esc(story[k] as string)}</p>`).join('')
+  const sources = (story.source_url ? storySources(story.source_url, story.source_note) : [])
+    .map((s) => `<li><a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.label)}</a></li>`)
+    .join('')
+  return `<section><h2>${esc(heading)}</h2>${body}${sources ? `<h3>Sources</h3><ul>${sources}</ul>` : ''}</section>`
+}
+
+export function homePage(places: Place[], chapters: Chapter[], sitePhotos: Record<string, Photo>): Snapshot {
+  const intro = 'Say how long you have and who is with you. We line up the stops, the autos between them and roughly what each leg costs.'
+  const iconic = places.filter((p) => p.iconic)
+  const start = iconic
+    .map((p) => `<li>${link(`/places/${p.id}`, p.name)}${p.area ? `, ${esc(p.area)}` : ''}</li>`)
+    .join('')
+  const story = chapters.map((c) => `<li>${link(`/story/${c.chapter_id}`, c.title)}</li>`).join('')
+  const photos = ['jamshedpur-hero', 'jamshedpur-city-view'].flatMap((id) => (sitePhotos[id] ? [sitePhotos[id]] : []))
+  return {
+    name: 'Plan your day',
+    description: `Build your day in Jamshedpur. ${intro}`,
+    body:
+      h1('Build your day in Jamshedpur.') +
+      lead(intro) +
+      `<p>${link('/plan', 'Plan my day')}</p>` +
+      `<p class="ssg-mono">Jamshedpur, Jharkhand · <span lang="hi">इस्पात · उद्योग · आधुनिकता</span></p>` +
+      (start ? `<section><h2>Places to start with</h2><ul>${start}</ul><p>${link('/discover', 'Browse every place')}</p></section>` : '') +
+      `<section><h2>The Jamshedpur story</h2><ul>${story}</ul></section>` +
+      credits(photos),
+  }
+}
+
+export function discoverPage(places: Place[]): Snapshot {
+  const intro = 'Places in and around Jamshedpur, with their hours, entry fees and verification status.'
+  const items = [...places]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((p) => {
+      const meta = [p.area, (p.category ?? []).map(categoryLabel).join(', '), verificationText(p.verification, p.last_verified)]
+        .filter(Boolean)
+        .map((m) => esc(m as string))
+        .join(' · ')
+      return `<li>${link(`/places/${p.id}`, p.name)} <span class="ssg-mono">${meta}</span></li>`
+    })
+    .join('')
+  return {
+    name: 'Discover Jamshedpur',
+    description: `${intro} ${places.length} places, each marked unverified or spot-checked.`,
+    body: h1('Discover Jamshedpur') + lead(intro) + `<section><h2>Browse every place</h2><ul class="ssg-list">${items}</ul></section>`,
+  }
+}
+
+export function planPage(): Snapshot {
+  const intro = 'Your hours, your group, what you enjoy. You get timed stops, the ride between them and a fare range for each leg.'
+  return {
+    name: 'Plan my day',
+    description: `Plan a day in Jamshedpur. ${intro}`,
+    body: h1('Plan my day') + lead(intro) + `<p>The planner runs in your browser. Turn on JavaScript to build your day, or ${link('/discover', 'browse every place')} first.</p>`,
+  }
+}
+
+export function storyPage(chapters: Chapter[]): Snapshot {
+  const intro = 'Short chapters on how the city came to be, each with the source it comes from.'
+  const items = chapters
+    .map((c) => {
+      const ex = excerpt(c.history)
+      return `<li>${link(`/story/${c.chapter_id}`, c.title)}${ex ? `<p>${esc(ex)}</p>` : ''}</li>`
+    })
+    .join('')
+  return {
+    name: 'The Jamshedpur story',
+    description: `A city planned around a steel works. ${intro}`,
+    body: h1('A city planned around a steel works') + lead(intro) + `<section><h2>Chapters</h2><ol class="ssg-list">${items}</ol></section>`,
+  }
+}
+
+export function chapterPage(c: Chapter): Snapshot {
+  return {
+    name: c.title,
+    description: c.history ?? c.culture ?? `${c.title}: a chapter of the Jamshedpur story, with its sources.`,
+    body:
+      h1(c.title) +
+      `<p>${link('/story', 'All chapters')}</p>` +
+      storyHtml(c, 'The chapter', 'This chapter has no text yet.') +
+      credits(c.photos),
+  }
+}
+
+export function placePage(p: Place): Snapshot {
+  const categories = (p.category ?? []).map(categoryLabel)
+  const tags = [p.iconic && 'Iconic', p.local_favorite && 'Local favourite', p.hidden_gem && 'Hidden gem'].filter((t): t is string => !!t)
+  const season = p.best_season?.length ? `${MONTH(p.best_season[0])} to ${MONTH(p.best_season[p.best_season.length - 1])}` : null
+  const status = verificationText(p.verification, p.last_verified)
+  const checked = p.verification === 'visited' || p.verification === 'spot-checked'
+  return {
+    name: p.name,
+    description:
+      p.description ??
+      `${p.name}${p.area ? `, ${p.area}` : ''}, Jamshedpur. Hours, entry fee and verification status before you go.`,
+    body:
+      h1(p.name) +
+      (p.area ? lead(p.area) : '') +
+      ([...tags, ...categories].length ? `<p class="ssg-mono">${esc([...tags, ...categories].join(' · '))}</p>` : '') +
+      (p.description ? `<p>${esc(p.description)}</p>` : '') +
+      '<dl class="ssg-facts">' +
+      fact('Entry', formatFee(p.entry_fee_inr)) +
+      fact('Time to spend', formatMinutes(p.avg_visit_minutes)) +
+      fact('Best months', season) +
+      fact('Hours', hoursSummary(p)) +
+      fact('Verification', status) +
+      '</dl>' +
+      (p.verified_source && checked ? `<p class="ssg-mono">Source: ${esc(p.verified_source)}</p>` : '') +
+      (checked ? '' : '<p role="note">Unverified: nobody has checked these details yet. Confirm the hours and fee before you go.</p>') +
+      (p.visitor_tip ? `<p>${esc(p.visitor_tip)}</p>` : '') +
+      storyHtml(p.story, 'Story', 'No sourced history or food notes for this place yet. We add them only with a source.') +
+      credits(p.photos) +
+      `<p>${link('/discover', 'Browse every place')} · ${link('/plan', 'Plan my day')}</p>`,
+  }
+}
+
+export function savedPage(): Snapshot {
+  return {
+    name: 'My plans',
+    description: 'Plans saved on this device. They open offline, and nothing leaves your browser unless you share it.',
+    body: h1('My plans') + lead('Plans stay on this device and open offline. Nothing leaves your browser unless you share it.'),
+  }
+}
+
+export function sharePage(): Snapshot {
+  return {
+    name: 'A shared plan',
+    description: 'Someone shared this day in Jamshedpur with you. Save it to keep it on this device.',
+    body: h1('A shared plan') + lead('Someone shared this day in Jamshedpur with you. Save it to keep it on this device.'),
+  }
+}
+
+export function notFoundPage(): Snapshot {
+  return {
+    name: 'Page not found',
+    description: 'We could not find that page. It may have moved, or the link has a typo.',
+    body:
+      h1('This road ends at a roundabout.') +
+      lead('We could not find that page. It may have moved, or the link has a typo.') +
+      `<section><h2>Take another exit</h2><p>${link('/', 'Back to home')} · ${link('/plan', 'Plan my day')}</p></section>`,
+  }
+}
