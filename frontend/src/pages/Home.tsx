@@ -6,6 +6,7 @@ import { Card } from '../components/Card'
 import { FeaturedStack } from '../components/FeaturedStack'
 import { ICON } from '../components/icons'
 import { FadeUp, RevealHeadline } from '../components/motion'
+import { VERIFICATION_LABELS } from '../content/site'
 import { PhotoCredit } from '../components/PhotoCredit'
 import { Postmark } from '../components/Postmark'
 import { Skeleton } from '../components/Skeleton'
@@ -65,7 +66,7 @@ function HeroBanner({ photo, failed }: { photo: SitePhoto | null; failed: boolea
           <img
             src={photoSrc(photo)}
             {...mediaSize(photo)}
-            alt={photo.caption ?? 'Jamshedpur'}
+            alt={photo.caption ?? `Photo: ${photo.credit}`}
             fetchPriority="high"
             decoding="async"
             className="h-full w-full object-cover object-top"
@@ -88,7 +89,7 @@ function Polaroid({ photo }: { photo: SitePhoto }) {
   return (
     <figure className="w-32 shrink-0 -rotate-[4deg] bg-white p-1.5 pb-1 shadow-lift md:w-44 md:p-2 md:pb-1.5" data-testid="home-polaroid">
       <div className="grain aspect-square overflow-hidden">
-        <img src={photoSrc(photo)} {...mediaSize(photo)} alt={photo.caption ?? 'Jamshedpur from above'} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        <img src={photoSrc(photo)} {...mediaSize(photo)} alt={photo.caption ?? `Photo: ${photo.credit}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
       </div>
       <figcaption className="pt-1.5 font-mono text-[0.62rem] leading-snug text-sepia">
         <PhotoCredit photo={photo} />
@@ -315,11 +316,8 @@ function StoryTeaser({ chapter, shownFiles }: { chapter: Chapter | null | undefi
 
 /* ---- 6. How we label information ------------------------------------------------------- */
 
-const LABELS: { status: Verification; text: string }[] = [
-  { status: 'unverified', text: 'Not checked yet. Hours, fee and location may be wrong, so confirm before you go.' },
-  { status: 'spot-checked', text: 'Hours, fee, time to spend and location were checked against a named source on the date shown.' },
-  { status: 'visited', text: 'Checked in person at the place, on the date shown.' },
-]
+/** Shared with About, so both explain the labels in the same words. */
+const LABELS = VERIFICATION_LABELS
 
 function LabelGuide({ places }: { places: Place[] | null }) {
   const counts = useMemo(() => {
