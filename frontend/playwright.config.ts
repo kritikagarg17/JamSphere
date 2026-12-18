@@ -5,8 +5,9 @@ import { defineConfig, devices } from '@playwright/test'
  * so a dev server on 5173/5000 is left alone:
  * - ai-service on 8050 and core-api on 5050 (DATA_BACKEND=json) behind Vite on 5180: the full stack;
  * - a second core-api on 5051 pointed at a closed port (8059) behind Vite on 5181: ai-service stopped;
- * - a production build with MapTiler-style tile settings, served on 5182 with the headers from public/_headers
- *   (the Content-Security-Policy included) in front of core-api 5050: the csp project.
+ * - a production build with MapTiler-style tile settings and the prerendered pages, served on 5182 the way Pages
+ *   serves it (_headers with the Content-Security-Policy, _redirects, 404.html) in front of core-api 5050: the csp
+ *   project, and the seo project, which reads the same build with JavaScript off.
  * Needs Python with services/core-api and services/ai-service requirements installed. Not run in CI yet.
  */
 const py = process.env.PYTHON ?? 'python'
@@ -56,7 +57,7 @@ export default defineConfig({
     web(5181, 5051),
     {
       // A fake key: the csp test answers every MapTiler request itself, so nothing reaches MapTiler.
-      command: 'npx vite build --outDir e2e/.csp-dist --emptyOutDir --logLevel error && node scripts/serve-dist.ts 5182 http://127.0.0.1:5050 e2e/.csp-dist',
+      command: 'npx vite build --outDir e2e/.csp-dist --emptyOutDir --logLevel error && node scripts/prerender.ts e2e/.csp-dist && node scripts/serve-dist.ts 5182 http://127.0.0.1:5050 e2e/.csp-dist',
       url: 'http://127.0.0.1:5182',
       env: {
         VITE_MAP_TILE_URL: 'https://api.maptiler.com/maps/streets-v4/{z}/{x}/{y}.png?key=e2e-not-a-key',
@@ -71,8 +72,9 @@ export default defineConfig({
     },
   ],
   projects: [
-    { name: 'stack', testIgnore: ['*no-ai*', '*csp*'], use: { baseURL: 'http://127.0.0.1:5180' } },
+    { name: 'stack', testIgnore: ['*no-ai*', '*csp*', '*seo*'], use: { baseURL: 'http://127.0.0.1:5180' } },
     { name: 'no-ai', testMatch: '*no-ai*.e2e.ts', use: { baseURL: 'http://127.0.0.1:5181' } },
     { name: 'csp', testMatch: '*csp*.e2e.ts', use: { baseURL: 'http://127.0.0.1:5182' } },
+    { name: 'seo', testMatch: '*seo*.e2e.ts', use: { baseURL: 'http://127.0.0.1:5182', javaScriptEnabled: false } },
   ],
 })
