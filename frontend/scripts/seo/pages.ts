@@ -7,6 +7,24 @@ import { formatDate, formatFee, formatMinutes } from '../../src/lib/format.ts'
 import { hoursSummary } from '../../src/lib/hours.ts'
 import { storySources } from '../../src/lib/sources.ts'
 import { excerpt } from '../../src/story/excerpt.ts'
+import {
+  ABOUT,
+  articleLd,
+  attractionLd,
+  breadcrumbLd,
+  chapterCrumbs,
+  faqLd,
+  homeDescription,
+  isExternal,
+  MISTAKE_LINE,
+  placeCrumbs,
+  PRIVACY,
+  websiteLd,
+  type Block,
+  type ContentPage,
+  type Crumb,
+  type Inline,
+} from '../../src/content/site.ts'
 import type { Chapter, Photo, Place, Story, Verification } from './data.ts'
 import { esc } from './html.ts'
 
@@ -15,6 +33,8 @@ export interface Snapshot {
   name: string
   description: string
   body: string
+  /** JSON-LD blocks for the head, built from real data once the site URL is known. */
+  jsonLd?: (siteUrl: string) => Record<string, unknown>[]
 }
 
 const h1 = (text: string) => `<h1>${esc(text)}</h1>`
@@ -22,6 +42,48 @@ const lead = (text: string) => `<p class="ssg-lead">${esc(text)}</p>`
 const link = (to: string, text: string) => `<a href="${esc(to)}">${esc(text)}</a>`
 const fact = (label: string, value: string | null) =>
   `<dt>${esc(label)}</dt><dd>${value === null || value === '' ? '<em>Not known yet</em>' : esc(value)}</dd>`
+
+/** Visible breadcrumbs, the same trail as the app's Breadcrumbs component and the BreadcrumbList JSON-LD. */
+function crumbsHtml(crumbs: Crumb[]): string {
+  const items = crumbs
+    .map((c, i) =>
+      i === crumbs.length - 1
+        ? `<li><span aria-current="page">${esc(c.name)}</span></li>`
+        : `<li>${link(c.path, c.name)}<span aria-hidden="true"> ›</span></li>`,
+    )
+    .join('')
+  return `<nav aria-label="Breadcrumb" class="ssg-crumbs"><ol>${items}</ol></nav>`
+}
+
+const inlineHtml = (parts: Inline[]) =>
+  parts
+    .map((p) =>
+      typeof p === 'string'
+        ? esc(p)
+        : isExternal(p.href)
+          ? `<a href="${esc(p.href)}" rel="noopener noreferrer">${esc(p.text)}</a>`
+          : link(p.href, p.text),
+    )
+    .join('')
+
+function blockHtml(b: Block): string {
+  if (b.kind === 'p') return `<p>${inlineHtml(b.parts)}</p>`
+  if (b.kind === 'ul') return `<ul>${b.items.map((i) => `<li>${inlineHtml(i)}</li>`).join('')}</ul>`
+  return `<dl class="ssg-terms">${b.items.map((i) => `<dt>${esc(i.term)}</dt><dd>${esc(i.text)}</dd>`).join('')}</dl>`
+}
+
+/** About and Privacy: the same words, headings and links as components/ContentSections.tsx. */
+export function contentHtml(page: ContentPage): string {
+  const sections = page.sections
+    .map((s) => `<section><h2>${esc(s.heading)}</h2>${s.blocks.map(blockHtml).join('')}</section>`)
+    .join('')
+  const faq = page.faq
+    ? `<section><h2>${esc(page.faq.heading)}</h2>${page.faq.items
+        .map((f) => `<h3>${esc(f.question)}</h3><p>${inlineHtml(f.answer)}</p>`)
+        .join('')}</section>`
+    : ''
+  return h1(page.lines.join(' ')) + lead(page.lead) + sections + faq
+}
 
 /** Badge text, as VerificationBadge shows it: unverified places never show a date, so they never look checked. */
 export function verificationText(status: Verification | null | undefined, lastVerified: string | null | undefined): string {
@@ -72,7 +134,8 @@ export function homePage(places: Place[], chapters: Chapter[], sitePhotos: Recor
   const photos = ['jamshedpur-hero', 'jamshedpur-city-view'].flatMap((id) => (sitePhotos[id] ? [sitePhotos[id]] : []))
   return {
     name: 'Plan your day',
-    description: `Build your day in Jamshedpur. ${intro}`,
+    description: homeDescription(places.length),
+    jsonLd: (siteUrl) => [websiteLd(siteUrl)],
     body:
       h1('Build your day in Jamshedpur.') +
       lead(intro) +
@@ -128,10 +191,13 @@ export function storyPage(chapters: Chapter[]): Snapshot {
 }
 
 export function chapterPage(c: Chapter): Snapshot {
+  const crumbs = chapterCrumbs(c)
   return {
     name: c.title,
     description: c.history ?? c.culture ?? `${c.title}: a chapter of the Jamshedpur story, with its sources.`,
+    jsonLd: (siteUrl) => [articleLd(siteUrl, c), breadcrumbLd(siteUrl, crumbs)],
     body:
+      crumbsHtml(crumbs) +
       h1(c.title) +
       `<p>${link('/story', 'All chapters')}</p>` +
       storyHtml(c, 'The chapter', 'This chapter has no text yet.') +
@@ -145,12 +211,15 @@ export function placePage(p: Place): Snapshot {
   const season = p.best_season?.length ? `${MONTH(p.best_season[0])} to ${MONTH(p.best_season[p.best_season.length - 1])}` : null
   const status = verificationText(p.verification, p.last_verified)
   const checked = p.verification === 'visited' || p.verification === 'spot-checked'
+  const crumbs = placeCrumbs(p)
   return {
     name: p.name,
+    jsonLd: (siteUrl) => [attractionLd(siteUrl, p), breadcrumbLd(siteUrl, crumbs)],
     description:
       p.description ??
       `${p.name}${p.area ? `, ${p.area}` : ''}, Jamshedpur. Hours, entry fee and verification status before you go.`,
     body:
+      crumbsHtml(crumbs) +
       h1(p.name) +
       (p.area ? lead(p.area) : '') +
       ([...tags, ...categories].length ? `<p class="ssg-mono">${esc([...tags, ...categories].join(' · '))}</p>` : '') +
@@ -169,6 +238,19 @@ export function placePage(p: Place): Snapshot {
       credits(p.photos) +
       `<p>${link('/discover', 'Browse every place')} · ${link('/plan', 'Plan my day')}</p>`,
   }
+}
+
+export function aboutPage(): Snapshot {
+  return {
+    name: ABOUT.name,
+    description: ABOUT.description,
+    jsonLd: () => (ABOUT.faq ? [faqLd(ABOUT.faq.items)] : []),
+    body: contentHtml(ABOUT) + `<p class="ssg-mono">${inlineHtml(MISTAKE_LINE)}</p>`,
+  }
+}
+
+export function privacyPage(): Snapshot {
+  return { name: PRIVACY.name, description: PRIVACY.description, body: contentHtml(PRIVACY) }
 }
 
 export function savedPage(): Snapshot {

@@ -14,6 +14,7 @@ import { Skeleton } from '../components/Skeleton'
 import { StorySection } from '../components/StorySection'
 import { TypewriterFact, TypewriterFacts } from '../components/TypewriterFact'
 import { VerificationBadge } from '../components/VerificationBadge'
+import { placeCrumbs } from '../content/site'
 import { api as defaultApi, ApiError, type ApiClient, type Place } from '../lib/api'
 import { categoryLabel } from '../lib/categories'
 import { formatFee, formatMinutes } from '../lib/format'
@@ -83,7 +84,7 @@ export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pi
   const p = state.place
   const season = p.best_season?.length ? `${MONTH(p.best_season[0])} to ${MONTH(p.best_season[p.best_season.length - 1])}` : null
   return (
-    <Page lines={[p.name]} lead={p.area ? <span className="inline-flex items-center gap-1.5"><MapPin {...ICON} size={18} />{p.area}</span> : undefined}>
+    <Page lines={[p.name]} crumbs={placeCrumbs(p)} lead={p.area ? <span className="inline-flex items-center gap-1.5"><MapPin {...ICON} size={18} />{p.area}</span> : undefined}>
       {fromPlan && (
         <Link to="/plan" className="mb-4 inline-flex min-h-11 items-center gap-2 font-medium text-leaf hover:underline">
           <ArrowLeft {...ICON} /> Back to my plan

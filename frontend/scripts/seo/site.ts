@@ -4,6 +4,7 @@
  * Pure: takes the built index.html and the data, returns path -> contents. prerender.ts writes them.
  */
 import type { SiteData } from './data.ts'
+import type { Snapshot } from './pages.ts'
 import { absolute, describe, fillTemplate, frame, pageTitle } from './html.ts'
 import { NOT_FOUND, ROUTES, type RouteDef, type RoutePage } from './routes.ts'
 
@@ -32,13 +33,14 @@ export function buildSite(opts: { template: string; data: SiteData; siteUrl: str
   const files = new Map<string, string>()
   const pages: BuiltPage[] = []
 
-  const render = (snap: { name: string; description: string; body: string }, url: string | null, index: boolean) => {
+  const render = (snap: Snapshot, url: string | null, index: boolean) => {
     if (!snap.body.includes('<h1>')) throw new Error(`SEO prerender: ${url ?? '404'} has no h1; refusing to write an empty page.`)
     const head = {
       title: pageTitle(snap.name),
       description: describe(snap.description),
       canonical: index && url ? absolute(siteUrl, url) : null,
       noindex: !index,
+      jsonLd: snap.jsonLd?.(siteUrl) ?? [],
     }
     return { head, html: fillTemplate(template, head, frame(snap.body), siteUrl) }
   }

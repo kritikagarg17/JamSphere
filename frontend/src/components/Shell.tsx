@@ -1,8 +1,9 @@
 import { Bookmark, BookOpen, Compass, House, Route } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { ApiBanner } from './ApiBanner'
+import { FOOTER_LINKS } from '../content/site'
 import { ICON } from './icons'
 import { Logo } from './Logo'
 import { EASE_EXPO, LINE_STAGGER, useFontsReady, useReducedMotion } from '../lib/motion'
@@ -140,11 +141,29 @@ export function Shell() {
         </header>
       </NavEntrance>
 
-      <main id="main" tabIndex={-1} className="flex-1 pb-28 focus:outline-none md:pb-12">
+      <main id="main" tabIndex={-1} className="flex-1 pb-10 focus:outline-none md:pb-12">
         <RouteFade>
           <Outlet />
         </RouteFade>
       </main>
+
+      {/* Room under the footer for the phone tab bar, which is fixed over the bottom of the page. */}
+      <footer className="px-4 pb-28 md:px-6 md:pb-6 print:hidden">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 border-t border-dashed border-sepia/30 pt-2 font-mono text-xs text-sepia">
+          <p>JamSphere · a day planner for Jamshedpur</p>
+          <nav aria-label="Footer">
+            <ul className="flex items-center">
+              {FOOTER_LINKS.map(({ to, label }) => (
+                <li key={to}>
+                  <Link to={to} className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline decoration-sepia/40 underline-offset-4 hover:text-leaf-deep">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </footer>
 
       <NavEntrance className="fixed inset-x-0 bottom-0 z-30 md:hidden print:hidden">
         <nav aria-label="Tabs" className="paper-card border-t border-sepia/15 pb-[env(safe-area-inset-bottom)] shadow-lift">

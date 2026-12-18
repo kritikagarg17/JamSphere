@@ -1,6 +1,6 @@
 /**
  * The one list of routes the static build knows. Each entry mirrors a path in src/routes.tsx.
- * To add a page (About, Privacy): add one entry here with its snapshot from pages.ts.
+ * To add a page: add one entry here with its snapshot from pages.ts.
  *
  * - index: true lists it in sitemap.xml with a canonical link; false writes noindex (meta and X-Robots-Tag).
  * - pages(data) gives one or more pages; a dynamic path (":id") gives one per data row.
@@ -29,6 +29,8 @@ export const ROUTES: RouteDef[] = [
   { path: '/plan', index: true, pages: () => [{ url: '/plan', ...P.planPage() }] },
   { path: '/story', index: true, pages: (d) => [{ url: '/story', ...P.storyPage(d.chapters) }] },
   { path: '/story/:chapterId', index: true, pages: (d) => d.chapters.map((c) => ({ url: `/story/${c.chapter_id}`, ...P.chapterPage(c) })) },
+  { path: '/about', index: true, pages: () => [{ url: '/about', ...P.aboutPage() }] },
+  { path: '/privacy', index: true, pages: () => [{ url: '/privacy', ...P.privacyPage() }] },
   // My plans, with its import: personal, never indexed.
   { path: '/saved', index: false, pages: () => [{ url: '/saved', ...P.savedPage() }] },
   { path: '/saved/:id', index: false, rewrite: '/saved' },
