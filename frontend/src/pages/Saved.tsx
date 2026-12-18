@@ -8,6 +8,7 @@ import { PlanActions } from '../components/planner/PlanActions'
 import { MissingPlaces, PlanNotes, SourceNote, Timeline } from '../components/planner/Timeline'
 import { formatDate } from '../lib/format'
 import { deletePlan, getSaved, listSaved, NAME_MAX, renamePlan, SAVED_LIMIT, storageAvailable, type SavedPlan } from '../lib/savedPlans'
+import { deleteAllPlans } from '../lib/planSession'
 import { readPlanFile, SHARE_PATH } from '../lib/share'
 import { Page } from './Page'
 
@@ -62,6 +63,38 @@ function Import() {
           {error}
         </p>
       )}
+    </div>
+  )
+}
+
+/** Clears every plan on this device (saved list and the planner's latest plan), after a confirm step. */
+function DeleteAll({ onDone }: { onDone: (message: string) => void }) {
+  const [confirming, setConfirming] = useState(false)
+  if (!confirming)
+    return (
+      <Button variant="ghost" icon={<Trash2 {...ICON} size={18} />} onClick={() => setConfirming(true)} className="self-start">
+        Delete all my saved plans
+      </Button>
+    )
+  return (
+    <div role="group" aria-label="Confirm delete all" className="flex flex-col gap-2 rounded-2xl border border-signal/30 bg-card p-4">
+      <p className="text-ink">Delete every saved plan and the latest plan from this device? This cannot be undone.</p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={`${small} bg-signal text-white hover:bg-signal/90`}
+          onClick={() => {
+            const ok = deleteAllPlans()
+            setConfirming(false)
+            onDone(ok ? 'All plans deleted from this device.' : 'Could not delete the plans on this device. Try again.')
+          }}
+        >
+          Delete all plans
+        </button>
+        <button type="button" className={small} onClick={() => setConfirming(false)}>
+          Keep them
+        </button>
+      </div>
     </div>
   )
 }
@@ -191,6 +224,7 @@ export function Saved() {
           </EmptyState>
         )}
         <Import />
+        {available && <DeleteAll onDone={refresh} />}
       </div>
     </Page>
   )

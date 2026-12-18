@@ -1,7 +1,7 @@
 import type { ItineraryRequest, ItineraryResponse } from './api'
 import { FIELDS, TRIP_IDEAS, type PlanForm } from './planForm'
 import { cleanRequest, cleanResponse } from './planSchema'
-import { migrateSavedV1, storage as local } from './savedPlans'
+import { LEGACY_SAVED_KEY, migrateSavedV1, SAVED_KEY, storage as local } from './savedPlans'
 import { parseJson, str } from './safeJson'
 
 /**
@@ -108,4 +108,30 @@ export function clearPlanSession(): void {
   } catch {
     // Nothing to clear.
   }
+}
+
+/** Every key that holds a plan: the saved list (all versions) and the planner's latest plan (all versions). */
+const PLAN_KEY = /^jamsphere\.(savedPlans|planDraft|planSession)(\.|$)/
+
+/**
+ * "Delete all my saved plans": removes every JamSphere plan key from localStorage, including the latest plan
+ * the planner kept, and the v1 per-tab draft in sessionStorage. Other settings (the map hint) stay.
+ * Returns false if storage could not be cleared.
+ */
+export function deleteAllPlans(): boolean {
+  let ok = true
+  for (const get of [() => window.localStorage, () => window.sessionStorage]) {
+    try {
+      const store = get()
+      const keys: string[] = []
+      for (let i = 0; i < store.length; i++) {
+        const k = store.key(i)
+        if (k && PLAN_KEY.test(k)) keys.push(k)
+      }
+      for (const k of [...keys, SAVED_KEY, LEGACY_SAVED_KEY, SESSION_KEY, LEGACY_SESSION_KEY]) store.removeItem(k)
+    } catch {
+      ok = false
+    }
+  }
+  return ok
 }
