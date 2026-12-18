@@ -96,6 +96,32 @@ describe('breadcrumbs on deep pages', () => {
   })
 })
 
+describe('source label on place pages', () => {
+  const base = {
+    id: 'fixture-garden', name: 'Fixture Garden', category: ['nature'], tags: [], description: null, lat: null, lng: null, area: null,
+    opening_hours: null, access: 'regular', closed_days: [], avg_visit_minutes: 60, entry_fee_inr: null, best_season: [], avoid_season: [],
+    kid_friendly: true, senior_friendly: true, walking_effort: 'low', needs_cab: false, local_favorite: false, hidden_gem: false, iconic: false,
+    visitor_tip: null, verified_source: 'Fixture directory',
+  }
+  const show = (over: object) =>
+    renderWithRouter(<PlaceDetail client={{ place: vi.fn().mockResolvedValue({ ...base, ...over } as unknown as Place) }} />, {
+      path: '/places/:id',
+      at: '/places/fixture-garden',
+    })
+
+  it('an unverified place says where its details were first gathered, never "Source:"', async () => {
+    show({ verification: 'unverified', last_verified: null })
+    expect(await screen.findByText('Details first gathered from: Fixture directory')).toBeInTheDocument()
+    expect(screen.queryByText(/^Source:/)).toBeNull()
+  })
+
+  it('a spot-checked place names its Source', async () => {
+    show({ verification: 'spot-checked', last_verified: '2026-12-01' })
+    expect(await screen.findByText('Source: Fixture directory')).toBeInTheDocument()
+    expect(screen.queryByText(/Details first gathered/)).toBeNull()
+  })
+})
+
 describe('Delete all my saved plans', () => {
   const fill = () => {
     localStorage.setItem(SAVED_KEY, '[]')

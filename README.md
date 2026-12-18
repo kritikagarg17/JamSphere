@@ -87,7 +87,7 @@ cd frontend && PYTHON=python3 npm run e2e      # if python is not on PATH as "py
 - `plan.e2e.ts` plans a day through the UI against core-api and ai-service. `plan-no-ai.e2e.ts` does the same with ai-service stopped and checks for "Basic ranking used (AI service unavailable)".
 
 ## Data
-All place data lives in `services/core-api/data/places.json`, verified by the author and stamped with `last_verified` and `verified_source`. Run `python validate_places.py` before committing data changes.
+All place data lives in `services/core-api/data/places.json`. Each place carries `verification`, `last_verified` and `verified_source`. For a Spot-checked or Visited place, `verified_source` is the source it was checked against and the app labels it "Source"; for an Unverified place it is only where the details were first gathered, labelled "Details first gathered from". Run `python validate_places.py` before committing data changes.
 
 Photos and stories are kept in two CSV files so `places.json` is never edited by hand. Rows whose `place_id` starts with `example-` are templates and are skipped. `validate_places.py` checks both files, and the API never serves a row that fails:
 - `data/place_media.csv`: `place_id, file, caption, credit, license, source_url`. `credit` and `license` are required. `file` is a path under `frontend/public/media/` or a full URL.

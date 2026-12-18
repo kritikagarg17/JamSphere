@@ -82,6 +82,7 @@ export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pi
   }
 
   const p = state.place
+  const checked = p.verification === 'visited' || p.verification === 'spot-checked'
   const season = p.best_season?.length ? `${MONTH(p.best_season[0])} to ${MONTH(p.best_season[p.best_season.length - 1])}` : null
   return (
     <Page lines={[p.name]} crumbs={placeCrumbs(p)} lead={p.area ? <span className="inline-flex items-center gap-1.5"><MapPin {...ICON} size={18} />{p.area}</span> : undefined}>
@@ -118,9 +119,14 @@ export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pi
         <Card className="flex flex-col items-center gap-4 text-center md:sticky md:top-24">
           <Postmark lastVerified={p.last_verified} status={p.verification} size={150} />
           <VerificationBadge status={p.verification} lastVerified={p.last_verified} />
-          {p.verified_source && <p className="font-mono text-xs text-sepia">Source: {p.verified_source}</p>}
+          {p.verified_source && (
+            <p className="font-mono text-xs text-sepia">
+              {/* Checked places name what they were checked against; for unverified ones it is only where the details came from. */}
+              {checked ? 'Source' : 'Details first gathered from'}: {p.verified_source}
+            </p>
+          )}
           <PlaceMap place={p} />
-          {p.verification !== 'visited' && p.verification !== 'spot-checked' && (
+          {!checked && (
             <p role="note" className="rounded-2xl border border-steel/30 bg-steel-soft px-4 py-3 text-sm text-ink">
               Unverified: nobody has checked these details yet. Confirm the hours and fee before you go.
             </p>

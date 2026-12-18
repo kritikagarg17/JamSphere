@@ -231,7 +231,7 @@ export function placePage(p: Place): Snapshot {
       fact('Hours', hoursSummary(p)) +
       fact('Verification', status) +
       '</dl>' +
-      (p.verified_source && checked ? `<p class="ssg-mono">Source: ${esc(p.verified_source)}</p>` : '') +
+      (p.verified_source ? `<p class="ssg-mono">${checked ? 'Source' : 'Details first gathered from'}: ${esc(p.verified_source)}</p>` : '') +
       (checked ? '' : '<p role="note">Unverified: nobody has checked these details yet. Confirm the hours and fee before you go.</p>') +
       (p.visitor_tip ? `<p>${esc(p.visitor_tip)}</p>` : '') +
       storyHtml(p.story, 'Story', 'No sourced history or food notes for this place yet. We add them only with a source.') +

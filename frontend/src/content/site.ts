@@ -105,7 +105,7 @@ export const ABOUT: ContentPage = {
         {
           kind: 'p',
           parts: [
-            'Every place records the source its details came from and when they were last checked. To spot-check a place, its hours, fee, time to spend and location are compared by hand with a named source, and only then is it marked Spot-checked. A value nobody has confirmed reads Not known yet; it is never guessed.',
+            'Every place records the source its details came from and when they were last checked. An unverified place shows that source as Details first gathered from, because nobody has checked the details against it yet. To spot-check a place, its hours, fee, time to spend and location are compared by hand with a named source, and only then is it marked Spot-checked. A value nobody has confirmed reads Not known yet; it is never guessed.',
           ],
         },
         { kind: 'p', parts: ['History and food notes appear only with a source, and say only what that source says.'] },

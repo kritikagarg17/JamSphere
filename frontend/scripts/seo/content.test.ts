@@ -104,6 +104,17 @@ describe('About and Privacy', () => {
   })
 })
 
+describe('source label', () => {
+  it('checked places say "Source:", unverified places say "Details first gathered from:"', () => {
+    const checked = data.places.find((p) => p.verification === 'spot-checked' && p.verified_source)!
+    const unverified = data.places.find((p) => (p.verification ?? 'unverified') === 'unverified' && p.verified_source)!
+    expect(text(byUrl.get(`/places/${checked.id}`)!.html)).toContain(`Source: ${checked.verified_source}`)
+    const t = text(byUrl.get(`/places/${unverified.id}`)!.html)
+    expect(t).toContain(`Details first gathered from: ${unverified.verified_source}`)
+    expect(t).not.toMatch(/(^|[^\w])Source: /)
+  })
+})
+
 describe('headings, breadcrumbs and links', () => {
   it('every page has exactly one h1 and never skips a heading level', () => {
     for (const [file, html] of htmlFiles) {
