@@ -2,7 +2,22 @@
 
 A day planner for visitors to Jamshedpur, India. Tell it how much time you have, who you are with, and what you like, and it builds a realistic, timed itinerary with travel times and fare ranges.
 
-> Status: Sprint 0 (foundation). See `docs/backlog.md`.
+> Status: live, Sprint 4 next. See `docs/backlog.md`.
+
+## Live demo
+**[jamsphere-jamshedpur.pages.dev](https://jamsphere-jamshedpur.pages.dev)**
+
+It runs on free hosting (Cloudflare Pages, and two Render free services that sleep after 15 minutes idle). The first plan after a quiet spell can take up to a minute while the servers wake; the site says so and retries on its own.
+
+Screens captured by `npm run e2e` at 375px and 1280px; all 20 are in `docs/screenshots/`. Sprint 3 review: `docs/sprint-3-review.md`.
+
+| Home | Plan my day |
+|---|---|
+| <img src="docs/screenshots/home-1280.png" alt="Home: steel city banner, postcard panel with polaroid and postmark" width="420"> | <img src="docs/screenshots/plan-1280.png" alt="Plan my day: form rail, route map with numbered pins, timeline with travel legs" width="420"> |
+| **Discover (phone)** | **Story gallery (phone)** |
+| <img src="docs/screenshots/discover-375.png" alt="Discover on a phone: featured place and circular thumbnails" width="200"> | <img src="docs/screenshots/story-gallery-375.png" alt="Story gallery on a phone: framed chapter photo with its credit" width="200"> |
+| **Story 3D** | **Place page (phone)** |
+| <img src="docs/screenshots/story-3d-1280.png" alt="Story 3D: a curved gallery walk with six framed chapters on how the city came to be" width="420"> | <img src="docs/screenshots/place-375.png" alt="Place page on a phone: photo with credit, practical facts, sources and the verification postmark" width="200"> |
 
 ## Why
 Visitors to Jamshedpur usually have a few free hours, not a free week. Existing tools list places but do not plan around opening hours, travel time, season, or who is travelling.
@@ -36,15 +51,6 @@ cd frontend && npm ci && npm test
 
 ## Deploy
 Free setup: frontend on Cloudflare Pages, core-api and ai-service as two Render free web services from `render.yaml`. Step by step, the production MapTiler key, a pre-launch checklist and rollback: [`docs/deploy.md`](docs/deploy.md). Config is environment variables only (`.env.example`): core-api reads `AI_SERVICE_URL`, `AI_TIMEOUT_S` (4 s), `CORS_ORIGINS` (exact origins, no wildcard; empty means the local Vite servers) and `PORT`.
-
-## Screens
-Captured by `npm run e2e` at 375px and 1280px; all 16 are in `docs/screenshots/`. Sprint 3 review: `docs/sprint-3-review.md`.
-
-| Home | Plan my day |
-|---|---|
-| <img src="docs/screenshots/home-1280.png" alt="Home: steel city banner, postcard panel with polaroid and postmark" width="420"> | <img src="docs/screenshots/plan-1280.png" alt="Plan my day: form rail, route map with numbered pins, timeline with travel legs" width="420"> |
-| **Discover (phone)** | **Story gallery (phone)** |
-| <img src="docs/screenshots/discover-375.png" alt="Discover on a phone: featured place and circular thumbnails" width="200"> | <img src="docs/screenshots/story-gallery-375.png" alt="Story gallery on a phone: framed chapter photo with its credit" width="200"> |
 
 ## Frontend
 React, Vite, TypeScript and Tailwind in `frontend/`, styled by `docs/design-brief.md`. Start core-api on port 5000, then:

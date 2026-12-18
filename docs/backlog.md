@@ -69,7 +69,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 ## Sprint 6: Proof
 - S6-1 (YOU) Write 50 visitor scenarios
 - S6-2 (CC) Evaluation script: keyword vs recommender vs recommender plus optimizer, on relevance and feasibility
-- S6-3 (CC) Deploy (frontend on Cloudflare Pages, services on Render free) and a production Docker setup; prep in `docs/deploy.md`
+- [x] S6-3 (CC) Deploy (frontend on Cloudflare Pages, services on Render free) and a production Docker setup; see `docs/deploy.md`. **Live:** https://jamsphere-jamshedpur.pages.dev
 - S6-4 (YOU) Test with 15-20 real people and record feedback
 - S6-5 (YOU) README with architecture diagram, case study, 90-second demo video, resume bullets using real measured numbers
 **Done when:** live link, real evaluation numbers, honest limitations section.

@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from app import create_app  # noqa: E402
 from cors import DEFAULT_ORIGINS, parse_origins  # noqa: E402
 
-LIVE = "https://jamsphere.pages.dev"
+LIVE = "https://jamsphere-jamshedpur.pages.dev"
 
 
 def client(origins=LIVE):
@@ -55,7 +55,7 @@ def test_comma_list_with_spaces_and_trailing_slash():
         == "https://b.example"
 
 
-@pytest.mark.parametrize("raw", ["*", "https://*.pages.dev", "https://a.example,*", "jamsphere.pages.dev",
+@pytest.mark.parametrize("raw", ["*", "https://*.pages.dev", "https://a.example,*", "jamsphere-jamshedpur.pages.dev",
                                  "https://a.example/path"])
 def test_wildcards_and_non_origins_are_refused(raw):
     with pytest.raises(ValueError):
