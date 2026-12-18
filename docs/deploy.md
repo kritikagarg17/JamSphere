@@ -8,6 +8,24 @@
 
 `render.yaml` at the repo root is the Render Blueprint. Places come from `data/places.json` (`DATA_BACKEND=json`), so no database is needed. No value in this repo is secret; every key lives in the host dashboards.
 
+## What is live (December 2026)
+| Part | Address |
+|---|---|
+| frontend | https://jamsphere-jamshedpur.pages.dev |
+| core-api | https://jamsphere-core-api.onrender.com |
+| ai-service | https://jamsphere-ai-service.onrender.com |
+
+What we did, in order (values stay in the dashboards; only names are listed here):
+1. **Render Blueprint.** dashboard.render.com > New > Blueprint on `kritikagarg17/jamsphere`, using `render.yaml` as committed: two free Docker web services in Singapore, health check `/health`, auto-deploy from `main`.
+2. **`AI_SERVICE_TOKEN` by hand.** One random value, set by hand under Environment on both `jamsphere-core-api` and `jamsphere-ai-service` (the same value on each). It is not in the repo or the Blueprint.
+3. **core-api variables.** `CORS_ORIGINS` = the Pages origin above, `AI_SERVICE_URL` = the ai-service address above; `DATA_BACKEND`, `AI_TIMEOUT_S` and `TRUSTED_PROXY_HOPS` come from `render.yaml`. `ENABLE_API_DOCS` is unset.
+4. **Cloudflare Pages.** Connected to Git with production branch `main`, root directory `frontend`, build command `npm run build`, output directory `dist`. Production variables: `NODE_VERSION`, `VITE_API_BASE`, `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_SIZE`, `VITE_MAP_ATTRIBUTION`, `VITE_MAP_LOGO_URL`, `VITE_MAP_LOGO_LINK`.
+5. **MapTiler production key.** A separate key from development, with Allowed HTTP origins set to `jamsphere-jamshedpur.pages.dev` only (no localhost).
+6. **CSP tightened.** `connect-src` in `frontend/public/_headers` names `https://jamsphere-core-api.onrender.com` instead of `https://*.onrender.com`.
+7. **security.txt.** `frontend/public/.well-known/security.txt` points reports to the GitHub issues and expires a year after it was written; renew it before then.
+
+The sections below are the full step-by-step for a fresh setup.
+
 ## How the free tier behaves
 - A free Render service sleeps after 15 minutes without traffic and takes about a minute to wake.
 - The site sends `GET /health` to core-api as soon as it opens, without waiting for an answer. That call also starts waking ai-service in the background.
@@ -21,7 +39,7 @@
 2. Go to dashboard.render.com > New > Blueprint and connect `kritikagarg17/jamsphere`. Render finds `render.yaml` and lists `jamsphere-core-api` and `jamsphere-ai-service`, both free, in Singapore.
 3. Render asks for the values marked `sync: false`. It asks only on this first creation:
    - `TRUSTED_PROXY_HOPS`: `1`, set by `render.yaml` (Render's proxy adds the visitor's IP to `X-Forwarded-For`; the rate limiter trusts that one entry only).
-   - `CORS_ORIGINS`: the Pages origin, exact, with no trailing slash, for example `https://jamsphere.pages.dev`. Add a custom domain after a comma if you have one. A `*` is refused at startup. If you don't know the Pages URL yet, enter a placeholder and change it in step 3 of the Pages section.
+   - `CORS_ORIGINS`: the Pages origin, exact, with no trailing slash, for example `https://jamsphere-jamshedpur.pages.dev`. Add a custom domain after a comma if you have one. A `*` is refused at startup. If you don't know the Pages URL yet, enter a placeholder and change it in step 3 of the Pages section.
    - `AI_SERVICE_URL`: the ai-service public URL, `https://jamsphere-ai-service.onrender.com` (check the real one on the service page). Free services cannot receive private-network traffic, so it must be the public URL.
    - `AI_SERVICE_TOKEN`, asked for both services: one long random value, the same on both, for example from `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Never the local value `local-dev-token-not-a-secret` that `docker-compose.yml` and `.env.example` use, and never in the repo. ai-service refuses `/recommend` without it (401). If it is missing or the two differ, plans still work with the basic-ranking note, and core-api logs `recommender unavailable (http_401)`.
    - Leave `ENABLE_API_DOCS` unset on Render: ai-service then serves no `/docs`, `/redoc` or `/openapi.json`.
@@ -37,7 +55,7 @@ To change a value later, open the service > Environment, edit it and save. That 
 ## 2. MapTiler production key (optional; without it the maps use OSM tiles)
 Use a separate key for production. Never reuse the development key.
 1. cloud.maptiler.com > Account > API keys > New key, named for example `jamsphere-production`.
-2. In the key's settings, under Allowed HTTP origins, add only the live domains, one per line, without protocol or port: `jamsphere.pages.dev`, plus your custom domain if you use one. **Do not add `localhost`.** Development uses its own key with `localhost` in `frontend/.env.local`.
+2. In the key's settings, under Allowed HTTP origins, add only the live domains, one per line, without protocol or port: `jamsphere-jamshedpur.pages.dev`, plus your custom domain if you use one. **Do not add `localhost`.** Development uses its own key with `localhost` in `frontend/.env.local`.
 3. Save. The key is visible in the browser bundle; the origin restriction is what protects it.
 
 ## 3. Cloudflare Pages: frontend
@@ -63,10 +81,10 @@ Use a separate key for production. Never reuse the development key.
    | `VITE_MAP_ATTRIBUTION` | `<a href="https://www.maptiler.com/copyright/">&copy; MapTiler</a>` when MapTiler is used |
    | `VITE_MAP_LOGO_URL`, `VITE_MAP_LOGO_LINK` | as in `frontend/.env.example` (MapTiler free plan needs the logo) |
 
-4. Save and Deploy. Note the URL (for example `https://jamsphere.pages.dev`), and make sure `CORS_ORIGINS` on core-api matches it exactly.
+4. Save and Deploy. Note the URL (for example `https://jamsphere-jamshedpur.pages.dev`), and make sure `CORS_ORIGINS` on core-api matches it exactly.
 5. `frontend/public/_redirects` sends `/discover`, `/plan`, `/story`, `/saved`, `/share`, `/places/*`, `/story/*` and `/saved/*` to the app shell, so a refresh or a shared link works. It deliberately has no `/*` rule, because Pages follows redirects even when a real file exists, so a catch-all would answer the JS and photos with HTML. Other unknown paths fall back to `index.html` through Pages' own SPA rule and show the app's Not found page. A test (`src/lib/deployFiles.test.ts`) fails if a route is added without a rule.
 6. `frontend/public/_headers` sets `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: geolocation=(self)`, `X-Frame-Options: DENY` and a `Content-Security-Policy` on every path (see `docs/security.md`).
-7. **After the first deploy, tighten the CSP:** in `_headers`, replace `https://*.onrender.com` in `connect-src` with the exact core-api URL (for example `https://jamsphere-core-api.onrender.com`). The wildcard lets the page call any Render app, so it is only a placeholder until the real URL is known. Check `/plan` builds a day afterwards (a CSP block shows as a console error).
+7. **CSP connect-src (done for the live site):** `_headers` names the exact core-api URL, `https://jamsphere-core-api.onrender.com`, not a `*.onrender.com` wildcard that would let the page call any Render app. If core-api ever moves, change it there and check `/plan` builds a day afterwards (a CSP block shows as a console error).
 
 Changing a `VITE_` variable needs a new deployment: Deployments > latest > Retry deployment.
 
@@ -81,9 +99,9 @@ Changing a `VITE_` variable needs a new deployment: Deployments > latest > Retry
 - [ ] Pages: `VITE_API_BASE` points to core-api. Opening the site shows no CORS errors in the console.
 - [ ] Refresh works on `/story`, `/plan`, `/discover`, a `/places/<id>` page and a `/story/<chapter>` page.
 - [ ] Response headers on the site include the headers above, the CSP included (DevTools > Network > the document), and the console shows no CSP violations on `/plan`, `/discover?view=map` and `/story`.
-- [ ] `connect-src` names the real core-api URL, not `*.onrender.com`.
+- [x] `connect-src` names the real core-api URL, not `*.onrender.com`.
 - [ ] Render: `TRUSTED_PROXY_HOPS=1` on both services (render.yaml sets it), so rate limits count real visitor IPs.
-- [ ] MapTiler production key: origins are the live domain only, with no localhost, and the credit and logo show on the map.
+- [x] MapTiler production key: origins are the live domain only, with no localhost, and the credit and logo show on the map.
 - [ ] Cold start: after 20 minutes idle, open `/plan` and make a plan. The waking note appears, then the plan arrives. If ai-service was asleep, the plan shows the basic-ranking note. The next plan uses the recommender.
 - [ ] Phone check at 375px on the live URL.
 - [ ] No `.env` or key in the repo (`git grep -nI "key="` finds only placeholders).
