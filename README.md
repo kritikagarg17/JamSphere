@@ -57,7 +57,7 @@ React, Vite, TypeScript and Tailwind in `frontend/`, styled by `docs/design-brie
 ```bash
 cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /health proxied to core-api
 ```
-- Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/story`, `/story/:chapter_id`, `/saved`, `/saved/:id`; anything else shows the 404 page.
+- Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/story`, `/story/:chapter_id`, `/saved`, `/saved/:id`, `/share`; anything else shows the 404 page (status 404 in production). Each public route is also prerendered at build time so it reads without JavaScript; see `docs/seo.md`.
 - `src/lib/api.ts` is the typed client for places, zones, travel and itinerary. Errors arrive as `ApiError` with the server's `code`; when core-api cannot be reached a banner says so.
 - `src/lib/features.ts` holds feature flags (`whyThisStop`, `chat`, `report`, `share`, `map`); their slots render only when on.
 - Search: the nav field and the Discover field show results as you type (250 ms debounce) through `GET /api/places?q=`. Press `/` anywhere to focus search.
