@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 import { api, reachability, waking } from '../lib/api'
 import { ICON } from './icons'
 
-export const WAKING_MESSAGE = 'The server is waking up on free hosting. This can take up to a minute.'
+export const WAKING_MESSAGE = 'The server is waking up on free hosting. This can take a minute or two.'
 
 /**
  * Floats over the page bottom (above the phone tab bar), so showing or hiding it never moves the page, and it

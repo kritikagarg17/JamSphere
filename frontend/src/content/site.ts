@@ -157,7 +157,7 @@ export const ABOUT: ContentPage = {
       {
         question: 'Why is the first load slow?',
         answer: [
-          'The servers run on free hosting that sleeps when nobody is using it. The first request wakes them, which can take up to a minute. After that they answer normally.',
+          'The servers run on free hosting that sleeps when nobody is using it. The first request wakes them, which can take a minute or two. After that they answer normally.',
         ],
       },
       {

@@ -256,8 +256,8 @@ export function privacyPage(): Snapshot {
 export function savedPage(): Snapshot {
   return {
     name: 'My plans',
-    description: 'Plans saved on this device. They open offline, and nothing leaves your browser unless you share it.',
-    body: h1('My plans') + lead('Plans stay on this device and open offline. Nothing leaves your browser unless you share it.'),
+    description: 'Plans saved on this device. Nothing leaves your browser unless you share it.',
+    body: h1('My plans') + lead('Plans stay on this device. Nothing leaves your browser unless you share it.'),
   }
 }
 

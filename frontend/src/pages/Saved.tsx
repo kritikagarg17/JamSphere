@@ -197,7 +197,7 @@ export function Saved() {
   return (
     <Page
       lines={['My plans']}
-      lead={`Up to ${SAVED_LIMIT} plans stay on this device and open offline. Nothing leaves your browser unless you share it.`}
+      lead={`Up to ${SAVED_LIMIT} plans stay on this device. Nothing leaves your browser unless you share it.`}
     >
       <p className="sr-only" aria-live="polite">
         {announce}
@@ -217,7 +217,7 @@ export function Saved() {
           </>
         ) : (
           <EmptyState sketch="roundabout" title="Nothing saved yet">
-            <p className="text-ink">Build a day, then tap Save plan. It stays on this device and opens without a connection.</p>
+            <p className="text-ink">Build a day, then tap Save plan. It stays on this device.</p>
             <Button to="/plan" icon={<Route {...ICON} />} className="self-start">
               Plan my day
             </Button>

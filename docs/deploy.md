@@ -29,7 +29,7 @@ The sections below are the full step-by-step for a fresh setup.
 ## How the free tier behaves
 - A free Render service sleeps after 15 minutes without traffic and takes about a minute to wake.
 - The site sends `GET /health` to core-api as soon as it opens, without waiting for an answer. That call also starts waking ai-service in the background.
-- A request that takes more than 3 s, or fails with a network error or 502/503/504, shows "The server is waking up on free hosting. This can take up to a minute." The site then retries with backoff (1, 2, 4, 8, then every 15 s) for up to 90 s before showing the normal error with Try again. A 4xx or any other 5xx is never retried.
+- A request that takes more than 3 s, or fails with a network error or 502/503/504, shows "The server is waking up on free hosting. This can take a minute or two." The site then retries with backoff (1, 2, 4, 8, then every 15 s) for up to 90 s before showing the normal error with Try again. A 4xx or any other 5xx is never retried.
 - core-api waits at most `AI_TIMEOUT_S` (4 s) for ai-service. If ai-service is asleep, the plan uses the basic ranking with the usual note, and core-api wakes ai-service in the background (one ping at a time, at most once every 30 s) so the next plan can use it.
 - Render's free hours are shared across the workspace. Two services awake all month use more than the allowance, so let them sleep. Do not add an uptime pinger.
 - Memory is 512 MB, so gunicorn runs 1 worker with 2 threads and a 60 s timeout.
