@@ -1,0 +1,377 @@
+/**
+ * Words and structured data shared by the React pages and the prerendered snapshots (scripts/seo), so a crawler
+ * with JavaScript off reads exactly what a visitor sees. Plain data and pure functions only: no React, no DOM,
+ * no imports, so Node can load it directly at build time.
+ *
+ * Every statement here comes from the app or the repo docs. Do not add numbers, credentials or claims that the
+ * code or data do not back up.
+ */
+
+export const AUTHOR = { name: 'Kritika Garg', path: '/about' } as const
+export const GITHUB_PROFILE = 'https://github.com/kritikagarg17'
+export const LINKEDIN_PROFILE = 'https://www.linkedin.com/in/kritika-garg-108a26364/'
+export const ISSUES_URL = 'https://github.com/kritikagarg17/JamSphere/issues'
+
+/** Footer links on every page (app and prerendered frame), so About and Privacy are never orphans. */
+export const FOOTER_LINKS = [
+  { to: '/about', label: 'About' },
+  { to: '/privacy', label: 'Privacy' },
+] as const
+
+/** A run of text: plain words, or a link. External links open with rel="noopener noreferrer". */
+export type Inline = string | { href: string; text: string }
+export type Block =
+  | { kind: 'p'; parts: Inline[] }
+  | { kind: 'dl'; items: { term: string; text: string }[] }
+  | { kind: 'ul'; items: Inline[][] }
+
+export interface Section {
+  id: string
+  heading: string
+  blocks: Block[]
+}
+
+export interface Faq {
+  question: string
+  answer: Inline[]
+}
+
+export interface ContentPage {
+  /** Page name for the title pattern "Name | JamSphere, Jamshedpur trip planner". */
+  name: string
+  description: string
+  /** The h1, as lines for the headline entrance; joined with a space in static HTML. */
+  lines: string[]
+  lead: string
+  sections: Section[]
+  faq?: { id: string; heading: string; items: Faq[] }
+}
+
+export const isExternal = (href: string) => /^https?:\/\//.test(href)
+export const inlineText = (parts: Inline[]) => parts.map((p) => (typeof p === 'string' ? p : p.text)).join('')
+
+/* ---- verification labels (also used by Home's "What the badges mean") ---------------------- */
+
+export type VerificationStatus = 'unverified' | 'spot-checked' | 'visited'
+
+export const VERIFICATION_LABELS: { status: VerificationStatus; label: string; text: string }[] = [
+  { status: 'unverified', label: 'Unverified', text: 'Not checked yet. Hours, fee and location may be wrong, so confirm before you go.' },
+  {
+    status: 'spot-checked',
+    label: 'Spot-checked',
+    text: 'Hours, fee, time to spend and location were checked against a named source on the date shown.',
+  },
+  { status: 'visited', label: 'Visited', text: 'Checked in person at the place, on the date shown.' },
+]
+
+export const ESTIMATES_NOTE =
+  'Travel times in a plan are estimates from the distance between areas, and fares are ranges from published auto and cab rates or our own estimate. Both are approximate: check a maps app or the driver before you travel.'
+
+/* ---- About -------------------------------------------------------------------------------------- */
+
+export const ABOUT: ContentPage = {
+  name: 'About',
+  description:
+    'Who built JamSphere, how its place data is checked, what Unverified, Spot-checked and Visited mean, and answers to common questions.',
+  lines: ['About JamSphere'],
+  lead: 'A day planner for visitors to Jamshedpur.',
+  sections: [
+    {
+      id: 'about-why',
+      heading: 'Why it exists',
+      blocks: [
+        {
+          kind: 'p',
+          parts: [
+            'You have a day in Jamshedpur and a long list of places you have never seen. Which ones fit, in what order, and are they even open? JamSphere answers that. Tell it your interests and your hours, and it builds a timed plan that respects opening times. Every place shows whether its details are verified, so you know what to trust.',
+          ],
+        },
+        {
+          kind: 'p',
+          parts: [
+            'I am Kritika Garg, a B.Tech CSE student at KIIT, Bhubaneswar. I built JamSphere because visitors to Jamshedpur usually get only a day or two and deserve a better plan than a list of names.',
+          ],
+        },
+        {
+          kind: 'ul',
+          items: [[{ href: GITHUB_PROFILE, text: 'Kritika on GitHub' }], [{ href: LINKEDIN_PROFILE, text: 'Kritika on LinkedIn' }]],
+        },
+      ],
+    },
+    {
+      id: 'about-data',
+      heading: 'How the place data is collected',
+      blocks: [
+        {
+          kind: 'p',
+          parts: [
+            'Every place records the source its details came from and when they were last checked. An unverified place shows that source as Details first gathered from, because nobody has checked the details against it yet. To spot-check a place, its hours, fee, time to spend and location are compared by hand with a named source, and only then is it marked Spot-checked. A value nobody has confirmed reads Not known yet; it is never guessed.',
+          ],
+        },
+        { kind: 'p', parts: ['History and food notes appear only with a source, and say only what that source says.'] },
+        { kind: 'p', parts: [ESTIMATES_NOTE] },
+      ],
+    },
+    {
+      id: 'about-labels',
+      heading: 'What the labels mean',
+      blocks: [{ kind: 'dl', items: VERIFICATION_LABELS.map((l) => ({ term: l.label, text: l.text })) }],
+    },
+    {
+      id: 'about-credits',
+      heading: 'Sources and photo credits',
+      blocks: [
+        {
+          kind: 'p',
+          parts: ['Checked places name the source their details were compared with, and every place story and Story chapter links to its sources.'],
+        },
+        {
+          kind: 'p',
+          parts: ['Every photo is credited where it appears, with the photographer, the licence and a link to the original when there is one.'],
+        },
+        {
+          kind: 'p',
+          parts: ['Map data © OpenStreetMap contributors. Map tiles come from MapTiler, or from OpenStreetMap when MapTiler is not set up.'],
+        },
+        {
+          kind: 'p',
+          parts: ['Fonts: Bricolage Grotesque, Instrument Sans and IBM Plex Mono, under the SIL Open Font License. Icons: Lucide, under the ISC licence.'],
+        },
+      ],
+    },
+  ],
+  faq: {
+    id: 'about-faq',
+    heading: 'Questions',
+    items: [
+      {
+        question: 'Do I need to log in?',
+        answer: ['No. There are no accounts and no login. Everything works without signing up.'],
+      },
+      {
+        question: 'How are stops chosen?',
+        answer: [
+          'Places are ranked by how well they match your interests and group. The planner then tries the best of them in every order and keeps the route that fits the strongest stops into your hours, with every visit inside the place’s opening times and the slower travel estimate between stops. If the AI ranking service is down, a simpler keyword ranking is used and the plan says so.',
+        ],
+      },
+      {
+        question: 'Why is the first load slow?',
+        answer: [
+          'The servers run on free hosting that sleeps when nobody is using it. The first request wakes them, which can take a minute or two. After that they answer normally.',
+        ],
+      },
+      {
+        question: 'Are the places verified?',
+        answer: [
+          'Some are. Every place shows a label: Unverified, Spot-checked or Visited. Spot-checked and Visited places show the date of the check. For an unverified place, confirm the hours and fee before you go.',
+        ],
+      },
+      {
+        question: 'Where is my plan saved?',
+        answer: [
+          'On your device only, in this browser’s storage. Saved plans are not sent to our servers. You can delete them all from My plans.',
+        ],
+      },
+      {
+        question: 'How do I report a mistake?',
+        answer: [{ href: ISSUES_URL, text: 'Open an issue on GitHub' }, ' with the place name and what is wrong.'],
+      },
+    ],
+  },
+}
+
+/** The closing line on About. */
+export const MISTAKE_LINE: Inline[] = ['Found a mistake? ', { href: ISSUES_URL, text: 'Open an issue' }]
+
+/* ---- Privacy ------------------------------------------------------------------------------------ */
+
+export const PRIVACY: ContentPage = {
+  name: 'Privacy',
+  description:
+    'JamSphere has no accounts, no analytics and no advertising cookies. Saved plans stay on your device. What is sent to our servers, the map service and the hosts.',
+  lines: ['Privacy'],
+  lead: 'No accounts, no tracking. Here is what goes where, in plain words.',
+  sections: [
+    {
+      id: 'privacy-accounts',
+      heading: 'No accounts',
+      blocks: [{ kind: 'p', parts: ['There is nothing to sign up for and no login. JamSphere does not ask for your name, email or phone number.'] }],
+    },
+    {
+      id: 'privacy-device',
+      heading: 'Your plans stay on your device',
+      blocks: [
+        {
+          kind: 'p',
+          parts: [
+            'Plans you save, and the latest plan the planner keeps so you can come back to it, are stored in this browser on this device only. They are not sent to our servers and are not tied to you.',
+          ],
+        },
+        {
+          kind: 'p',
+          parts: [
+            'If you tap Use my location, your position stays in your browser. Only the name of the nearest area is used, as your starting point.',
+          ],
+        },
+        {
+          kind: 'p',
+          parts: [
+            'A share link carries the plan inside the link itself. When someone opens it, their browser sends the plan’s places and times to our server so it can work out the day again.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'privacy-servers',
+      heading: 'What is sent to our servers',
+      blocks: [
+        {
+          kind: 'p',
+          parts: [
+            'To show places and build a plan, your browser asks the JamSphere servers. A plan request holds the date, the start and end time, the starting area, who is with you, your interests and any places you chose or left out. Nothing in it names you.',
+          ],
+        },
+        {
+          kind: 'p',
+          parts: [
+            'Like every website, the servers see your IP address. They use it only to limit how many requests one address can send each minute. It is kept in memory for that, and is not logged or stored.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'privacy-maps',
+      heading: 'Maps',
+      blocks: [
+        {
+          kind: 'p',
+          parts: [
+            'The maps load their tiles from MapTiler. Each tile request goes from your browser straight to MapTiler and includes your IP address, as every web request does. When MapTiler is not set up, the tiles come from OpenStreetMap instead.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'privacy-hosts',
+      heading: 'Hosting',
+      blocks: [
+        {
+          kind: 'p',
+          parts: [
+            'The website is served by Cloudflare Pages, and the servers run on Render. Both see your IP address and what your browser asked for, as any web host does.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'privacy-cookies',
+      heading: 'No analytics or advertising cookies',
+      blocks: [{ kind: 'p', parts: ['JamSphere uses no analytics, no advertising and no tracking cookies.'] }],
+    },
+    {
+      id: 'privacy-delete',
+      heading: 'Delete your saved plans',
+      blocks: [
+        {
+          kind: 'p',
+          parts: [
+            'Open ',
+            { href: '/saved', text: 'My plans' },
+            ' and choose Delete all my saved plans. It removes every saved plan and the latest plan the planner kept on this device. Clearing this site’s data in your browser settings does the same.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'privacy-contact',
+      heading: 'Contact',
+      blocks: [{ kind: 'p', parts: ['Questions about privacy? ', { href: ISSUES_URL, text: 'Open an issue on GitHub' }, '.'] }],
+    },
+  ],
+}
+
+/* ---- Home description --------------------------------------------------------------------------- */
+
+/** Place count rounded down to the nearest ten, so the claim stays true as the list changes. */
+export const roundedDown = (n: number) => Math.floor(n / 10) * 10
+
+export function homeDescription(placeCount: number): string {
+  return `Plan one day in Jamshedpur: pick your interests and hours and get a timed route that respects opening times. ${roundedDown(placeCount)}+ places, free, no login.`
+}
+
+/* ---- breadcrumbs -------------------------------------------------------------------------------- */
+
+export interface Crumb {
+  name: string
+  /** Path; the last crumb is the current page. */
+  path: string
+}
+
+export const placeCrumbs = (place: { id: string; name: string }): Crumb[] => [
+  { name: 'Home', path: '/' },
+  { name: 'Discover', path: '/discover' },
+  { name: place.name, path: `/places/${place.id}` },
+]
+
+export const chapterCrumbs = (chapter: { chapter_id: string; title: string }): Crumb[] => [
+  { name: 'Home', path: '/' },
+  { name: 'Story', path: '/story' },
+  { name: chapter.title, path: `/story/${chapter.chapter_id}` },
+]
+
+/* ---- JSON-LD: real data only, never hours, fees or verification claims ------------------------- */
+
+type Json = Record<string, unknown>
+const abs = (siteUrl: string, path: string) => siteUrl + (path === '/' ? '/' : path)
+
+export function websiteLd(siteUrl: string): Json {
+  return { '@context': 'https://schema.org', '@type': 'WebSite', name: 'JamSphere', url: abs(siteUrl, '/'), inLanguage: 'en-IN' }
+}
+
+export function breadcrumbLd(siteUrl: string, crumbs: Crumb[]): Json {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(siteUrl, c.path) })),
+  }
+}
+
+export function articleLd(siteUrl: string, chapter: { chapter_id: string; title: string }): Json {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: chapter.title,
+    url: abs(siteUrl, `/story/${chapter.chapter_id}`),
+    mainEntityOfPage: abs(siteUrl, `/story/${chapter.chapter_id}`),
+    inLanguage: 'en-IN',
+    author: { '@type': 'Person', name: AUTHOR.name, url: abs(siteUrl, AUTHOR.path) },
+  }
+}
+
+export function attractionLd(
+  siteUrl: string,
+  place: { id: string; name: string; area?: string | null; lat?: number | null; lng?: number | null },
+): Json {
+  const ld: Json = { '@context': 'https://schema.org', '@type': 'TouristAttraction', name: place.name, url: abs(siteUrl, `/places/${place.id}`) }
+  if (place.area) ld.address = place.area
+  if (typeof place.lat === 'number' && typeof place.lng === 'number' && Number.isFinite(place.lat) && Number.isFinite(place.lng))
+    ld.geo = { '@type': 'GeoCoordinates', latitude: place.lat, longitude: place.lng }
+  return ld
+}
+
+export function faqLd(items: Faq[]): Json {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: inlineText(f.answer) },
+    })),
+  }
+}
+
+/** JSON for a <script type="application/ld+json"> block: "<" escaped so text can never close the tag. */
+export function ldScript(data: Json): string {
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`
+}

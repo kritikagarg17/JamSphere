@@ -22,7 +22,7 @@ const description = (html: string) => unescape(/<meta name="description" content
 
 describe('static pages', () => {
   it('writes a file for every route, every place and every chapter', () => {
-    const expected = ['/', '/discover', '/plan', '/story', '/saved', '/share']
+    const expected = ['/', '/discover', '/plan', '/story', '/about', '/privacy', '/saved', '/share']
       .concat(data.places.map((p) => `/places/${p.id}`))
       .concat(data.chapters.map((c) => `/story/${c.chapter_id}`))
     expect(site.pages.map((p) => p.url).sort()).toEqual(expected.sort())

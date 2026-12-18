@@ -1,3 +1,5 @@
+import { FOOTER_LINKS, ldScript } from '../../src/content/site.ts'
+
 /** HTML helpers for the static snapshots: escaping, titles, descriptions, the head tags and the page frame. */
 
 export const SITE_NAME = 'JamSphere'
@@ -54,6 +56,8 @@ export function siteUrlFrom(value: string | undefined): string {
 }
 
 export interface Head {
+  /** JSON-LD blocks for this page, from real data only. */
+  jsonLd?: Record<string, unknown>[]
   title: string
   description: string
   /** Absolute canonical URL; omitted on noindex views. */
@@ -82,6 +86,7 @@ export function headTags(head: Head, siteUrl: string): string {
     `<meta name="twitter:image" content="${esc(image)}" />`,
     `<meta name="twitter:image:alt" content="${esc(OG_IMAGE.alt)}" />`,
   ]
+  for (const ld of head.jsonLd ?? []) tags.push(ldScript(ld))
   return tags.filter(Boolean).join('\n    ')
 }
 
@@ -108,11 +113,13 @@ const NAV = [
   ['/story', 'Story'],
 ] as const
 
-/** The snapshot frame: brand, the same main links as the app's nav, then the page. React replaces all of it. */
+/** The snapshot frame: brand, the same main links as the app's nav, the page, then the app's footer links. React replaces all of it. */
 export function frame(main: string): string {
   const nav = NAV.map(([to, label]) => `<li><a href="${to}">${label}</a></li>`).join('')
+  const foot = FOOTER_LINKS.map(({ to, label }) => `<li><a href="${to}">${label}</a></li>`).join('')
   return (
     `<div class="ssg"><header class="ssg-top"><a class="ssg-brand" href="/">JamSphere</a>` +
-    `<nav aria-label="Main"><ul>${nav}</ul></nav></header><main class="ssg-main">${main}</main></div>`
+    `<nav aria-label="Main"><ul>${nav}</ul></nav></header><main class="ssg-main">${main}</main>` +
+    `<footer class="ssg-foot"><p>JamSphere · a day planner for Jamshedpur</p><nav aria-label="Footer"><ul>${foot}</ul></nav></footer></div>`
   )
 }

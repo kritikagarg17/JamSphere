@@ -67,6 +67,13 @@ Every row above was re-checked against the code, and 14 more checks were added: 
 - `Server: gunicorn` is still sent.
 - The service token is a single shared secret, set and rotated by hand on Render.
 
+## SEO content (feat/seo-content, December 2026)
+
+- **JSON-LD blocks** are inline `<script type="application/ld+json">` in the prerendered head. They are data blocks, not scripts, so browsers never run them and `script-src 'self'` needs no change. Every `<` in the JSON is written as `\u003c`, so text from the data can never close the tag (`scripts/seo/content.test.ts`). The blocks hold only names, areas, coordinates, URLs and the FAQ text: no hours, fees or verification claims.
+- **Privacy page** (`/privacy`) states what is sent where. Its claims match this file: no IP addresses are logged, rate-limit counts live in memory, no cookies or analytics, saved plans stay in localStorage.
+- **Delete all my saved plans** in My plans removes every `jamsphere.savedPlans*`, `jamsphere.planDraft*` and `jamsphere.planSession*` key from localStorage and sessionStorage, including the planner's latest plan, only after a confirm step (`src/content.test.tsx`). The map hint flag is not plan data and stays.
+- **External links** on About and Privacy use `rel="noopener noreferrer"`. No email address is published anywhere.
+
 ## How to re-check
 ```bash
 cd services/core-api && python -m pytest -q tests/test_security.py

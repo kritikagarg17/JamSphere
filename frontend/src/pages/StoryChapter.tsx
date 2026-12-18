@@ -7,6 +7,7 @@ import { PhotoGallery } from '../components/PhotoGallery'
 import { ICON } from '../components/icons'
 import { Skeleton } from '../components/Skeleton'
 import { StorySection } from '../components/StorySection'
+import { chapterCrumbs } from '../content/site'
 import { api as defaultApi, ApiError, type ApiClient, type Chapter } from '../lib/api'
 import { Page } from './Page'
 
@@ -65,7 +66,7 @@ export function StoryChapter({ client = defaultApi }: { client?: Pick<ApiClient,
 
   const c = state.chapter
   return (
-    <Page lines={[c.title]}>
+    <Page lines={[c.title]} crumbs={chapterCrumbs(c)}>
       {/* Photos use the full page width (a grid from md up, so none is cut off); the text keeps a reading column. */}
       <div className="flex flex-col gap-4">
         {back}

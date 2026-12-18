@@ -3,7 +3,13 @@ import { useSyncExternalStore } from 'react'
 import { api, reachability, waking } from '../lib/api'
 import { ICON } from './icons'
 
-export const WAKING_MESSAGE = 'The server is waking up on free hosting. This can take up to a minute.'
+export const WAKING_MESSAGE = 'The server is waking up on free hosting. This can take a minute or two.'
+
+/**
+ * Floats over the page bottom (above the phone tab bar), so showing or hiding it never moves the page, and it
+ * never covers the header or navigation.
+ */
+const FLOAT = 'fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl rounded-2xl shadow-lift md:bottom-4 print:hidden'
 
 /**
  * Server state for the whole app. While a request is slow or being retried, a calm waking note
@@ -15,8 +21,8 @@ export function ApiBanner({ check = () => api.health() }: { check?: () => Promis
   const isWaking = useSyncExternalStore(waking.subscribe, waking.get)
   if (isWaking)
     return (
-      <div role="status" className="wake-in border-b border-leaf/15 bg-leaf-soft text-ink">
-        <div className="mx-auto flex min-h-11 max-w-7xl items-center gap-3 px-4 py-2 text-sm">
+      <div role="status" className={`wake-in border border-leaf/25 bg-leaf-soft text-ink ${FLOAT}`}>
+        <div className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm">
           <Sunrise {...ICON} size={18} className="shrink-0 text-leaf-deep" />
           <p className="flex-1">{WAKING_MESSAGE}</p>
         </div>
@@ -24,8 +30,8 @@ export function ApiBanner({ check = () => api.health() }: { check?: () => Promis
     )
   if (reachable) return null
   return (
-    <div role="status" className="bg-signal text-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
+    <div role="status" className={`bg-signal text-white ${FLOAT}`}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm">
         <CloudOff {...ICON} size={18} />
         <p className="flex-1">The JamSphere server is not answering. Places and plans will load once it is back.</p>
         <button

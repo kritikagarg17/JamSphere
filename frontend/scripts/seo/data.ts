@@ -35,6 +35,8 @@ export interface Place extends Pick<ApiPlace, 'access' | 'opening_hours' | 'clos
   category: string[] | null
   description: string | null
   area: string | null
+  lat: number | null
+  lng: number | null
   avg_visit_minutes: number | null
   entry_fee_inr: number | null
   best_season: string[] | null
