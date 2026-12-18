@@ -36,10 +36,19 @@ describe('Cloudflare Pages files', () => {
     expect(csp['script-src']).toEqual(["'self'"])
     expect(csp['style-src']).toEqual(["'self'"])
     expect(csp['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https://api.maptiler.com', 'https://tile.openstreetmap.org'])
-    expect(csp['connect-src']).toEqual(["'self'", 'https://*.onrender.com'])
+    expect(csp['connect-src']).toEqual(["'self'", 'https://jamsphere-core-api.onrender.com'])
     expect(csp['object-src']).toEqual(["'none'"])
     expect(csp['frame-ancestors']).toEqual(["'none'"])
     expect(line).not.toMatch(/unsafe-inline|unsafe-eval|\*\s|\* ;/)
+  })
+
+  it('security.txt names a contact, a future expiry and preferred languages', () => {
+    const fields = Object.fromEntries(
+      rules(pub('.well-known/security.txt')).map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]),
+    )
+    expect(fields.Contact).toBe('https://github.com/kritikagarg17/JamSphere/issues')
+    expect(Date.parse(fields.Expires)).toBeGreaterThan(Date.now())
+    expect(fields['Preferred-Languages']).toBe('en, hi')
   })
 
   it('map pins colour by class, never by an inline style the CSP would block', () => {
