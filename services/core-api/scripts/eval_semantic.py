@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from chat import QuestionTerms, Retriever, answer, config, load_notes  # noqa: E402
-from chat.embed import MODEL, CloudflareEmbedder, EmbedError, credentials  # noqa: E402
+from chat.embed import MODEL, CloudflareEmbedder, EmbedError, credentials, describe_error  # noqa: E402
 from chat.rewrite import DisabledRewriter  # noqa: E402
 from chat.semantic import SemanticSearch  # noqa: E402
 from chat.vectors import load_labels, load_vectors  # noqa: E402
@@ -245,8 +245,7 @@ def main(argv=None, embedder=None, docs=DOCS):
         if hasattr(embedder, "prefetch"):
             embedder.prefetch([r["question"] for rows in sets.values() for r in rows])
     except EmbedError as e:
-        print(f"Embedding failed: {f'HTTP {e.status}' if e.status else e.code}"
-              + (f", error code {e.cf_code}" if e.cf_code is not None else ""))
+        print(f"Embedding failed: {describe_error(e)}")
         return 1
     if args.tune:
         t, dev = tune(sets, embedder)

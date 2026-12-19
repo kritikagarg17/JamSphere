@@ -340,23 +340,47 @@ def test_cloudflare_request_shape_and_response_parsing():
             parse_vectors(raw, 2)
 
 
-@pytest.mark.parametrize("status, body, code, exit_code", [
-    (403, '{"success":false,"errors":[{"code":5035,"message":"needs Paid plan ' + SECRET + '"}]}', 5035, 2),
-    (403, '{"success":false,"errors":[{"code":10000,"message":"Authentication error"}]}', 10000, 3),
-    (429, '{"errors":[{"code":3036,"message":"limit"}]}', 3036, 1),
+@pytest.mark.parametrize("status, body, line, exit_code", [
+    (401, '{"success":false,"errors":[{"code":10000,"message":"Authentication error"}]}',
+     "HTTP 401, Cloudflare error 10000: Authentication error", 3),
+    (403, '{"success":false,"errors":[{"code":5035,"message":"Paid plan needed for account ' + ACCOUNT + '"}]}',
+     "HTTP 403, Cloudflare error 5035: Paid plan needed for account [removed]", 2),
+    (429, '{"errors":[{"code":3036,"message":"Capacity  temporarily exceeded"}]}',
+     "HTTP 429, Cloudflare error 3036: Capacity temporarily exceeded", 1),
+    (500, "<html>gateway</html>", "HTTP 500, no Cloudflare error code", 1),
 ])
-def test_check_mode_reports_only_status_and_code(capsys, status, body, code, exit_code):
+def test_check_prints_status_code_and_message_in_one_line(capsys, status, body, line, exit_code):
     def opener(req, timeout):
         raise http_error(status, body)
 
     emb = CloudflareEmbedder(ACCOUNT, SECRET, opener=opener)
-    with pytest.raises(EmbedError) as e:
-        emb.embed(["x"])
-    assert (e.value.status, e.value.cf_code) == (status, code) and str(e.value) == f"http_{status}"
     assert embed_notes.main(["--check"], embedder=emb) == exit_code
     out = capsys.readouterr().out
-    assert out.strip() == f"Embedding failed: HTTP {status}, error code {code}"
-    assert SECRET not in out and ACCOUNT not in out and "message" not in out
+    assert out == f"Embedding check failed: {line}\n"
+    assert SECRET not in out and ACCOUNT not in out and '"text"' not in out
+
+
+@pytest.mark.parametrize("raised, line", [
+    (TimeoutError(), "network error (no answer from Cloudflare in time)"),
+    (urllib.error.URLError(TimeoutError()), "network error (no answer from Cloudflare in time)"),
+    (urllib.error.URLError("Name or service not known"), "network error (could not connect to api.cloudflare.com)"),
+    (ConnectionResetError(), "network error (could not connect to api.cloudflare.com)"),
+])
+def test_check_reports_a_network_error(capsys, raised, line):
+    def opener(req, timeout):
+        raise raised
+
+    assert embed_notes.main(["--check"], embedder=CloudflareEmbedder(ACCOUNT, SECRET, opener=opener)) == 4
+    assert capsys.readouterr().out == f"Embedding check failed: {line}\n"
+
+
+def test_a_token_inside_an_error_message_is_removed():
+    def opener(req, timeout):
+        raise http_error(400, '{"errors":[{"code":7,"message":"bad token ' + SECRET + ' for ' + ACCOUNT + '"}]}')
+
+    with pytest.raises(EmbedError) as e:
+        CloudflareEmbedder(ACCOUNT, SECRET, opener=opener).embed(["x"])
+    assert e.value.cf_message == "bad token [removed] for [removed]" and str(e.value) == "http_400"
 
 
 def test_check_ok_and_full_run_write_a_matching_file(tmp_path, capsys, notes, labels):

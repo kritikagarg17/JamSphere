@@ -3,8 +3,9 @@
 Run from services/core-api, with CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN set in your own shell:
 
   python scripts/embed_notes.py --check   one short test sentence; prints OK, or only the HTTP status and
-                                          Cloudflare's error code (exit 2: the model needs the
-                                          Workers Paid plan; exit 3: account id or token refused)
+                                          Cloudflare's error code and message, or the network
+                                          problem (exit 2: the model needs the Workers Paid plan;
+                                          exit 3: account id or token refused; exit 4: network)
   python scripts/embed_notes.py           writes data/note_vectors.json (ids, sentence text, vectors, notes hash)
 
 Prints no key, no token and no response body. The written file holds no secret.
@@ -17,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from chat import config, load_notes  # noqa: E402
-from chat.embed import CloudflareEmbedder, EmbedError, credentials  # noqa: E402
+from chat.embed import CloudflareEmbedder, EmbedError, credentials, describe_error  # noqa: E402
 from chat.vectors import build, load_labels, units  # noqa: E402
 
 BATCH = 25
@@ -25,6 +26,7 @@ TIMEOUT_S = 60.0
 CHECK_SENTENCE = "When is the zoo open?"
 EXIT_PAID_PLAN = 2   # Cloudflare error 5035: the model needs the Workers Paid plan
 EXIT_AUTH = 3        # HTTP 401 or 403 for another reason: wrong account id, or a token without Workers AI access
+EXIT_NETWORK = 4     # timeout or no connection
 
 
 def exit_code(err):
@@ -32,14 +34,9 @@ def exit_code(err):
         return EXIT_PAID_PLAN
     if err.status in (401, 403):
         return EXIT_AUTH
+    if err.code in ("timeout", "connection_error"):
+        return EXIT_NETWORK
     return 1
-
-
-def describe(err):
-    parts = [f"HTTP {err.status}" if err.status else err.code]
-    if err.cf_code is not None:
-        parts.append(f"error code {err.cf_code}")
-    return ", ".join(parts)
 
 
 def embedder_from_env():
@@ -72,7 +69,7 @@ def main(argv=None, embedder=None, out_path=None):
         us = units(notes, labels)
         vectors = embed_all(embedder, [u[3] for u in us])
     except EmbedError as e:
-        print(f"Embedding failed: {describe(e)}")
+        print(f"Embedding {'check ' if args.check else ''}failed: {describe_error(e)}")
         return exit_code(e)
     doc = build(notes, labels, vectors)
     path = Path(out_path or config.VECTORS_PATH)

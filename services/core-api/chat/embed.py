@@ -18,11 +18,27 @@ MAX_RESPONSE = 20_000_000  # bytes; 100 vectors of 1024 floats fit easily
 
 
 class EmbedError(Exception):
-    """str() is a short code safe to log. status: HTTP status or None. cf_code: Cloudflare's error code or None."""
+    """str() is a short code safe to log. status: HTTP status or None. cf_code: Cloudflare's error code or None.
+    cf_message: Cloudflare's error message with the account id and token removed (shown by the scripts only,
+    never logged by the app)."""
 
-    def __init__(self, code, status=None, cf_code=None):
+    def __init__(self, code, status=None, cf_code=None, cf_message=None):
         super().__init__(code)
-        self.code, self.status, self.cf_code = code, status, cf_code
+        self.code, self.status, self.cf_code, self.cf_message = code, status, cf_code, cf_message
+
+
+def describe_error(err):
+    """One plain line for a person: HTTP status, Cloudflare code and message, or the network problem."""
+    if err.code == "timeout":
+        return "network error (no answer from Cloudflare in time)"
+    if err.code == "connection_error":
+        return "network error (could not connect to api.cloudflare.com)"
+    if err.code == "missing_credentials":
+        return "the account ID or the token is empty"
+    head = f"HTTP {err.status}" if err.status else f"unexpected response from Cloudflare ({err.code})"
+    if err.cf_code is None:
+        return f"{head}, no Cloudflare error code"
+    return f"{head}, Cloudflare error {err.cf_code}" + (f": {err.cf_message}" if err.cf_message else "")
 
 
 def _flag(name, default=""):
@@ -76,16 +92,24 @@ class DailyCap:
 embed_calls = DailyCap()
 
 
-def _cf_code(raw):
+def _cf_error(raw, secrets=()):
+    """(Cloudflare's first error code, its message with every secret removed), each None when absent."""
     try:
         errors = json.loads(raw).get("errors") or []
-        code = errors[0].get("code") if errors and isinstance(errors[0], dict) else None
-        return code if isinstance(code, int) else None
+        first = errors[0] if errors and isinstance(errors[0], dict) else {}
     except (ValueError, AttributeError, TypeError):
-        return None
+        return None, None
+    code = first.get("code") if isinstance(first.get("code"), int) else None
+    message = first.get("message") if isinstance(first.get("message"), str) else None
+    if message:
+        for secret in secrets:
+            if secret:
+                message = message.replace(secret, "[removed]")
+        message = " ".join(message.split())[:200] or None
+    return code, message
 
 
-def parse_vectors(raw, expected):
+def parse_vectors(raw, expected, secrets=()):
     """The vectors from a Workers AI embeddings response: result.data, one list of floats per input."""
     try:
         body = json.loads(raw)
@@ -93,7 +117,8 @@ def parse_vectors(raw, expected):
         raise EmbedError("bad_json") from None
     result = body.get("result") if isinstance(body, dict) else None
     if not isinstance(body, dict) or body.get("success") is False or not isinstance(result, dict):
-        raise EmbedError("unsuccessful", cf_code=_cf_code(raw))
+        code, message = _cf_error(raw, secrets)
+        raise EmbedError("unsuccessful", cf_code=code, cf_message=message)
     data = result.get("data")
     if (not isinstance(data, list) or len(data) != expected
             or not all(isinstance(v, list) and v and all(isinstance(x, (int, float)) for x in v) for v in data)):
@@ -124,10 +149,10 @@ class CloudflareEmbedder:
                 raw = resp.read(MAX_RESPONSE)
         except urllib.error.HTTPError as e:
             try:
-                cf = _cf_code(e.read(20_000))
-            except Exception:  # noqa: BLE001 - only the code is wanted
-                cf = None
-            raise EmbedError(f"http_{e.code}", status=e.code, cf_code=cf) from None
+                cf, message = _cf_error(e.read(20_000), (self._account, self._token))
+            except Exception:  # noqa: BLE001 - only the code and message are wanted
+                cf, message = None, None
+            raise EmbedError(f"http_{e.code}", status=e.code, cf_code=cf, cf_message=message) from None
         except TimeoutError:
             raise EmbedError("timeout") from None
         except urllib.error.URLError as e:
@@ -136,7 +161,7 @@ class CloudflareEmbedder:
             raise EmbedError("connection_error") from None
         except OSError:
             raise EmbedError("connection_error") from None
-        return parse_vectors(raw, len(texts))
+        return parse_vectors(raw, len(texts), (self._account, self._token))
 
 
 def make_embedder():

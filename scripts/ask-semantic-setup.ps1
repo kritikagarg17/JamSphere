@@ -25,19 +25,37 @@ if (-not (Test-Path (Join-Path $coreApi "chat\embed.py"))) {
 }
 
 function Invoke-Step([string]$Title, [string[]]$PyArgs) {
+    # Python's output is shown line by line (stdout and stderr). Only the exit code is returned: anything
+    # a function writes to its output would otherwise be mixed into the return value and never shown.
     Write-Host ""
     Write-Host "== $Title"
-    & $Python @PyArgs
-    return $LASTEXITCODE
+    $lines = @(& $script:PyPath @PyArgs 2>&1 | ForEach-Object { "$_" })
+    $code = $LASTEXITCODE
+    foreach ($line in $lines) { Write-Host $line }
+    if ($code -ne 0 -and $lines.Count -eq 0) { Write-Host "Python exited with code $code and printed nothing." }
+    return [int]$code
 }
+
+$cmd = Get-Command $Python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $cmd) {
+    Write-Host "Python not found: '$Python' is not on PATH. Install Python 3, or run with -Python C:\path\to\python.exe"
+    exit 1
+}
+$script:PyPath = $cmd.Source
+$version = (& $script:PyPath --version 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or $version -notmatch '^Python 3') {
+    Write-Host "Python not found: '$($script:PyPath)' did not run as Python 3 (on Windows this can be the Microsoft Store alias). Run with -Python C:\path\to\python.exe"
+    exit 1
+}
+Write-Host "Using Python: $($script:PyPath) ($version)"
 
 $bstr = [IntPtr]::Zero
 Push-Location $coreApi
 try {
-    & $Python -c "import flask, requests" 2>$null
+    & $script:PyPath -c "import flask, requests" 2>$null
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "Python cannot import the core-api packages. Activate your virtual environment, or run:"
-        Write-Host "  $Python -m pip install -r services\core-api\requirements.txt"
+        Write-Host "This Python cannot import the core-api packages. Activate your virtual environment, or run:"
+        Write-Host "  $($script:PyPath) -m pip install -r services\core-api\requirements.txt"
         exit 1
     }
 
@@ -64,7 +82,12 @@ try {
         Write-Host "the Workers AI permission. Nothing was changed."
         exit 3
     }
-    if ($code -ne 0) { Write-Host "The check failed (see the status above). Nothing was changed."; exit 1 }
+    if ($code -eq 4) {
+        Write-Host ""
+        Write-Host "Network error: Cloudflare could not be reached (see the line above). Check the connection or proxy. Nothing was changed."
+        exit 4
+    }
+    if ($code -ne 0) { Write-Host "The check failed with exit code $code (see the line above). Nothing was changed."; exit 1 }
 
     $code = Invoke-Step "2/4 Embedding the notes" @("scripts\embed_notes.py")
     if ($code -ne 0) { Write-Host "Embedding the notes failed. note_vectors.json was not written."; exit 1 }
