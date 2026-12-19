@@ -97,6 +97,11 @@ class Retriever:
             out.append(Match(note, evidence / total, evidence, cosine, len(hits)))
         return sorted(out, key=lambda m: (-m.coverage, -m.cosine))
 
+    def near(self, concepts, floor):
+        """Notes the question's words come close to (coverage at least floor), best first, unblocked."""
+        return [m.note for m in self.scores(concepts)
+                if m.matched and m.coverage >= floor and not self.blocked(concepts, m.note)]
+
     def same_sentence(self, concepts, note):
         """How many of the question's concepts the note's best single sentence has."""
         i = self.notes.index(note)
@@ -110,13 +115,21 @@ class Retriever:
         matched = [c for c in concepts if c and any(t in vec for t in c)]
         return bool(unknown) and all(any(t in self.names for t in c) for c in matched)
 
-    def blocked(self, concepts, note):
-        """The strict intent that stops this note from answering, or None (see STRICT)."""
+    @staticmethod
+    def intent_block(concepts):
+        """The strict intent that stops every note from answering (hotel, taxi, live weather...), or None."""
         words = {t for c in concepts for t in c}
         if words & _ALWAYS_BLOCK:
             return "no_note_topic"
         if words & _TODAY and words & _SEASON:
             return "live_weather"
+        return None
+
+    def blocked(self, concepts, note):
+        """The strict intent that stops this note from answering, or None (see STRICT)."""
+        if found := self.intent_block(concepts):
+            return found
+        words = {t for c in concepts for t in c}
         if words & _PRICE and not (_PRICE_EVIDENCE & set(self.vectors[self.notes.index(note)])):
             return "no_price_in_note"
         return None
