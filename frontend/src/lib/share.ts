@@ -1,5 +1,6 @@
 import type { Group, ItineraryRequest, ItineraryResponse } from './api'
 import { cleanName } from './savedPlans'
+import { isPlaceStop } from './stops'
 import { HHMM, INTEREST, isDate, isObj, parseJson, PLACE_ID } from './safeJson'
 
 /**
@@ -56,7 +57,11 @@ export function encodePlan(request: ItineraryRequest, response: ItineraryRespons
     z: request.start_zone,
     g: request.group.map((g) => GROUP_LETTER[g]).join(''),
     i: request.interests,
-    p: response.itinerary.stops.slice(0, MAX_SHARE_STOPS).map((s) => `${s.id}@${compactTime(s.visit_start)}`),
+    // Only places travel; the free lunch slot has no id and the server adds lunch again when it re-times.
+    p: response.itinerary.stops
+      .filter(isPlaceStop)
+      .slice(0, MAX_SHARE_STOPS)
+      .map((s) => `${s.id}@${compactTime(s.visit_start)}`),
   }
   return toBase64Url(new TextEncoder().encode(JSON.stringify(payload)))
 }

@@ -13,6 +13,6 @@ test('a visitor plans a day through the UI against core-api and ai-service', asy
   expect(body.source).toBe('recommender')
   expect(body.itinerary.stops.length).toBeGreaterThan(0)
   await expect(page.getByText('Ranked with the AI recommender')).toBeVisible()
-  // Every stop the API returned is on the timeline, by name.
-  for (const s of body.itinerary.stops) await expect(page.getByRole('link', { name: s.name, exact: true }).first()).toBeVisible()
+  // Every place the API returned is on the timeline, by name (the free lunch slot names no place).
+  for (const s of body.itinerary.stops.filter((x: { id: string | null }) => x.id !== null)) await expect(page.getByRole('link', { name: s.name, exact: true }).first()).toBeVisible()
 })

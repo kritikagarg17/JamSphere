@@ -268,7 +268,7 @@ def test_shared_plan_keeps_order_and_is_retimed_by_the_server():
     r = shared(make(SHARED), ["temple", "fort"])
     assert r.status_code == 200
     data = r.get_json()
-    assert [s["id"] for s in data["itinerary"]["stops"]] == ["temple", "fort"]
+    assert [s["id"] for s in data["itinerary"]["stops"] if s["kind"] == "visit"] == ["temple", "fort"]
     assert data["source"] == "shared"
     assert all(leg["fare_inr"]["high"] is not None for leg in data["itinerary"]["legs"])
 
@@ -277,14 +277,14 @@ def test_shared_plan_ignores_unknown_ids_without_echoing_them():
     r = shared(make(SHARED), ["fort", "<script>alert(1)</script>", "nope"])
     data = r.get_json()
     assert r.status_code == 200
-    assert [s["id"] for s in data["itinerary"]["stops"]] == ["fort"]
+    assert [s["id"] for s in data["itinerary"]["stops"] if s["kind"] == "visit"] == ["fort"]
     assert "2 places in the link could not be found" in " ".join(data["notes"])
     assert "<script>" not in " ".join(data["notes"])
 
 
 def test_shared_plan_drops_a_place_closed_at_that_time():
     data = shared(make(SHARED), ["fort", "night-market"]).get_json()
-    assert [s["id"] for s in data["itinerary"]["stops"]] == ["fort"]
+    assert [s["id"] for s in data["itinerary"]["stops"] if s["kind"] == "visit"] == ["fort"]
     assert data["dropped"][0]["id"] == "night-market"
 
 

@@ -1,6 +1,7 @@
 import type { Access, Group, ItineraryRequest, ItineraryResponse, Leg, Range, Stop, Verification, Weekday } from './api'
 import { GROUPS } from './planForm'
 import { HHMM, INTEREST, isDate, isObj, num, type Obj, PLACE_ID, str } from './safeJson'
+import { FREE_LUNCH_NAME, isPlaceStop } from './stops'
 
 /**
  * Schema checks for a stored plan (request and response). Each function returns a fresh object built only
@@ -52,8 +53,43 @@ export function cleanRequest(x: unknown): ItineraryRequest | null {
   return out
 }
 
+const KINDS = new Set(['visit', 'lunch'])
+
+/** The free lunch slot: no place, so only its times are kept. Its name is always the planner's own. */
+function cleanFreeLunch(x: Obj): Stop | null {
+  const order = num(x.order, 1, MAX_STOPS_STORED)
+  const wait = num(x.wait_minutes, 0, 1440)
+  const visit = num(x.visit_minutes, 0, 1440)
+  const times = [x.arrive, x.visit_start, x.depart]
+  if (order === null || wait === null || visit === null || !times.every((t) => typeof t === 'string' && HHMM.test(t))) return null
+  return {
+    order,
+    kind: 'lunch',
+    id: null,
+    name: FREE_LUNCH_NAME,
+    area: null,
+    zone: null,
+    arrive: x.arrive as string,
+    visit_start: x.visit_start as string,
+    depart: x.depart as string,
+    wait_minutes: wait,
+    visit_minutes: visit,
+    open_window: null,
+    entry_fee_inr: null,
+    access: null,
+    verification: null,
+    last_verified: null,
+    verified_source: null,
+    lat: null,
+    lng: null,
+  }
+}
+
 function cleanStop(x: unknown): Stop | null {
   if (!isObj(x)) return null
+  if (x.kind !== undefined && (typeof x.kind !== 'string' || !KINDS.has(x.kind))) return null
+  const kind = x.kind === 'lunch' ? 'lunch' : 'visit'  // plans saved before lunch existed have no kind
+  if (kind === 'lunch' && x.id === null) return cleanFreeLunch(x)
   const id = str(x.id, 80)
   const name = str(x.name, NAME)
   const zone = str(x.zone, 80)
@@ -68,6 +104,7 @@ function cleanStop(x: unknown): Stop | null {
   const lastVerified = isDate(x.last_verified) ? x.last_verified : null
   return {
     order,
+    kind,
     id,
     name,
     area: nstr(x.area, 80),
@@ -131,7 +168,7 @@ export function cleanResponse(x: unknown): ItineraryResponse | null {
   }) ?? []).filter(ok)
   const notes = (list(x.notes ?? [], 20, (n) => str(n, TEXT)) ?? []).filter(ok)
   const mix: Record<Verification, number> = { unverified: 0, 'spot-checked': 0, visited: 0 }
-  for (const s of stops) mix[s.verification ?? 'unverified'] += 1
+  for (const s of stops) if (isPlaceStop(s)) mix[s.verification ?? 'unverified'] += 1
   const counts: Record<string, number> = {}
   if (isObj(x.filtered_counts)) {
     for (const [k, v] of Object.entries(x.filtered_counts).slice(0, 20)) {

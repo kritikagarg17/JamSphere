@@ -13,7 +13,7 @@ async function buildPlan(page: import('@playwright/test').Page) {
   const body = await (await reply).json()
   await expect(page.getByRole('region', { name: 'Your plan', exact: true })).toBeVisible()
   await expect(page.getByText('Your latest plan is kept on this device. Press Save plan to keep a named copy.')).toBeVisible()
-  return body.itinerary.stops.map((s: { name: string }) => s.name) as string[]
+  return body.itinerary.stops.filter((s: { id: string | null }) => s.id !== null).map((s: { name: string }) => s.name) as string[]
 }
 
 test('closing and reopening the page restores the latest plan', async ({ context }) => {

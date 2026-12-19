@@ -800,3 +800,61 @@ describe('keep the plan for this tab', () => {
     expect(screen.queryByRole('link', { name: 'Back to my plan' })).toBeNull()
   })
 })
+
+describe('lunch stop', () => {
+  const lunchDay = (lunch: Stop) =>
+    json(
+      response({
+        itinerary: {
+          stops: [
+            stop({ id: 'fixture-garden', order: 1, lat: 22.8, lng: 86.18 }),
+            lunch,
+            stop({ id: 'fixture-tower', order: 3, arrive: '14:00', visit_start: '14:00', depart: '15:00', lat: 22.81, lng: 86.19 }),
+          ],
+          legs: [leg(), leg({ mode: 'none', mode_reason: 'lunch near where you are: no travel', minutes: { low: 0, high: 0 }, fare_inr: { low: 0, high: 0 } }), leg(), leg()],
+        },
+      }),
+    )
+  const freeSlot = stop({
+    id: 'x', order: 2, kind: 'lunch', name: 'Lunch break', arrive: '10:30', visit_start: '12:30', depart: '13:15', visit_minutes: 45,
+    area: null, zone: null, open_window: null, entry_fee_inr: null, access: null, verification: null, last_verified: null, verified_source: null,
+    lat: null, lng: null,
+  })
+  const free = { ...freeSlot, id: null } as Stop
+
+  it('shows the free slot as a lunch break with no venue, pin, number or travel line', async () => {
+    const { user } = await renderPlan(() => lunchDay(free))
+    await fillAndBuild(user)
+    const plan = await screen.findByRole('region', { name: 'Your plan' })
+    const card = within(plan).getByRole('heading', { name: 'Lunch break' }).closest('article') as HTMLElement
+    expect(card).toHaveTextContent('12:30 – 13:15')
+    expect(card).toHaveTextContent('45 min kept free to eat near Fixture Garden')
+    expect(within(card).queryByRole('link')).toBeNull()
+    expect(within(card).queryByText(/verified|Not yet checked/i)).toBeNull()
+    expect(within(plan).queryByLabelText('Getting to Lunch break')).toBeNull()
+    // Places are numbered 1 and 2 on the cards and on the map; the free slot has no number and no pin.
+    expect(within(plan).getByRole('button', { name: 'Show stop 2, Fixture Tower, on the map' })).toBeInTheDocument()
+    const map = await screen.findByRole('region', { name: 'Map of your plan' })
+    expect(within(map).getByRole('button', { name: 'Stop 2: Fixture Tower' })).toBeInTheDocument()
+    expect(within(map).queryByRole('button', { name: /Lunch break/ })).toBeNull()
+    expect(within(map).queryByText(/Not on the map/)).toBeNull()
+  })
+
+  it('shows lunch at a food place like any stop: pin, hours, verification and a lunch tag', async () => {
+    const dosa = stop({
+      id: 'fixture-dosa', order: 2, kind: 'lunch', arrive: '12:35', visit_start: '12:35', depart: '13:20', visit_minutes: 45,
+      open_window: '11:00-22:00', verification: 'unverified', last_verified: null, lat: 22.805, lng: 86.185,
+    })
+    const { user } = await renderPlan(() => lunchDay(dosa))
+    await fillAndBuild(user)
+    const plan = await screen.findByRole('region', { name: 'Your plan' })
+    const card = within(plan).getByRole('link', { name: 'Fixture Dosa' }).closest('article') as HTMLElement
+    expect(card).toHaveTextContent('Lunch stop')
+    expect(card).toHaveTextContent('45 min for lunch')
+    expect(card).toHaveTextContent('Open 11:00–22:00')
+    expect(within(card).getByText(/not yet checked|unverified/i)).toBeInTheDocument()
+    const map = await screen.findByRole('region', { name: 'Map of your plan' })
+    expect(within(map).getByRole('button', { name: 'Stop 2: Fixture Dosa' })).toBeInTheDocument()
+    expect(within(map).getByRole('button', { name: 'Stop 3: Fixture Tower' })).toBeInTheDocument()
+  })
+})

@@ -11,6 +11,7 @@ import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type Itinerar
 import { cleanResponse } from '../lib/planSchema'
 import { cleanName, defaultName } from '../lib/savedPlans'
 import { codeFromHash, decodePlan, SHARE_ERROR, type SharedPlan } from '../lib/share'
+import { isPlaceStop } from '../lib/stops'
 import { Page } from './Page'
 
 type State =
@@ -35,7 +36,8 @@ function Broken({ message }: { message: string }) {
 /** True when the server moved any stop from the time in the link. */
 function timesMoved(plan: SharedPlan, data: ItineraryResponse) {
   const sent = new Map(plan.stops.map((s) => [s.id, s.time]))
-  return data.itinerary.stops.some((s) => sent.get(s.id) !== s.visit_start) || data.itinerary.stops.length !== plan.stops.length
+  const places = data.itinerary.stops.filter(isPlaceStop)  // the free lunch slot is never in a link
+  return places.some((s) => sent.get(s.id) !== s.visit_start) || places.length !== plan.stops.length
 }
 
 /**

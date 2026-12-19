@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Shell } from './components/Shell'
 import type { ApiClient, Chapter, Place, SitePhoto } from './lib/api'
 import { moodCounts, moodLink, teaserPhoto } from './lib/home'
@@ -116,6 +116,12 @@ describe('Home: browse by mood', () => {
   })
 
   it('opening a stamp shows Discover with that category selected', async () => {
+    // 02:00 IST: nothing is open, so "Best right now" does not list the fixtures a second time.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-16T20:30:00Z'))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     vi.spyOn(globalThis, 'fetch').mockImplementation(fakeServer(PLACES, { sitePhotos: [HERO, CITY], chapters: [CHAPTER] }))
     const { router } = renderApp('/')
     await userEvent.click(await screen.findByTestId('mood-food'))

@@ -3,6 +3,7 @@
  * A place without coordinates is never guessed: it is left off the map and counted in `missing`.
  */
 import type { LatLng, Place, Stop, Verification, Zone } from './api'
+import { isPlaceStop, pinNumbers } from './stops'
 
 export type Point = [number, number]
 export type Bounds = [Point, Point]
@@ -41,12 +42,19 @@ export const CITY_CENTRE: Point = [22.8, 86.18]
 const valid = (lat: unknown, lng: unknown): boolean =>
   typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
 
-/** Numbered pins in visit order. Stops without coordinates are listed in `missing` by name. */
+/**
+ * Numbered pins in visit order, numbered as the timeline numbers them (places only). A lunch at a food place
+ * is a pin like any stop; the free lunch slot names no place, so it has no pin and is not "missing".
+ * Stops at a place without coordinates are listed in `missing` by name.
+ */
 export function stopPins(stops: Stop[]): { pins: StopPin[]; missing: string[] } {
   const pins: StopPin[] = []
   const missing: string[] = []
+  const numbers = pinNumbers(stops)
   for (const s of [...stops].sort((a, b) => a.order - b.order)) {
-    if (valid(s.lat, s.lng)) pins.push({ id: s.id, order: s.order, name: s.name, lat: s.lat as number, lng: s.lng as number })
+    if (!isPlaceStop(s)) continue
+    const order = numbers.get(s.order) as number
+    if (valid(s.lat, s.lng)) pins.push({ id: s.id, order, name: s.name, lat: s.lat as number, lng: s.lng as number })
     else missing.push(s.name)
   }
   return { pins, missing }

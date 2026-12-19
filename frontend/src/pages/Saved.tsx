@@ -10,6 +10,7 @@ import { formatDate } from '../lib/format'
 import { deletePlan, getSaved, listSaved, NAME_MAX, renamePlan, SAVED_LIMIT, storageAvailable, type SavedPlan } from '../lib/savedPlans'
 import { deleteAllPlans } from '../lib/planSession'
 import { readPlanFile, SHARE_PATH } from '../lib/share'
+import { visitCountLabel } from '../lib/stops'
 import { Page } from './Page'
 
 const small =
@@ -17,8 +18,7 @@ const small =
 const MAX_IMPORT_BYTES = 64 * 1024
 
 function stopCount(p: SavedPlan) {
-  const n = p.response.itinerary.stops.length
-  return `${n} ${n === 1 ? 'stop' : 'stops'}`
+  return visitCountLabel(p.response.itinerary.stops)
 }
 
 function StorageBlocked() {

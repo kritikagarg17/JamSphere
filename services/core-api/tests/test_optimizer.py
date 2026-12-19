@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-from planner import choose_leg, config, plan  # noqa: E402
+from planner import choose_leg, config, plan, plan_sequence  # noqa: E402
 from planner.optimizer import fit, windows  # noqa: E402
 from travel import load_travel_matrix  # noqa: E402
 
@@ -30,7 +30,8 @@ def day(start="09:00", end="18:00", zone=BN, group=(), **over):
 
 
 def ids(result):
-    return [s["id"] for s in result["stops"]]
+    """Visit stops only; the lunch stop is checked by its own tests."""
+    return [s["id"] for s in result["stops"] if s["kind"] == "visit"]
 
 
 def dropped(result):
@@ -51,7 +52,7 @@ def test_empty_candidates():
 
 
 def test_single_place():
-    r = plan([place("fort")], day(), M)
+    r = plan([place("fort")], day(lunch=False), M)
     assert ids(r) == ["fort"]
     [s] = r["stops"]
     assert (s["arrive"], s["visit_start"], s["depart"]) == ("09:10", "09:10", "10:10")  # same-zone hop 10 min
@@ -170,7 +171,7 @@ def test_search_pool_and_low_score():
 def test_max_stops_default_and_reason():
     ps = [place(f"p{i}", score=1.0, minutes=10) for i in range(8)]
     r = plan(ps, day(end="21:00"), M)
-    assert len(r["stops"]) == config.DEFAULT_MAX_STOPS == 6
+    assert len(ids(r)) == config.DEFAULT_MAX_STOPS == 6  # the lunch stop does not count
     assert all("stop limit" in d["detail"] for d in r["dropped"])
 
 
@@ -278,7 +279,7 @@ def test_legs_and_total_fare():
     r = plan([place("a", zone=SJ), place("b", zone=KA, lat=22.70)], day(group=["friends"]), M)
     assert len(r["legs"]) == len(r["stops"]) + 1
     for leg in r["legs"]:
-        assert leg["mode"] in config.MODES and leg["mode_reason"]
+        assert (leg["mode"] in config.MODES or leg["mode"] == "none") and leg["mode_reason"]
         assert leg["verification"] in {"sourced", "estimated"}
         assert leg["minutes"]["low"] <= leg["minutes"]["high"]
     assert r["total_fare_inr"]["low"] == sum(leg["fare_inr"]["low"] for leg in r["legs"])
@@ -311,7 +312,8 @@ def _random_case(rng):
                         minutes=rng.choice([15, 30, 45, 60, 90, 120]), opening_hours=hours,
                         closed_days=rng.sample(DAYS, rng.choice([0, 0, 1])),
                         access=rng.choice(["regular"] * 8 + ["exterior_only", "event_based"]),
-                        needs_cab=rng.random() < 0.2, lat=22.75 + rng.random() / 20, lng=86.15 + rng.random() / 20))
+                        needs_cab=rng.random() < 0.2, lat=22.75 + rng.random() / 20, lng=86.15 + rng.random() / 20,
+                        category=["food"] if rng.random() < 0.3 else ["heritage"]))
     start = rng.randrange(5 * 60, 14 * 60, 15)
     cons = {"date": f"2026-12-{rng.randint(14, 20)}", "start": fmt(start),
             "end": fmt(min(24 * 60 - 1, start + rng.randrange(60, 14 * 60, 15))),
@@ -328,15 +330,35 @@ def test_property_every_stop_inside_opening_hours(seed):
     weekday = r["weekday"]
     t = m(r["suggested_departure"])
     assert t >= m(cons["start"])
-    assert len(r["stops"]) <= cons["max_stops"]
+    if r["stops"] and r["stops"][0]["id"] is None:
+        t = m(cons["start"])  # a free lunch first is taken at the start point, before leaving
+    assert len(ids(r)) <= cons["max_stops"]  # lunch does not count toward max_stops
+    lunches = [s for s in r["stops"] if s["kind"] == "lunch"]
+    assert len(lunches) <= 1
     for n, (stop, leg) in enumerate(zip(r["stops"], r["legs"])):
-        p = by_id[stop["id"]]
         arrive, begin, depart = m(stop["arrive"]), m(stop["visit_start"]), m(stop["depart"])
-        assert arrive == t + leg["minutes"]["high"]
+        after_free_lunch = n > 0 and all(s["id"] is None for s in r["stops"][:n])
+        if stop["id"] is not None and after_free_lunch:
+            assert arrive >= t + leg["minutes"]["high"]  # leaves the start point after lunch, maybe later
+            assert m(r["suggested_departure"]) in (m(cons["start"]), arrive - leg["minutes"]["high"])
+        else:
+            assert arrive == t + leg["minutes"]["high"]
+        if stop["kind"] == "lunch":
+            assert config.LUNCH_EARLIEST <= begin <= config.LUNCH_LATEST
+        if stop["id"] is None:  # free lunch slot: no place, no travel, any wait
+            assert stop["kind"] == "lunch" and stop["name"] == config.LUNCH_BREAK_NAME and leg["mode"] == "none"
+            assert depart - begin == config.LUNCH_MINUTES and begin >= arrive
+            t = depart
+            continue
+        p = by_id[stop["id"]]
         assert 0 <= begin - arrive <= config.MAX_WAIT_MIN  # a longer first wait is moved into the departure
         if n == 0 and t > m(cons["start"]):
             assert begin == arrive
-        assert depart - begin == p["avg_visit_minutes"]
+        if stop["kind"] == "lunch":
+            assert "food" in p["category"] and p["access"] == "regular"
+            assert depart - begin == max(config.LUNCH_MINUTES, p["avg_visit_minutes"])
+        else:
+            assert depart - begin == p["avg_visit_minutes"]
         assert p["access"] != "event_based"
         if p["access"] != "exterior_only":
             assert weekday not in p["closed_days"]
@@ -344,7 +366,13 @@ def test_property_every_stop_inside_opening_hours(seed):
         t = depart
     if r["stops"]:
         assert t + r["legs"][-1]["minutes"]["high"] == m(r["finish"]) <= m(cons["end"])
-    assert sorted(ids(r) + [d["id"] for d in r["dropped"]]) == sorted(by_id)
+    long_day = m(cons["end"]) - m(cons["start"]) > config.LUNCH_MIN_DAY_MIN
+    if not long_day or not r["stops"]:
+        assert not lunches
+    elif not lunches:  # a long day without lunch always says why
+        assert any(note.startswith("No lunch stop") for note in r["notes"])
+    placed = [s["id"] for s in r["stops"] if s["id"] is not None]
+    assert sorted(placed + [d["id"] for d in r["dropped"]]) == sorted(by_id)
 
 
 # --- travel penalty ----------------------------------------------------------------
@@ -422,3 +450,190 @@ def test_search_matches_brute_force(seed):
     r = plan(ps, cons, M)
     if ps:
         assert r["objective"] == pytest.approx(_brute_force_best(ps, cons), abs=1e-6)
+
+
+# --- lunch -------------------------------------------------------------------------
+
+def food(pid, hours=("11:00-23:00",), minutes=40, **over):
+    return place(pid, hours=hours, minutes=minutes, category=["food"], **over)
+
+
+def sights(n=3, minutes=90):
+    return [place(f"s{i}", score=1 - i / 10, minutes=minutes, category=["heritage"]) for i in range(n)]
+
+
+def lunch(result):
+    found = [s for s in result["stops"] if s["kind"] == "lunch"]
+    assert len(found) <= 1
+    return found[0] if found else None
+
+
+def in_window(stop):
+    return m("12:30") <= m(stop["visit_start"]) <= m("14:00")
+
+
+def test_five_hour_day_has_no_lunch():
+    r = plan([*sights(), food("dosa")], day(start="09:00", end="14:00"), M)
+    assert lunch(r) is None
+    assert not any("lunch" in n.lower() for n in r["notes"])
+
+
+def test_exactly_six_hours_has_no_lunch():
+    assert lunch(plan(sights(), day(start="09:00", end="15:00"), M)) is None
+
+
+def test_seven_hour_day_gets_lunch_in_the_window():
+    r = plan(sights(), day(start="09:00", end="16:00"), M)
+    stop = lunch(r)
+    assert stop is not None and in_window(stop)
+    assert m(stop["depart"]) - m(stop["visit_start"]) == 45
+    assert len(ids(r)) >= 1
+
+
+def test_food_place_that_fits_is_the_lunch_stop():
+    r = plan([*sights(), food("dosa", score=0.2)], day(start="09:00", end="16:00"), M)
+    stop = lunch(r)
+    assert stop["id"] == "dosa" and stop["kind"] == "lunch" and in_window(stop)
+    assert m(stop["depart"]) - m(stop["visit_start"]) == 45  # 40-minute visit, lunch is at least 45
+    assert stop["open_window"] == "11:00-23:00"
+    assert "dosa" not in dropped(r)
+    assert config.LUNCH_FREE_NOTE not in r["notes"]
+
+
+def test_food_place_with_longer_visit_keeps_its_own_duration():
+    r = plan([*sights(2), food("thali", minutes=75)], day(start="09:00", end="17:00"), M)
+    stop = lunch(r)
+    assert stop["id"] == "thali" and m(stop["depart"]) - m(stop["visit_start"]) == 75
+
+
+def test_food_place_closed_at_lunchtime_is_not_used():
+    evening = food("rolls", hours=("17:00-22:00",))
+    morning = food("chai", hours=("07:00-12:30",))  # closes before lunch can start
+    r = plan([*sights(), evening, morning], day(start="09:00", end="16:00"), M)
+    stop = lunch(r)
+    assert stop is not None and stop["id"] is None and stop["name"] == "Lunch break"
+    assert config.LUNCH_FREE_NOTE in r["notes"]
+
+
+def test_food_place_open_for_only_part_of_the_lunch_is_not_used():
+    r = plan([*sights(), food("snack", hours=("12:00-13:00",))], day(start="09:00", end="16:00"), M)
+    assert lunch(r)["id"] is None  # 12:30-13:00 leaves 30 minutes, lunch needs 45
+
+
+def test_no_food_place_gives_a_free_slot_with_no_venue():
+    r = plan(sights(), day(start="09:00", end="17:00"), M)
+    stop = lunch(r)
+    assert stop["id"] is None and stop["zone"] is None and stop["open_window"] is None
+    leg = r["legs"][r["stops"].index(stop)]
+    assert leg["mode"] == "none" and leg["minutes"]["high"] == 0 and leg["fare_inr"]["high"] == 0
+    assert len(r["legs"]) == len(r["stops"]) + 1
+    assert config.LUNCH_FREE_NOTE in r["notes"]
+
+
+def test_exterior_only_and_event_based_food_never_become_lunch():
+    outside = food("facade", access="exterior_only")
+    fair = food("mela", access="event_based")
+    r = plan([*sights(), outside, fair], day(start="09:00", end="16:00"), M)
+    assert lunch(r)["id"] is None
+    assert dropped(r)["mela"] == "event_based"
+
+
+def test_day_starting_after_1330_has_lunch_by_1400():
+    r = plan([*sights(), food("dosa")], day(start="13:45", end="21:00"), M)
+    stop = lunch(r)
+    assert stop is not None and m("13:45") <= m(stop["visit_start"]) <= m("14:00")
+
+
+def test_day_starting_after_1400_has_no_lunch_and_says_why():
+    r = plan(sights(), day(start="14:15", end="21:30"), M)
+    assert lunch(r) is None
+    assert config.LUNCH_OUTSIDE_NOTE in r["notes"]
+
+
+def test_day_ending_before_lunch_can_finish_has_no_lunch():
+    r = plan(sights(), day(start="06:00", end="13:00"), M)
+    assert lunch(r) is None and config.LUNCH_OUTSIDE_NOTE in r["notes"]
+
+
+def test_lowest_ranked_stop_is_dropped_for_lunch_never_the_lunch():
+    # Two 3-hour visits fill 09:00-16:00; with a 45-minute lunch only one fits.
+    top = place("top", score=1.0, minutes=180)
+    low = place("low", score=0.5, minutes=180)
+    r = plan([top, low], day(start="09:00", end="16:00"), M)
+    assert ids(r) == ["top"] and in_window(lunch(r))
+    assert dropped(r)["low"] == "lunch"
+    assert any("Low" in n and "left out" in n for n in r["notes"])
+    assert m(r["finish"]) <= m("16:00")
+
+
+def test_lunch_that_cannot_fit_never_breaks_the_plan():
+    # One visit covers the whole lunch window; it is never dropped, so the day has no lunch and says why.
+    long_visit = place("trek", hours=("09:00-17:00",), minutes=330)
+    r = plan([long_visit], day(start="09:00", end="16:00"), M)
+    assert ids(r) == ["trek"] and lunch(r) is None
+    assert config.LUNCH_NO_FIT_NOTE in r["notes"]
+
+
+def test_empty_plan_gets_no_lunch_slot():
+    r = plan([place("shut", hours=())], day(start="09:00", end="17:00"), M)
+    assert r["stops"] == [] and r["legs"] == []
+
+
+def test_lunch_does_not_count_toward_max_stops():
+    ps = [place(f"p{i}", minutes=20, category=["heritage"]) for i in range(4)]
+    r = plan([*ps, food("dosa")], day(start="09:00", end="17:00", max_stops=4), M)
+    assert len(ids(r)) == 4 and lunch(r)["id"] == "dosa"
+
+
+def test_lunch_can_be_switched_off():
+    assert lunch(plan(sights(), day(start="09:00", end="17:00", lunch=False), M)) is None
+
+
+# --- shared plans (old share links carry only ids) -----------------------------------------
+
+def test_shared_sequence_short_day_is_unchanged():
+    r = plan_sequence(sights(2), day(start="09:00", end="14:00"), M)
+    assert ids(r) == ["s0", "s1"] and lunch(r) is None
+
+
+def test_old_share_link_gets_a_free_lunch_and_keeps_every_stop_in_order():
+    r = plan_sequence(sights(3), day(start="09:00", end="17:00"), M)
+    assert ids(r) == ["s0", "s1", "s2"] and r["dropped"] == []
+    stop = lunch(r)
+    assert stop["id"] is None and in_window(stop)
+    assert m(r["finish"]) <= m("17:00")
+
+
+def test_shared_food_stop_in_the_window_becomes_the_lunch():
+    seq = [place("s0", minutes=180, category=["heritage"]), food("dosa"), place("s1", minutes=60)]
+    r = plan_sequence(seq, day(start="09:00", end="17:00"), M)
+    assert [s["id"] for s in r["stops"]] == ["s0", "dosa", "s1"]
+    assert lunch(r)["id"] == "dosa" and in_window(lunch(r))
+
+
+def test_shared_plan_never_drops_a_stop_for_lunch():
+    r = plan_sequence([place("top", minutes=180), place("low", minutes=180)], day(start="09:00", end="16:00"), M)
+    assert ids(r) == ["top", "low"] and lunch(r) is None
+    assert config.LUNCH_NO_FIT_NOTE in r["notes"]
+
+
+def test_food_stop_planned_too_early_moves_into_the_lunch_window():
+    ps = [place("fort", score=1.0, minutes=120), place("museum", score=0.9, minutes=120),
+          food("dosa", score=0.95)]
+    r = plan(ps, day(start="09:00", end="17:00"), M)
+    stop = lunch(r)
+    assert stop["id"] == "dosa" and in_window(stop)
+    assert [s["id"] for s in r["stops"]].count("dosa") == 1
+
+
+def test_day_whose_places_open_late_takes_lunch_first_then_leaves_later():
+    # Every place opens at 16:00: lunch near the start at 12:30, then leave in time for 16:00, no long wait.
+    late = [place(f"e{i}", hours=("16:00-21:00",), minutes=30, score=1 - i / 10) for i in range(3)]
+    r = plan(late, day(start="12:00", end="20:00"), M)
+    stop = lunch(r)
+    assert stop is not None and stop["id"] is None and stop["visit_start"] == "12:30"
+    first = r["stops"][1]
+    assert first["arrive"] == first["visit_start"] == "16:00" and first["wait_minutes"] == 0
+    # Lunch near the start point, then leave in time to reach the first place as it opens.
+    assert m(r["suggested_departure"]) == m("16:00") - r["legs"][1]["minutes"]["high"]
+    assert len(ids(r)) == 3 and not any(d["reason"] == "lunch" for d in r["dropped"])

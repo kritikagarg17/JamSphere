@@ -1,8 +1,9 @@
-import { AlarmClock, Car, CarTaxiFront, ChevronDown, CircleDashed, Clock, Footprints, House, Info, Sparkles, TriangleAlert, UsersRound } from 'lucide-react'
+import { AlarmClock, Car, CarTaxiFront, ChevronDown, CircleDashed, Clock, Footprints, House, Info, Sparkles, TriangleAlert, UsersRound, Utensils } from 'lucide-react'
 import { Link } from 'react-router'
 import type { ItineraryResponse, Leg, Stop } from '../../lib/api'
 import { fareRange, formatFee, formatMinutes, minutesRange } from '../../lib/format'
 import { dropReason, filterLine, modeLabel, sentence } from '../../lib/planForm'
+import { isFreeLunch, isLunch, pinNumbers } from '../../lib/stops'
 import { Feature } from '../Feature'
 import { ICON } from '../icons'
 import { VerificationBadge } from '../VerificationBadge'
@@ -39,18 +40,56 @@ function LegLine({ leg, label }: { leg: Leg; label: string }) {
 /** linkState goes on place links as router state (set by /plan so the place page can link back). */
 type Select = { activeId?: string | null; onSelect?: (id: string) => void; linkState?: object }
 
-function StopCard({ stop, leg, activeId, onSelect, linkState }: { stop: Stop; leg?: Leg } & Select) {
+/** A tag on the lunch stop when it is a real food place. */
+function LunchTag() {
+  return (
+    <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full border border-leaf/25 bg-leaf-soft px-3 py-0.5 text-xs font-semibold text-leaf-deep">
+      <Utensils {...ICON} size={14} /> Lunch stop
+    </span>
+  )
+}
+
+/**
+ * The free lunch slot: no food place on the list fits, so the time is kept free. It names no venue and has
+ * no pin, number, travel, fee or verification, because it is not a place.
+ */
+function FreeLunchCard({ stop, near }: { stop: Stop; near: string }) {
+  return (
+    <li id="stop-lunch" className="relative scroll-mt-24 pl-12">
+      <span aria-hidden="true" className="absolute bottom-0 left-[1.05rem] top-0 border-l-2 border-dotted border-volt/70" />
+      <article className="relative mt-1 rounded-2xl border border-dashed border-leaf/40 bg-leaf-soft/50 p-4">
+        <span aria-hidden="true" className="absolute -left-[2.6rem] top-4 grid size-8 place-items-center rounded-full border border-leaf/30 bg-leaf-soft text-leaf-deep">
+          <Utensils {...ICON} size={16} />
+        </span>
+        <p className="font-mono text-sm text-ink">
+          <span className="sr-only">Free time. </span>
+          <time>{stop.visit_start}</time>
+          {' – '}
+          <time>{stop.depart}</time>
+        </p>
+        <h3 className="mt-1 font-display text-lg font-bold leading-tight tracking-[-0.02em] text-leaf-deep">{stop.name}</h3>
+        <p className="mt-1 text-sm text-ink">
+          {formatMinutes(stop.visit_minutes)} kept free to eat near {near}. No food place on your list fits this hour, so we have not picked one.
+        </p>
+      </article>
+    </li>
+  )
+}
+
+function StopCard({ stop, num: shown, leg, activeId, onSelect, linkState }: { stop: Stop; num: number; leg?: Leg } & Select) {
+  const id = stop.id as string
   const fee = formatFee(stop.entry_fee_inr)
-  const active = activeId === stop.id
+  const active = activeId === id
+  const lunch = isLunch(stop)
   const num = 'grid size-8 place-items-center rounded-full border font-mono text-sm font-bold text-ink'
   return (
-    <li id={`stop-${stop.id}`} className="relative scroll-mt-24 pl-12">
+    <li id={`stop-${id}`} className="relative scroll-mt-24 pl-12">
       <span aria-hidden="true" className="absolute bottom-0 left-[1.05rem] top-0 border-l-2 border-dotted border-volt/70" />
-      {leg && <LegLine leg={leg} label={`Getting to ${stop.name}`} />}
+      {leg && leg.mode !== 'none' && <LegLine leg={leg} label={`Getting to ${stop.name}`} />}
       <article
         onClick={(e) => {
           // The whole card highlights its pin; links inside still just navigate.
-          if (onSelect && !(e.target as HTMLElement).closest('a,button')) onSelect(stop.id)
+          if (onSelect && !(e.target as HTMLElement).closest('a,button')) onSelect(id)
         }}
         className={`relative rounded-2xl border bg-card p-4 shadow-soft transition-colors ${
           active ? 'border-volt ring-2 ring-volt/40' : 'border-sepia/15'
@@ -60,35 +99,36 @@ function StopCard({ stop, leg, activeId, onSelect, linkState }: { stop: Stop; le
           <button
             type="button"
             aria-pressed={active}
-            aria-label={`Show stop ${stop.order}, ${stop.name}, on the map`}
-            onClick={() => onSelect(stop.id)}
+            aria-label={`Show stop ${shown}, ${stop.name}, on the map`}
+            onClick={() => onSelect(id)}
             className="absolute -left-[2.975rem] top-2.5 grid size-11 place-items-center rounded-full"
           >
             <span aria-hidden="true" className={`${num} ${active ? 'border-ink bg-spark ring-2 ring-volt ring-offset-2 ring-offset-paper' : 'border-ink/20 bg-spark'}`}>
-              {stop.order}
+              {shown}
             </span>
           </button>
         ) : (
           <span aria-hidden="true" className={`absolute -left-[2.6rem] top-4 ${num} border-ink/20 bg-spark`}>
-            {stop.order}
+            {shown}
           </span>
         )}
         <p className="font-mono text-sm text-ink">
-          <span className="sr-only">Stop {stop.order}. </span>
+          <span className="sr-only">Stop {shown}{lunch ? ', lunch' : ''}. </span>
           <time>{stop.arrive}</time>
           {' – '}
           <time>{stop.depart}</time>
         </p>
         <h3 className="mt-1 font-display text-lg font-bold leading-tight tracking-[-0.02em] text-leaf-deep">
-          <Link to={`/places/${stop.id}`} state={linkState} className="inline-flex min-h-11 items-center hover:underline">
+          <Link to={`/places/${id}`} state={linkState} className="inline-flex min-h-11 items-center hover:underline">
             {stop.name}
           </Link>
         </h3>
         <p className="text-sm text-sepia">{stop.area ?? stop.zone}</p>
         <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[0.8rem] text-ink">
           <li className="flex items-center gap-1">
-            <Clock {...ICON} size={14} /> {formatMinutes(stop.visit_minutes)} visit
+            <Clock {...ICON} size={14} /> {formatMinutes(stop.visit_minutes)} {lunch ? 'for lunch' : 'visit'}
           </li>
+          {lunch && stop.open_window && <li>Open {stop.open_window.replace('-', '–')}</li>}
           {stop.wait_minutes > 0 && (
             <li className="flex items-center gap-1">
               <AlarmClock {...ICON} size={14} /> wait {formatMinutes(stop.wait_minutes)}, opens {stop.visit_start}
@@ -97,6 +137,7 @@ function StopCard({ stop, leg, activeId, onSelect, linkState }: { stop: Stop; le
           <li>{fee ? `Entry ${fee}` : 'Entry fee not recorded'}</li>
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-2">
+          {lunch && <LunchTag />}
           {stop.access === 'exterior_only' && (
             <span className="inline-flex min-h-7 items-center rounded-full border border-steel/30 bg-steel-soft px-3 py-0.5 text-xs font-medium text-ink">
               Seen from outside only
@@ -189,10 +230,17 @@ export function MissingPlaces({ data, linkState }: { data: ItineraryResponse; li
   )
 }
 
+/** Where the free lunch happens: the place before it, or the start point. */
+function nearLunch(stops: Stop[], i: number, startZone: string): string {
+  const before = stops.slice(0, i).reverse().find((s) => s.id !== null)
+  return before ? before.name : startZone
+}
+
 /** The timed plan: stops with the leg into each, then the way back and the totals. */
 export function Timeline({ data, activeId, onSelect, linkState }: { data: ItineraryResponse } & Select) {
   const it = data.itinerary
   const back = it.legs[it.stops.length]
+  const numbers = pinNumbers(it.stops)
   const fare = fareRange(it.total_fare_inr)
   return (
     <section aria-label="Your plan" className="flex flex-col gap-4">
@@ -206,13 +254,27 @@ export function Timeline({ data, activeId, onSelect, linkState }: { data: Itiner
       )}
 
       <p className="font-mono text-sm text-sepia">
-        From {it.start_zone} at {it.suggested_departure ?? it.start}
+        {it.stops[0] && isFreeLunch(it.stops[0])
+          ? `Lunch near ${it.start_zone} first, then leave at ${it.suggested_departure ?? it.start}`
+          : `From ${it.start_zone} at ${it.suggested_departure ?? it.start}`}
       </p>
 
       <ol className="flex flex-col gap-1">
-        {it.stops.map((s, i) => (
-          <StopCard key={s.id} stop={s} leg={it.legs[i]} activeId={activeId} onSelect={onSelect} linkState={linkState} />
-        ))}
+        {it.stops.map((s, i) =>
+          isFreeLunch(s) ? (
+            <FreeLunchCard key={`lunch-${s.order}`} stop={s} near={nearLunch(it.stops, i, it.start_zone)} />
+          ) : (
+            <StopCard
+              key={s.id}
+              stop={s}
+              num={numbers.get(s.order) ?? s.order}
+              leg={it.legs[i]}
+              activeId={activeId}
+              onSelect={onSelect}
+              linkState={linkState}
+            />
+          ),
+        )}
         <li className="relative pl-12">
           <span aria-hidden="true" className="absolute left-[1.05rem] top-0 h-6 border-l-2 border-dotted border-volt/70" />
           {back && <LegLine leg={back} label={`Back to ${it.end_zone}`} />}
