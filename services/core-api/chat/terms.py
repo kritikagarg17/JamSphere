@@ -24,13 +24,39 @@ class TermsError(ValueError):
     pass
 
 
+# Words that carry no meaning in a note or a question once lower-cased; dropped before stemming.
+STOP = frozenset("a an the and or of to in on at by for from with is are was were it its as be has have this that "
+                 "these those so such about than but if not no do does".split())
+_DOUBLE = re.compile(r"([b-df-hj-np-tv-z])\1$")
+
+
 def norm_word(word):
-    """The form both notes and questions are indexed in: lower case, a plain plural s dropped."""
-    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+    """A light stemmer, the same for notes and questions: plurals, -ing, -ed and a final e are dropped, so
+    elephants -> elephant, seeing -> see, named and name -> nam, timings and time -> tim, boating -> boat."""
+    w = word
+    if len(w) <= 3 or not w.isalpha():
+        return w
+    if w.endswith("ies") and len(w) > 4:
+        w = w[:-3] + "y"
+    elif w.endswith("sses"):
+        w = w[:-2]
+    elif w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        w = w[:-1]
+    if w.endswith("ing") and len(w) > 5:
+        w = w[:-3]
+        if _DOUBLE.search(w):
+            w = w[:-1]
+    elif w.endswith("ed") and len(w) > 4:
+        w = w[:-2]
+        if _DOUBLE.search(w):
+            w = w[:-1]
+    if w.endswith("e") and len(w) > 3 and not w.endswith("ee"):
+        w = w[:-1]
+    return w
 
 
 def english_tokens(text):
-    return [norm_word(w) for w in _LATIN.findall((text or "").lower())]
+    return [norm_word(w) for w in _LATIN.findall((text or "").lower()) if w not in STOP]
 
 
 def _key(word):

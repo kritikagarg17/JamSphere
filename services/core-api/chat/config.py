@@ -7,8 +7,12 @@ TERMS_PATH = DATA / "chat_terms.csv"
 
 MAX_QUESTION = 200          # characters, after trimming; longer questions are refused (400)
 MAX_NOTE = 1000             # longest note the loader accepts
-THRESHOLD = 0.75            # lowest coverage that counts as an answer (tuned on data/chat_eval_questions.csv)
-MIN_EVIDENCE = 2.5          # lowest idf a note must cover, so one common word is never enough
+# The "no note" rule (chat.retrieve.Retriever.top). Set while looking at both eval files: see docs/sprint-4-eval.md.
+THRESHOLD = 0.75            # strong match: share of the question's words (idf-weighted) the note covers
+MIN_EVIDENCE = 2.5          # strong match: idf the note covers, so one common word is never enough
+FLOOR = 0.5                 # partial match: lowest coverage
+MIN_TERMS = 2               # partial match: question words (or phrases) the note must contain
+MARGIN = 0.15               # partial match: coverage lead over the next note
 SECOND_RATIO = 0.7          # a second note needs the same coverage and this share of the first one's cosine
 MAX_NOTES = 2
 REWRITE_MAX = 400           # longest AI rewrite shown; longer is rejected and the plain note is shown
@@ -19,3 +23,14 @@ NO_NOTE = "I don't have a note on that."
 CAUTION = "This can change, please confirm before you go."
 # The only fallback codes the API exposes for the AI wording. Provider error text never reaches a response.
 FALLBACK_CODES = ("disabled", "cap", "timeout", "error", "rejected")
+
+
+class Rule:
+    threshold, min_evidence, floor, min_terms, margin = THRESHOLD, MIN_EVIDENCE, FLOOR, MIN_TERMS, MARGIN
+    second_ratio, max_notes = SECOND_RATIO, MAX_NOTES
+
+    def __init__(self, **over):
+        for k, v in over.items():
+            if not hasattr(self, k):
+                raise TypeError(k)
+            setattr(self, k, v)

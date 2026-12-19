@@ -33,16 +33,14 @@ def note_json(note, score):
     }
 
 
-def answer(question, terms, retriever, rewriter, threshold=None, min_evidence=None):
+def answer(question, terms, retriever, rewriter, rule=None):
     """{"status": "answered" | "no_note", "answer", "notes", "ai"}. Raises QuestionError for a bad question.
 
     answered: "answer" is the top note's text exactly as written, or its checked AI rewrite when ai.used.
     no_note: "answer" is exactly config.NO_NOTE and there are no notes.
     """
     text = clean_question(question)
-    found = retriever.top(terms(text), config.THRESHOLD if threshold is None else threshold,
-                          config.MIN_EVIDENCE if min_evidence is None else min_evidence,
-                          config.MAX_NOTES, config.SECOND_RATIO)
+    found = retriever.top(terms(text), rule or config.Rule())
     if not found:
         return {"status": "no_note", "answer": config.NO_NOTE, "notes": [], "ai": {"used": False, "fallback": None}}
     top = found[0][0]

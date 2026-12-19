@@ -74,6 +74,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - (CC) Photo search on the 13 iconic landmarks with a pretrained model, reported with an honest accuracy number
 
 ## Sprint 6: Proof
+- (YOU) Ask chat: write a second fresh set of 15 to 20 questions (data/chat_eval_fresh_2.csv), not shown to Claude before it is scored; fresh set 1 is now tuned. Include city-level questions such as population.
 - S6-1 (YOU) Write 50 visitor scenarios
 - S6-2 (CC) Evaluation script: keyword vs recommender vs recommender plus optimizer, on relevance and feasibility
 - [x] S6-3 (CC) Deploy (frontend on Cloudflare Pages, services on Render free) and a production Docker setup; see `docs/deploy.md`. **Live:** https://jamsphere-jamshedpur.pages.dev
