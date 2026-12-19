@@ -201,8 +201,16 @@ export const ABOUT: ContentPage = {
   },
 }
 
-/** The closing line on About. */
-export const MISTAKE_LINE: Inline[] = ['Found a mistake? ', { href: ISSUES_URL, text: 'Open an issue' }]
+/** The closing line on About. `reportHref` is the feedback form address (src/config/reportForm.ts, type General
+ * feedback, page path only); it is passed in because this file has no imports. */
+export const REPORT_IT = 'Report it'
+export const mistakeLine = (reportHref: string): Inline[] => [
+  'Found a mistake? ',
+  { href: reportHref, text: REPORT_IT },
+  ', or ',
+  { href: ISSUES_URL, text: 'open an issue on GitHub' },
+  ' if you are a developer.',
+]
 
 /* ---- Privacy ------------------------------------------------------------------------------------ */
 
