@@ -380,3 +380,41 @@ describe('My plans page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('not a JamSphere plan')
   })
 })
+
+describe('lunch in saved and shared plans', () => {
+  const withLunch = (): ItineraryResponse => {
+    const r = resp([['fixture-garden', '09:30', '12:00'], ['fixture-dosa', '12:30', '13:15'], ['fixture-tower', '13:30', '14:30']])
+    r.itinerary.stops[1] = { ...r.itinerary.stops[1], kind: 'lunch' }
+    const free = { ...r.itinerary.stops[0], order: 4, kind: 'lunch' as const, id: null, name: 'Lunch break', zone: null, area: null,
+      arrive: '14:30', visit_start: '14:30', depart: '15:15', visit_minutes: 45, open_window: null, entry_fee_inr: null, access: null,
+      verification: null, last_verified: null, verified_source: null, lat: null, lng: null }
+    return { ...r, itinerary: { ...r.itinerary, stops: [...r.itinerary.stops, free] } }
+  }
+
+  it('a share link carries place ids only: a lunch place travels, the free slot does not', () => {
+    const d = decodePlan(encodePlan(REQ, withLunch()))
+    expect(d.ok && d.plan.stops.map((s) => s.id)).toEqual(['fixture-garden', 'fixture-dosa', 'fixture-tower'])
+  })
+
+  it('stored plans keep lunch stops, and plans saved before lunch existed read as visits', () => {
+    const clean = cleanResponse(JSON.parse(JSON.stringify(withLunch())))!
+    expect(clean.itinerary.stops.map((s) => [s.kind, s.id])).toEqual([
+      ['visit', 'fixture-garden'], ['lunch', 'fixture-dosa'], ['visit', 'fixture-tower'], ['lunch', null],
+    ])
+    expect(clean.itinerary.stops[3].name).toBe('Lunch break')
+    expect(clean.verification_mix['spot-checked']).toBe(3)
+    const old = cleanResponse(JSON.parse(JSON.stringify(resp())))!
+    expect(old.itinerary.stops.every((s) => s.kind === 'visit')).toBe(true)
+    // A place-less stop is only accepted as the free lunch slot.
+    const bad = JSON.parse(JSON.stringify(resp()))
+    bad.itinerary.stops[0].id = null
+    expect(cleanResponse(bad)).toBeNull()
+  })
+
+  it('My plans counts visits, not lunch', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ status: 'ok' }))
+    savePlan(REQ, withLunch(), 'Lunch day')
+    renderApp('/saved')
+    expect(await screen.findByText(/· 2 stops$/)).toBeInTheDocument()
+  })
+})

@@ -152,6 +152,7 @@ export const DROP_REASON: Record<string, string> = {
   low_score: 'Other places matched you better',
   missing_data: 'We lack the details to time it',
   event_based: 'Opens only for events',
+  lunch: 'Left out to make room for lunch',
 }
 
 export function dropReason(code: string): string {

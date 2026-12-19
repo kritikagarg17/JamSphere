@@ -156,10 +156,13 @@ export interface ItineraryRequest {
 /** Ranking scores exist in the response but are never displayed, so they are not typed here. */
 export interface Stop {
   order: number
-  id: string
+  /** visit, or lunch on days longer than six hours. Older servers and saved plans omit it: read it as visit. */
+  kind?: 'visit' | 'lunch'
+  /** null only for the free "Lunch break" slot, which names no place. */
+  id: string | null
   name: string
   area: string | null
-  zone: string
+  zone: string | null
   arrive: string
   visit_start: string
   depart: string

@@ -202,3 +202,17 @@ describe('nearestZone (Use my location)', () => {
     expect(nearestZone({ lat: 22.9, lng: 86.1 }, ZONES)).toEqual({ zone: 'North', km: 0 })
   })
 })
+
+describe('stopPins with lunch', () => {
+  it('pins a lunch at a food place, skips the free lunch slot and numbers places 1, 2, 3', () => {
+    const free = { id: null, kind: 'lunch', order: 2, name: 'Lunch break', lat: null, lng: null } as unknown as Stop
+    const food = { ...stop('dosa', 4, 22.82, 86.21), kind: 'lunch' } as Stop
+    const { pins, missing } = stopPins([stop('a', 1, 22.8, 86.19), free, stop('b', 3, 22.81, 86.2), food])
+    expect(pins.map((p) => [p.order, p.id])).toEqual([
+      [1, 'a'],
+      [2, 'b'],
+      [3, 'dosa'],
+    ])
+    expect(missing).toEqual([])
+  })
+})
