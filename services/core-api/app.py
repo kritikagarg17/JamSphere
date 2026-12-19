@@ -11,6 +11,7 @@ from cors import init_cors
 from interests import interests_bp
 from itinerary import itinerary_bp
 from places import make_repository, places_bp
+from query import query_bp
 from places.media import PlaceMedia
 from ratelimit import init_rate_limit
 from recommend import warmup
@@ -96,6 +97,7 @@ def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, pl
     app.register_blueprint(itinerary_bp)
     app.register_blueprint(story_bp)
     app.register_blueprint(interests_bp)
+    app.register_blueprint(query_bp)
 
     @app.after_request
     def security_headers(response):
