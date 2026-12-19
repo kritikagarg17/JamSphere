@@ -30,6 +30,8 @@ export const usedPairs: { fg: ColorToken; bg: ColorToken; kind: 'text' | 'large'
   { fg: 'ink', bg: 'spark', kind: 'text', where: 'highlight chip, map pin number' },
   { fg: 'sepia', bg: 'paper', kind: 'text', where: 'secondary text on the page' },
   { fg: 'sepia', bg: 'card', kind: 'text', where: 'secondary text, typewriter labels' },
+  { fg: 'sepia', bg: 'leaf-soft', kind: 'text', where: 'your own words under a Describe your day chip' },
+  { fg: 'sepia', bg: 'steel-soft', kind: 'text', where: 'your own words under a noted chip' },
   { fg: 'leaf-deep', bg: 'paper', kind: 'large', where: 'headlines on paper' },
   { fg: 'leaf-deep', bg: 'card', kind: 'text', where: 'secondary button, active nav text' },
   { fg: 'leaf-deep', bg: 'leaf-soft', kind: 'text', where: 'visited badge, active pill' },

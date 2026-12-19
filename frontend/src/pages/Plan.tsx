@@ -2,6 +2,7 @@ import { CloudOff, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BottomSheet } from '../components/BottomSheet'
 import { ICON } from '../components/icons'
+import { DescribeDay } from '../components/planner/DescribeDay'
 import { JourneyBar, type Step } from '../components/planner/JourneyBar'
 import { LATEST_NOTE, PlanActions } from '../components/planner/PlanActions'
 import { PlanForm } from '../components/planner/PlanForm'
@@ -161,7 +162,7 @@ function Results({
   )
 }
 
-export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'zones' | 'itinerary'> & Partial<Pick<ApiClient, 'interests'>>; now?: Date }) {
+export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'zones' | 'itinerary'> & Partial<Pick<ApiClient, 'interests' | 'parseQuery'>>; now?: Date }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const reduce = useReducedMotion()
   // Read once: the form and latest plan this tab had when the visitor left /plan.
@@ -251,6 +252,16 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
     void submit(next)
   }
 
+  /** From "Describe your day": fills the form only. The visitor checks it, then builds. */
+  function fillFromWords(next: Form, message: string) {
+    setForm(next)
+    setIdeaId(null)
+    setErrors({})
+    setSummary([])
+    setAnnounce(message)
+    if (!wide) setSheetOpen(true)
+  }
+
   /** A visitor's own edit: the plan no longer matches the trip idea. */
   function editForm(next: Form) {
     setForm(next)
@@ -325,6 +336,9 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       location={{ state: myLocation.state, locate: myLocation.locate }}
     />
   )
+  const describeEl = (
+    <DescribeDay client={client.parseQuery ? (client as Pick<ApiClient, 'parseQuery'>) : defaultApi} form={form} onApply={fillFromWords} />
+  )
   const data = status.kind === 'done' ? status.data : null
   const resultsEl = (
     <div ref={results} tabIndex={-1} aria-live="polite" aria-busy={status.kind === 'loading'} className="scroll-mt-28 focus:outline-none">
@@ -356,6 +370,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
             </aside>
             <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className="sticky top-24 h-[min(40rem,calc(100dvh-7rem))]" />
             <div className="flex flex-col gap-5">
+              {describeEl}
               <TripIdeas onPick={pickIdea} active={ideaId} compact={status.kind !== 'idle'} />
               {resultsEl}
             </div>
@@ -389,10 +404,11 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
               <NewPlanButton onClick={newPlan} />
             </div>
           )}
+          {describeEl}
           <TripIdeas onPick={pickIdea} active={ideaId} compact />
           <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className={data ? 'h-[28rem]' : myLocation.position ? 'h-[20rem]' : 'h-[16rem]'} />
           {status.kind === 'idle' && (
-            <p className="text-center text-sepia print:hidden">Pick a trip idea or tap Edit plan, then build your day.</p>
+            <p className="text-center text-sepia print:hidden">Describe your day, pick a trip idea or tap Edit plan, then build your day.</p>
           )}
           {resultsEl}
           <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Your day" returnFocus={editButton}>

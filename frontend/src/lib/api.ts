@@ -153,6 +153,28 @@ export interface ItineraryRequest {
   place_ids?: string[]
 }
 
+/** POST /api/parse-query: what the rule-based parser understood from a visitor's sentence (docs/query-parser.md). */
+export type ParseField = 'interest' | 'category' | 'group' | 'time' | 'start_time' | 'end_time' | 'hours' | 'days' | 'date' | 'fee'
+export interface ParseChip {
+  field: ParseField
+  value: string | number | { window: string; start: string; end: string }
+  label: string
+  /** The visitor's own words (normalised), shown beside the label. */
+  source: string
+  /** hi for Devanagari, hi-Latn for Hindi in Roman letters, en, or null when unknown. */
+  lang: string | null
+  /** form: fills a planner field. noted: understood, but the planner cannot use it yet. */
+  use: 'form' | 'noted'
+}
+export interface ParseResult {
+  chips: ParseChip[]
+  declined: { field: string; value: string; label: string; source: string; lang: string | null }[]
+  ignored: { word: string; lang: string | null }[]
+  truncated: boolean
+  nothing_understood: boolean
+  prompt: string | null
+}
+
 /** Ranking scores exist in the response but are never displayed, so they are not typed here. */
 export interface Stop {
   order: number
@@ -476,6 +498,13 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
     sitePhotos: (signal?: AbortSignal) => request<{ count: number; photos: SitePhoto[] }>('/api/site-photos', { signal }),
     story: (signal?: AbortSignal) => request<{ count: number; chapters: Chapter[] }>('/api/story', { signal }),
     chapter: (id: string, signal?: AbortSignal) => request<Chapter>(`/api/story/${encodeURIComponent(id)}`, { signal }),
+    parseQuery: (text: string, signal?: AbortSignal) =>
+      request<ParseResult>('/api/parse-query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ text }),
+        signal,
+      }),
     itinerary: (body: ItineraryRequest, signal?: AbortSignal) =>
       request<ItineraryResponse>('/api/itinerary', {
         method: 'POST',
