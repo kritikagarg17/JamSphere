@@ -207,7 +207,83 @@ They fix 5 of the 6. "What fish is sold at Chandil?" still gets the Chandil note
 Hybrid (filled in by `scripts/eval_semantic.py --write-docs`, run by `scripts/ask-semantic-setup.ps1` with the real model):
 
 <!-- semantic-eval:start -->
-Not run yet: it needs the Cloudflare token, so it runs on the owner's machine. Until then `SEM_THRESHOLD` is a provisional 0.55 and embeddings are off in production.
+SEM_THRESHOLD 0.53, chosen on the dev half. Headline: the frozen half.
+
+| Set | Used for tuning | Mode | Recall | Wrong-note rate | False-answer rate |
+|---|---|---|---|---|---|
+| large_frozen (234 + 79 none) | no | lexical | 67.1% | 0.9% | 1.3% |
+| large_frozen (234 + 79 none) | no | hybrid | 74.8% | 1.3% | 2.5% |
+| large_dev (234 + 80 none) | yes (threshold) | lexical | 65.8% | 0.4% | 5.0% |
+| large_dev (234 + 80 none) | yes (threshold) | hybrid | 74.8% | 0.4% | 6.2% |
+| tuned (25 + 15 none) | yes (earlier) | lexical | 100.0% | 0.0% | 0.0% |
+| tuned (25 + 15 none) | yes (earlier) | hybrid | 100.0% | 0.0% | 0.0% |
+| fresh_1 (10 + 16 none) | yes (earlier) | lexical | 100.0% | 0.0% | 0.0% |
+| fresh_1 (10 + 16 none) | yes (earlier) | hybrid | 100.0% | 0.0% | 0.0% |
+| fresh_2 (12 + 3 none) | yes (earlier) | lexical | 100.0% | 0.0% | 0.0% |
+| fresh_2 (12 + 3 none) | yes (earlier) | hybrid | 100.0% | 0.0% | 0.0% |
+
+Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
+- (en) Which airline flies to Sonari? — expected n01, got no note
+- (hi) जमशेदपुर का अपना एयरपोर्ट कौन सा है? — expected n01, got no note
+- (hinglish) bhubaneswar se jamshedpur flight kitne der ki hai — expected n01, got no note
+- (hinglish) sonari se kaun si airline udti hai — expected n01, got no note
+- (hinglish) bhubaneswar jamshedpur direct flight hai? — expected n01, got no note
+- (hi) बिरसा मुंडा हवाई अड्डा से जमशेदपुर कितने घंटे लगते हैं? — expected n02, got no note
+- (hi) जमशेदपुर के पास सबसे बड़ा एयरपोर्ट कौन सा है? — expected n02, got no note
+- (hi) नजदीकी बड़ा हवाई अड्डा कौन सा है? — expected n02, got no note
+- (hinglish) ranchi airport se gaadi se kitne ghante — expected n02, got no note
+- (hinglish) ranchi tak flight phir jamshedpur kaise jaye — expected n02, got no note
+- (hinglish) nearest bada airport ranchi hai kya — expected n02, got no note
+- (en) jamshedpur railway stn name — expected n03, got no note
+- (en) Which railway zone is Tatanagar in? — expected n03, got no note
+- (hinglish) tatanagr station kaha hai — expected n03, got no note
+- (hi) क्या डिमना चौक से रांची की बस मिलती है? — expected n04, got no note
+- (hinglish) ranchi ke liye bus kahan se milegi — expected n04, got no note
+- (hinglish) bus se ranchi kitne ghante — expected n04, got no note
+- (en) What is the weather like in winter? — expected n06, got no note
+- (hinglish) kis mahine aana sahi rahega — expected n06, got no note
+- (hinglish) best season konsa hai ghoomne ka — expected n06, got no note
+- (hinglish) garmi me aana thik hai kya — expected n06, got no note
+- (hinglish) december me jaana acha hai kya — expected n06, got n01
+- (en) What happens on Founder's Day in Jamshedpur? — expected n07, got no note
+- (hi) 3 मार्च को जमशेदपुर में क्या होता है? — expected n07, got no note
+- (hi) जमशेदजी टाटा की याद में कौन सा उत्सव होता है? — expected n07, got no note
+- (hinglish) founders day lighting dekhne ka time kya hai — expected n07, got no note
+- (hinglish) fondrs day jamshedpur — expected n07, got no note
+- (hi) दलमा जाने का सबसे अच्छा मौसम कौन सा है? — expected n09|n06, got no note
+- (hinglish) dalma sanctuary kitna bada hai — expected n09, got no note
+- (hinglish) dalma pahad kitna uncha hai — expected n09, got no note
+- (hi) जुबली पार्क कब बना था? — expected n10, got n07
+- (hi) म्यूजिकल फाउंटेन का टिकट अलग है क्या? — expected n10, got no note
+- (hinglish) fountain show ka ticket alag hai? — expected n10, got no note
+- (hinglish) laser show ka time kya hai — expected n10, got no note
+- (hinglish) bhuvneshwari temple kahan hai — expected n12, got no note
+- (hinglish) jamshedpur ki sabse unchi jagah — expected n12, got no note
+- (hinglish) buzurgo ke saath bhuvaneshwari mandir ja sakte hai? — expected n12, got no note
+- (hinglish) chandil dam boating kis mausam me — expected n13, got no note
+- (en) What is 112? — expected n14, got no note
+- (hinglish) aag lagne pe kaun sa number — expected n14, got no note
+- (hinglish) 112 kya hai — expected n14, got no note
+- (hinglish) emergency me madad kaise milegi — expected n14, got n18
+- (en) How old is the steel plant? — expected n15, got no note
+- (hi) जमशेदपुर नाम कब रखा गया? — expected n15, got no note
+- (hinglish) jamshedpur ka purana naam kya tha — expected n15, got no note
+- (hinglish) pehla steel kab bana tata me — expected n15, got no note
+- (en) Which part of the city is Jugsalai in? — expected n16, got no note
+- (hi) जमशेदपुर के मुख्य इलाके कौन से हैं? — expected n16, got no note
+- (hinglish) jubilee park kis area me hai — expected n16, got no note
+- (hinglish) jamshedpur ke main area kaun se hai — expected n16, got no note
+- (hinglish) sonari se adityapur kaise jude — expected n16, got no note
+- (en) Good place for a family day out by a lake? — expected n17, got no note
+- (hinglish) family ke saath picnic kahan — expected n17, got no note
+- (hinglish) hudko lake — expected n17, got no note
+- (hinglish) picnic manane ki jagah — expected n17, got no note
+- (en) tata main hospitl location — expected n18, got no note
+- (hi) एमजीएम अस्पताल कहाँ है? — expected n18, got no note
+- (hi) सदर अस्पताल कहाँ है? — expected n18, got no note
+- (hinglish) tmh kahan hai — expected n18, got no note
+- (false answer) Is Hudco Lake safe at night? — got n17
+- (false answer) What fish is sold at Chandil? — got n13
 <!-- semantic-eval:end -->
 
 ### Chat harness (fake liar)

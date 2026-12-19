@@ -22,8 +22,8 @@ MAX_NOTES = 2
 # SEM_THRESHOLD is written by `python -m evaluation.eval_semantic --tune --write`, from the dev half of
 # data/chat_eval_large.csv only (docs/sprint-4-eval.md). Until then it is a provisional, untuned guess.
 SEM_WEIGHT = 0.7
-SEM_THRESHOLD = 0.55  # tune:threshold
-SEM_TUNED = False  # tune:tuned
+SEM_THRESHOLD = 0.53  # tune:threshold
+SEM_TUNED = True  # tune:tuned
 SEM_STRICT = 0.08           # extra score needed when the note matches only the place names of an unknown ask
 SEM_SECOND_GAP = 0.03       # a second note within this of the best is shown as "Also in our notes"
 NEAR_GAP = 0.12             # "Closest topics": notes within this below the threshold
