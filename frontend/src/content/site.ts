@@ -7,6 +7,10 @@
  * code or data do not back up.
  */
 
+/** How long reports are kept. Privacy and the About FAQ both use this, so they always agree (docs/reports.md, part F). */
+export const REPORT_RETENTION =
+  'Reports are kept in Google Forms until the owner has reviewed them, and deleted within 30 days after that.'
+
 export const AUTHOR = { name: 'Kritika Garg', path: '/about' } as const
 export const GITHUB_PROFILE = 'https://github.com/kritikagarg17'
 export const LINKEDIN_PROFILE = 'https://www.linkedin.com/in/kritika-garg-108a26364/'
@@ -193,7 +197,7 @@ export const ABOUT: ContentPage = {
       {
         question: 'How do I report a mistake?',
         answer: [
-          'Use Report a wrong or missing answer under an Ask answer, Report a problem with this place on a place page, or Send feedback at the bottom of any page. Each opens our Google Form in a new tab with the kind of report chosen and the page, or your Ask question, filled in. Nothing is sent until you press Submit there. Reports go through Google Forms. The form has no name or email field: we collect only what you type into it. The owner of JamSphere reads every report, and reports are kept in Google Forms until the owner has reviewed them. If you prefer GitHub, ',
+          'Use Report a wrong or missing answer under an Ask answer, Report a problem with this place on a place page, or Send feedback at the bottom of any page. Each opens our Google Form in a new tab with the kind of report chosen and the page, or your Ask question, filled in. Nothing is sent until you press Submit there. Reports go through Google Forms. The form has no name or email field: we collect only what you type into it. The owner of JamSphere reads every report. ' + REPORT_RETENTION + ' If you prefer GitHub, ',
           { href: ISSUES_URL, text: 'open an issue there' },
         ],
       },
@@ -290,7 +294,7 @@ export const PRIVACY: ContentPage = {
       heading: 'Reports and feedback',
       blocks: [
         { kind: 'p', parts: ['The Report and Send feedback links open our Google Form in a new tab. Reports go through Google Forms, not through JamSphere’s servers, and Google handles them under its own terms. The link fills in the kind of report and the page you were on; on Ask it also fills in your question. That text is only inside the link’s address: JamSphere does not send, store or log it, and nothing reaches the form until you press Submit there.'] },
-        { kind: 'p', parts: ['The form has no name or email field. We collect only what you type into it. The owner of JamSphere reads the reports, and they are kept in Google Forms until the owner has reviewed them.'] },
+        { kind: 'p', parts: ['The form has no name or email field. We collect only what you type into it. The owner of JamSphere reads every report. ' + REPORT_RETENTION] },
       ],
     },
     {

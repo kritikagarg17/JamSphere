@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ASK_REPORT_HINT } from './components/ReportLink'
 import { FEEDBACK_LABEL, Shell } from './components/Shell'
 import { clipContext, REPORT_CONTEXT_MAX, REPORT_FORM_ENTRIES, REPORT_FORM_URL, REPORT_TYPES, reportUrl } from './config/reportForm'
-import { ABOUT, ISSUES_URL, PRIVACY, REPORT_IT, inlineText } from './content/site'
+import { ABOUT, ISSUES_URL, PRIVACY, REPORT_IT, REPORT_RETENTION, inlineText } from './content/site'
 import { About } from './pages/About'
 import type { AskResponse } from './lib/api'
 import { Ask, ASK_REPORT_LABEL, NEAR_HEADING } from './pages/Ask'
@@ -221,6 +221,9 @@ describe('report wording', () => {
     expect(text).toContain('no name or email field')
     expect(text).toContain('only what you type')
     expect(text).toMatch(/owner .*read/)
-    expect(text).toContain('kept in Google Forms until the owner has reviewed them')
+    expect(text).toContain(
+      'Reports are kept in Google Forms until the owner has reviewed them, and deleted within 30 days after that.',
+    )
+    expect(text).toContain(REPORT_RETENTION)
   })
 })

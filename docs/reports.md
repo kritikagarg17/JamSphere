@@ -129,7 +129,8 @@ Only after you have verified a report against an official source:
 
 ## F. Keeping the Privacy promise
 
-The Privacy page says reports are kept until you have reviewed them. So, once a row is **done** or **rejected**,
+The Privacy page and the About FAQ say: "Reports are kept in Google Forms until the owner has reviewed them, and
+deleted within 30 days after that." So, once a row is **done** or **rejected**,
 delete it within 30 days:
 
 1. In the Sheet, right-click the row number and choose **Delete row**.
