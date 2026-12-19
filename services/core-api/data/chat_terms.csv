@@ -1302,8 +1302,8 @@ platforms,en,platform
 platform number,en,platform
 प्लेटफॉर्म,hi,platform
 प्लेटफार्म,hi,platform
-rukti,hinglish,stop train
-halt,en,stop train
+rukti,hinglish,train
+halt,en,train
 temp,en,degree hot winter
 warm,en,hot degree
 umas,hinglish,hot monsoon
@@ -1407,3 +1407,11 @@ dekhen,hinglish,see
 dekhe,hinglish,see
 देख,hi,see
 देखें,hi,see
+stop,en,train
+stops,en,train
+stop at,en,train
+stops at,en,train
+rukta,hinglish,train
+rukegi,hinglish,train
+रुकती,hi,train
+रुकता,hi,train

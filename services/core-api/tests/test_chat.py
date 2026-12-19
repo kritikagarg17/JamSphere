@@ -211,6 +211,17 @@ def test_explicit_never_answered_intents(ask_one, question):
     assert ask_one(question)["status"] == "no_note"
 
 
+@pytest.mark.parametrize("question", ["Can I swim in Dimna Lake?", "Is there wifi at Jubilee Park?"])
+def test_a_note_that_matches_only_the_place_names_of_an_unknown_ask_is_not_shown(ask_one, question):
+    assert ask_one(question)["status"] == "no_note"
+
+
+def test_jubilee_park_built_shows_the_1958_sentence_first(ask_one):
+    out = ask_one("When was Jubilee Park built?")
+    assert out["notes"][0]["id"] == "n10" and "opened in August 1958" in out["answer"]
+    assert "Founder" not in out["answer"]
+
+
 @pytest.mark.parametrize("question", ["Which animals can I see?", "What wild animals are there?"])
 def test_close_notes_show_the_second_as_also_in_our_notes(ask_one, question):
     assert [n["id"] for n in ask_one(question)["notes"]] == ["n09", "n08"]

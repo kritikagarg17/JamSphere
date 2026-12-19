@@ -67,6 +67,9 @@ class Retriever:
         # Per note: the words of each sentence, plus the topic words, which belong to every sentence.
         self.sentences = [[set(english_tokens(sent)) | set(english_tokens(TOPIC_WORDS.get(nt.topic, "")))
                            for sent in _SENTENCE.split(nt.text)] for nt in self.notes]
+        # Words the notes write as names (capitalised inside a sentence: Dimna, Lake, Jubilee, Park...).
+        self.names = {t for nt in self.notes for w in re.findall(r"(?<=[a-z,] )[A-Z][a-z]+", nt.text)
+                      for t in english_tokens(w)}
         self.vectors = [_unit({t: (1.0 + math.log(c)) * self.idf[t] for t, c in Counter(d).items()}) for d in docs]
 
     @staticmethod
@@ -99,6 +102,14 @@ class Retriever:
         i = self.notes.index(note)
         return max((sum(1 for c in concepts if any(t in sent for t in c)) for sent in self.sentences[i]), default=0)
 
+    def only_names_for_an_unknown_ask(self, concepts, note):
+        """True when the question has a word no note has ("swim") and the note matches only its place names: the
+        note is about the place but not about what was asked."""
+        vec = self.vectors[self.notes.index(note)]
+        unknown = [c for c in concepts if c and not any(t in self.idf for t in c)]
+        matched = [c for c in concepts if c and any(t in vec for t in c)]
+        return bool(unknown) and all(any(t in self.names for t in c) for c in matched)
+
     def blocked(self, concepts, note):
         """The strict intent that stops this note from answering, or None (see STRICT)."""
         words = {t for c in concepts for t in c}
@@ -128,7 +139,8 @@ class Retriever:
         # is the park's opening, not the Founder's Day lights at the park).
         close = [m for m in ranked if m.coverage >= ranked[0].coverage - rule.margin]
         best = max(close, key=lambda m: self.same_sentence(concepts, m.note))
-        if best.matched == 0 or self.blocked(concepts, best.note):
+        if (best.matched == 0 or self.blocked(concepts, best.note)
+                or self.only_names_for_an_unknown_ask(concepts, best.note)):
             return []
         ranked = [best] + [m for m in ranked if m is not best]
         nxt = max(ranked[1:], key=lambda m: m.coverage, default=Match(None, 0.0, 0.0, 0.0, 0))
