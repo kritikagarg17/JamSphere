@@ -1,4 +1,5 @@
-"""The itinerary pipeline: hard filters -> recommender (baseline fallback) -> optimizer."""
+"""The itinerary pipeline: hard filters -> recommender (baseline fallback) -> optimizer -> why this stop."""
+from explain import PlanContext, make_explainer
 from planner import plan, plan_sequence
 from ranking import filtered_counts
 from recommend import recommend
@@ -31,12 +32,18 @@ def _shared(req, places, matrix, area_zone_map):
     return result, notes, {"results": [], "source": "shared", "fallback_reason": None}, None
 
 
-def build_itinerary(req, places, matrix, area_zone_map, ai_url, ai_timeout):
-    """req: output of validate_request. Returns the response body for POST /api/itinerary."""
+# Ranking found ai-service unreachable: the explainer does not wait for it a second time.
+_AI_DOWN = {"timeout": "timeout", "connection_error": "error"}
+
+
+def build_itinerary(req, places, matrix, area_zone_map, ai_url, ai_timeout, explainer=None):
+    """req: output of validate_request. Returns the response body for POST /api/itinerary.
+    explainer: an explain.Explainer; default make_explainer(ai_url) (template unless LLM_ENABLED)."""
     by_id = {p["id"]: p for p in places}
+    explainer = explainer or make_explainer(ai_url)
     if req.get("place_ids") is not None:
         result, extra_notes, ranked, counts = _shared(req, places, matrix, area_zone_map)
-        return _response(req, result, extra_notes, ranked, counts, by_id)
+        return _response(req, result, extra_notes, ranked, counts, by_id, explainer)
 
     query = {"interests": req["interests"], "group": req["group"], "month": req["month"],
              "exclude_ids": req["exclude_ids"]}
@@ -51,10 +58,22 @@ def build_itinerary(req, places, matrix, area_zone_map, ai_url, ai_timeout):
     result = plan(candidates, {"date": req["date"], "start": req["start_time"], "end": req["end_time"],
                                "start_zone": req["start_zone"], "group": req["group"],
                                "max_stops": req["max_stops"]}, matrix)
-    return _response(req, result, [], ranked, counts, by_id)
+    return _response(req, result, [], ranked, counts, by_id, explainer)
 
 
-def _response(req, result, extra_notes, ranked, counts, by_id):
+def _explain(req, result, ranked, by_id, explainer):
+    """Adds stop["why"] ({text, source} or None for the free lunch slot). Returns the fallback code."""
+    ctx = PlanContext(stops=result["stops"], legs=result["legs"], places=by_id, group=req["group"],
+                      matched={r["id"]: r.get("matched_terms") or [] for r in ranked["results"]},
+                      shared=ranked["source"] == "shared", start_zone=req["start_zone"],
+                      ai_down=_AI_DOWN.get(ranked.get("fallback_reason")))
+    out = explainer.explain(ctx)
+    for s in result["stops"]:
+        s["why"] = out.reasons.get(s["id"]) if s["id"] is not None else None
+    return out.fallback
+
+
+def _response(req, result, extra_notes, ranked, counts, by_id, explainer):
     for s in result["stops"]:
         if s["id"] is None:  # the free lunch slot: no place, so no place details and no map pin
             s.update(area=None, verification=None, last_verified=None, verified_source=None,
@@ -64,6 +83,7 @@ def _response(req, result, extra_notes, ranked, counts, by_id):
         s.update(area=p.get("area"), verification=p.get("verification") or "unverified",
                  last_verified=p.get("last_verified"), verified_source=p.get("verified_source"),
                  entry_fee_inr=p.get("entry_fee_inr"), lat=p.get("lat"), lng=p.get("lng"))
+    why_fallback = _explain(req, result, ranked, by_id, explainer)
     dropped = result.pop("dropped")
     notes = result.pop("notes") + extra_notes
     mix = _verification_mix([s for s in result["stops"] if s["id"] is not None])
@@ -81,5 +101,6 @@ def _response(req, result, extra_notes, ranked, counts, by_id):
         "note": config.APPROX_NOTE,
         "notes": notes,
         "verification_mix": mix,
+        "why_fallback": why_fallback,
         "request": req,
     }
