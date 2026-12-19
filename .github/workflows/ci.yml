@@ -24,7 +24,10 @@ jobs:
           cache-dependency-path: services/core-api/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python validate_places.py
-      - run: python -m pytest -q
+      - run: python -m pytest -q --ignore=tests/test_hallucination_harness.py
+      - name: Hallucination harness (100 seeded plans x 3 modes; docs/sprint-4-eval.md)
+        timeout-minutes: 3
+        run: python -m pytest -q tests/test_hallucination_harness.py
       - name: Dependency audit (fails on high or critical only)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
