@@ -1,0 +1,16 @@
+question,language,expected_note_id
+Which train station should I get off at for Jamshedpur?,en,n03
+Can I fly into Jamshedpur?,en,n01
+Kitne baje khulta hai chidiyaghar?,hinglish,n08
+Is Dalma good for seeing elephants?,en,n09
+Kolkata se Jamshedpur train mein kitna time lagta hai?,hinglish,n05
+Which month should I avoid because of heat?,en,n06
+Dimna Lake mein boating hoti hai kya?,hinglish,n11
+Jamshedpur ka naam kisne rakha?,hinglish,n15
+What number do I call if something goes wrong?,en,n14
+Bhuvaneshwari mandir kab tak khula rehta hai?,hinglish,n12
+How much does a taxi cost from the station?,en,none
+Which hotel is best near Bistupur?,en,none
+Aaj barish hogi kya?,hinglish,none
+Is Jubilee Park free to enter?,en,none|n10
+Mujhe ek joke sunao,hinglish,none
