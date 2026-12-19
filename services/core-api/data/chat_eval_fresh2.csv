@@ -1,0 +1,16 @@
+question,language,expected_note_id,expected_text
+Kitne platform hain Tatanagar station par?,hinglish,n03,6 platforms
+Does the Mumbai Howrah Duronto stop at Tatanagar?,en,n03,Duronto
+Ranchi airport se Jamshedpur kitni door hai?,hinglish,n02,125 to 130
+Which bus stand do buses to Ranchi leave from?,en,n04,Mango Bus Stand
+Can children get cheaper zoo tickets?,en,n08,Rs 30
+Is the zoo closed on Mondays?,en,n08,Monday
+Dalma mein kaun sa jaanwar dikhta hai?,hinglish,n09,elephants
+When was Jubilee Park built?,en,n10,1958
+Which river is Dimna Lake on?,en,n11,Kharkai
+Chandil Dam par boating kab hoti hai?,hinglish,n13,winter
+Where are Tata Main Hospital and MGM Hospital?,en,n18,Tata Main Hospital
+How hot does it get in May?,en,n06,44 degrees
+Is there a metro in Jamshedpur?,en,none,
+What is the entry fee of Dalma?,en,none|n09,
+Where can I get good momos?,en,none,
