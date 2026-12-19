@@ -86,13 +86,19 @@ When a sentence names several windows, the day runs from the earliest start to t
 - "kal" can mean yesterday or tomorrow and is read as tomorrow because a plan is always about the future.
 - "parents" is read as seniors, which can be wrong for young parents, and visitors can fix it in the chips.
 
+## Voice input
+
+The "Speak instead" button on Describe your day uses the browser's own speech recognition (Web Speech API, no library). The transcript goes into the box and through this same parser, and the visitor still checks the chips and taps Fill the form. The button is hidden where the browser has no speech recognition (Firefox, most desktop Safari). The browser cannot detect the language, so an EN / हिन्दी switch sets `en-IN` or `hi-IN`: the default is `hi-IN` when `navigator.language` starts with `hi`, else `en-IN`, and the choice (only the language code) is kept in `localStorage` key `jamsphere.voiceLang`. When nothing is heard or the result is empty, a "Didn't catch that? Try …" button retries once in the other language. Listening stops after 15 seconds with no result. `hi-IN` transcripts come back in Devanagari, often with English words spelt in Devanagari (संडे, लेक, किड्स); `tests/test_query_voice.py` checks all three kinds. Mixed Hindi and English speech quality depends on the browser and must be tried on a real phone. The nav search bar has no microphone: it matches English place names, so a Hindi transcript would find nothing.
+
 ## Words waiting for confirmation (status=to_confirm)
 
-None right now. The project owner reviewed the list and switched on `kal`, `कल`, `parso`, `परसों`, the parents words (`parents`, `mom and dad`, `mummy papa`, `माता-पिता` and others), `dada`, `nana`, `nashta`, `तालाब`, `बाग`, `भोर`, `रोमांच`. They removed `son`, `daughter`, `yaar`, `yaaron`, `hotel` and `होटल`. A new uncertain word goes in with `status=to_confirm` and is listed here.
+The project owner switched on `kal`, `कल`, `parso`, `परसों`, the parents words (`parents`, `mom and dad`, `mummy papa`, `माता-पिता` and others), `dada`, `nana`, `nashta`, `तालाब`, `बाग`, `भोर`, `रोमांच`, and removed `son`, `daughter`, `yaar`, `yaaron`, `hotel` and `होटल`. A new uncertain word goes in with `status=to_confirm` and is listed here.
+
+None waiting now. From voice search, the owner switched on `इवनिंग`, `फोर`, `आवर्स`, `आवर` and `विद` (English words in Devanagari from `hi-IN` transcripts).
 
 ## Files
 
 - `services/core-api/query/`: `normalize.py`, `lexicon.py` (CSV loader and checks), `windows.py`, `parser.py`, `routes.py`
 - `services/core-api/data/query_synonyms.csv`
-- Tests: `tests/test_query_parser.py` (example sentences in all three languages), `tests/test_query_api.py`, `tests/test_query_synonyms.py`
-- Frontend: `src/components/planner/DescribeDay.tsx`, `src/lib/describe.ts`, `src/describe.test.tsx`, `e2e/describe.e2e.ts`
+- Tests: `tests/test_query_parser.py` (example sentences in all three languages), `tests/test_query_voice.py` (speech-style transcripts), `tests/test_query_api.py`, `tests/test_query_synonyms.py`
+- Frontend: `src/components/planner/DescribeDay.tsx`, `src/components/planner/VoiceInput.tsx`, `src/lib/speech.ts`, `src/lib/describe.ts`, `src/describe.test.tsx`, `e2e/describe.e2e.ts`

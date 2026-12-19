@@ -3,8 +3,10 @@ import { useId, useRef, useState, type FormEvent } from 'react'
 import { ApiError, UNREACHABLE, type ApiClient, type ParseChip, type ParseResult } from '../../lib/api'
 import { applyChips, chipKey, DESCRIBE_MAX } from '../../lib/describe'
 import type { PlanForm } from '../../lib/planForm'
+import type { RecognizerCtor } from '../../lib/speech'
 import { ICON } from '../icons'
 import { Skeleton } from '../Skeleton'
+import { VoiceInput } from './VoiceInput'
 
 type State =
   | { kind: 'idle' }
@@ -46,10 +48,13 @@ export function DescribeDay({
   client,
   form,
   onApply,
+  recognizer,
 }: {
   client: Pick<ApiClient, 'parseQuery'>
   form: PlanForm
   onApply: (next: PlanForm, summary: string) => void
+  /** Speech recognizer for the microphone; defaults to the browser's own. Tests pass a fake. */
+  recognizer?: RecognizerCtor | null
 }) {
   const [text, setText] = useState('')
   const [state, setState] = useState<State>({ kind: 'idle' })
@@ -58,9 +63,10 @@ export function DescribeDay({
   const hintId = `${id}-hint`
   const msgId = `${id}-msg`
 
-  async function read(e?: FormEvent) {
+  async function read(e?: FormEvent, said?: string) {
     e?.preventDefault()
-    if (!text.trim()) {
+    const words = said ?? text
+    if (!words.trim()) {
       setState({ kind: 'empty' })
       return
     }
@@ -69,7 +75,7 @@ export function DescribeDay({
     inflight.current = ctl
     setState({ kind: 'loading' })
     try {
-      const result = await client.parseQuery(text, ctl.signal)
+      const result = await client.parseQuery(words, ctl.signal)
       setState({ kind: 'done', result, removed: [] })
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') return
@@ -127,6 +133,15 @@ export function DescribeDay({
           aria-invalid={state.kind === 'empty' || undefined}
           placeholder="Lakes with the kids on Sunday morning, no entry fee"
           className="describe-input min-h-20 w-full resize-y rounded-2xl border border-sepia/30 bg-white px-3 py-2 text-ink placeholder:text-sepia/80"
+        />
+        <VoiceInput
+          {...(recognizer !== undefined && { recognizer })}
+          disabled={state.kind === 'loading'}
+          onTranscript={(said) => {
+            const t = said.slice(0, DESCRIBE_MAX)
+            setText(t)
+            void read(undefined, t)
+          }}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p id={hintId} className="font-mono text-xs text-sepia">
