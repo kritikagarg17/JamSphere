@@ -50,7 +50,8 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - S4-3 (CC) core-api to ai-service client with timeout and fallback (itinerary without explanations)
 - [x] S4-4 (CC) RAG chat over curated local notes (YOU write the notes: transport, seasons, tips). `/ask`, answers from `data/local_notes.csv` only; see `docs/ask.md` and `docs/sprint-4-eval.md`
 - (CC) Small fix for later: `explain.check` (plan reasons) lets an invented name through at a sentence start when its last word is a safe word ("Riverside Lake is close by"). Use the stricter `unknown_name_strict` rule Ask uses, keep 0 false rejections in the harness. See `docs/sprint-4-eval.md`, Ask limits.
-- (YOU) Confirm the 3 expected ids marked `check` in `services/core-api/data/chat_eval_questions.csv`, and write a held-out set of chat questions (the 40 were used to tune)
+- [x] (YOU) Confirm the 3 expected ids marked `check` in `services/core-api/data/chat_eval_questions.csv` (confirmed: n02, none, none)
+- (YOU) Write a held-out set of chat questions (the 40 were used to tune)
 - [x] S4-5 (CC) Hallucination test harness over 100 generated itineraries (see `docs/sprint-4-eval.md`; both findings fixed)
 - S4-6 (CC) Natural-language query parser and voice search (browser speech to text feeds the same parser)
 **Done when:** the planner works with ai-service stopped, and zero invented places appear in tests.

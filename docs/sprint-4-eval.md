@@ -134,7 +134,7 @@ cd services/core-api && python -m evaluation.chat_hallucination   # the fake lia
 | answers showing two notes | 4 |
 | margin | the highest "none" question covers 0.58 of its words (bus fare to Ranchi, bus ka kiraya); the threshold is 0.75; every answered question covers 1.0 |
 
-Three expected ids are marked `check` in the file for a human to confirm: the "nearest big airport" question (n02, Ranchi, versus n01, Sonari) and both bus-fare questions (none, though n04 is about Ranchi buses and gives no fare).
+Three expected ids were confirmed by hand against `local_notes.csv` (19 Dec 2026): the "nearest big airport" question (n02, Ranchi, versus n01, Sonari) and both bus-fare questions (none, though n04 is about Ranchi buses and gives no fare).
 
 ### Chat harness (fake liar)
 
