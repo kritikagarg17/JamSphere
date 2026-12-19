@@ -73,9 +73,9 @@ describe('About and Privacy', () => {
     for (const [, page] of htmlFiles) expect(root(page)).not.toMatch(/mailto:|[\w.+-]+@[\w-]+\.[a-z]{2,}/i)
   })
 
-  it('Privacy covers accounts, device storage, servers, MapTiler, the hosts, cookies, deleting and contact', () => {
+  it('Privacy covers accounts, device storage, servers, voice input, MapTiler, the hosts, cookies, deleting and contact', () => {
     const t = text(byUrl.get('/privacy')!.html)
-    for (const s of ['No accounts', 'this browser on this device only', 'MapTiler', 'IP address', 'Cloudflare Pages', 'Render', 'no analytics', 'Delete all my saved plans', 'Open an issue on GitHub'])
+    for (const s of ['No accounts', 'this browser on this device only', 'MapTiler', 'IP address', 'does not receive or store audio', 'browser vendor’s speech service', 'English or Hindi', 'Cloudflare Pages', 'Render', 'no analytics', 'Delete all my saved plans', 'Open an issue on GitHub'])
       expect(t).toContain(s)
   })
 

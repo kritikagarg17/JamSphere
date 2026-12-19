@@ -173,6 +173,12 @@ export const ABOUT: ContentPage = {
         ],
       },
       {
+        question: 'Can I speak instead of typing?',
+        answer: [
+          'Yes, on Plan my day in browsers that support speech, such as Chrome. The microphone on Describe your day uses your browser’s own speech recognition. In browsers like Chrome, the audio is sent to the browser vendor’s speech service to be turned into text. JamSphere does not receive or store audio: it gets only the text, and reads it like typed words. Pick English or Hindi beside the microphone, because the browser cannot tell which one you speak: English comes back in English letters, Hindi usually comes back in Devanagari with English words also spelt in Devanagari, and JamSphere reads both, along with Hinglish.',
+        ],
+      },
+      {
         question: 'How do I report a mistake?',
         answer: [{ href: ISSUES_URL, text: 'Open an issue on GitHub' }, ' with the place name and what is wrong.'],
       },
@@ -237,6 +243,14 @@ export const PRIVACY: ContentPage = {
             'Like every website, the servers see your IP address. They use it only to limit how many requests one address can send each minute. It is kept in memory for that, and is not logged or stored.',
           ],
         },
+      ],
+    },
+    {
+      id: 'privacy-voice',
+      heading: 'Voice input',
+      blocks: [
+        { kind: 'p', parts: ['The microphone on Describe your day uses your browser’s own speech recognition. In browsers like Chrome, the audio is sent to the browser vendor’s speech service to be turned into text. JamSphere does not receive or store audio: it gets only the text, and reads it like typed words.'] },
+        { kind: 'p', parts: ['Pick English or Hindi beside the microphone, because the browser cannot tell which one you speak: English comes back in English letters, Hindi usually comes back in Devanagari with English words also spelt in Devanagari, and JamSphere reads both, along with Hinglish. Only that language choice is kept on this device.'] },
       ],
     },
     {
