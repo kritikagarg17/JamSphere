@@ -19,9 +19,12 @@ for (const w of WIDTHS) {
     for (const [i, s] of places.entries()) {
       const why = whys.nth(i)
       await expect(why).toContainText('Why this stop')
-      await expect(why).toContainText(s.why.text)
+      expect((await why.textContent())!.replace(/\u2060/g, '')).toContain(s.why.text)
       await expect(why).toContainText('Written from our place data')
-      if (s.verification === 'unverified') await expect(why).toContainText('Unverified: confirm')
+      // Two short sentences; an unchecked place is never called open.
+      expect(s.why.text.length).toBeLessThanOrEqual(110)
+      if (s.verification === 'unverified' || s.access !== 'regular') expect(s.why.text).not.toContain('open for your visit')
+      if (s.verification === 'unverified' && s.access === 'regular') expect(s.why.text).toContain('confirm')
     }
 
     // No layout shift: the reason keeps its place and size inside its card (the page itself may scroll to the plan).

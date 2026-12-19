@@ -41,13 +41,16 @@ function LegLine({ leg, label }: { leg: Leg; label: string }) {
  * Why this stop, with an honest label for where the words came from. Rendered with the stop, never loaded
  * later, so it causes no layout shift. Plans without reasons (older servers, saved plans) show nothing.
  */
+/** "14–27 min" stays on one line: a word joiner after the en dash stops the browser breaking there. */
+export const keepRanges = (text: string) => text.replace(/(\d)–(\d)/g, '$1–\u2060$2')
+
 export function WhyThisStop({ why, stopName }: { why?: Why | null; stopName: string }) {
   if (!why?.text) return null
   const ai = why.source === 'ai'
   return (
     <section aria-label={`Why ${stopName}`} data-slot="why-this-stop" className="mt-3 border-l-2 border-leaf/40 pl-3">
       <p className="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-sepia">Why this stop</p>
-      <p className="mt-0.5 text-sm text-ink">{why.text}</p>
+      <p className="mt-0.5 text-sm text-ink">{keepRanges(why.text)}</p>
       <p className="mt-1 flex items-center gap-1.5 font-mono text-[0.7rem] text-steel">
         {ai ? <Sparkles {...ICON} size={12} aria-hidden="true" /> : <FileText {...ICON} size={12} aria-hidden="true" />}
         {ai ? 'AI-assisted, checked against our place data' : 'Written from our place data'}

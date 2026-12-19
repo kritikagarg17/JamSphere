@@ -113,8 +113,8 @@ beforeEach(() => localStorage.clear())
 describe('Why this stop', () => {
   const withWhy = () => {
     const r = response()
-    r.itinerary.stops[0] = { ...r.itinerary.stops[0], why: { text: 'Matches your interest in park. Free entry. Spot-checked on 2026-12-01.', source: 'template' } }
-    r.itinerary.stops[1] = { ...r.itinerary.stops[1], why: { text: 'A tower to see from outside. Unverified: confirm details before you go.', source: 'ai' } }
+    r.itinerary.stops[0] = { ...r.itinerary.stops[0], why: { text: 'Matches park; open for your visit. 10–18 min by cab from Tatanagar Station.', source: 'template' } }
+    r.itinerary.stops[1] = { ...r.itinerary.stops[1], why: { text: 'A tower for heritage fans, seen from outside. 5–10 min on foot.', source: 'ai' } }
     return { ...r, why_fallback: null }
   }
 
@@ -124,7 +124,8 @@ describe('Why this stop', () => {
     const plan = await screen.findByRole('region', { name: 'Your plan' })
     const garden = within(plan).getByRole('region', { name: 'Why Fixture Garden' })
     expect(garden).toHaveTextContent('Why this stop')
-    expect(garden).toHaveTextContent('Matches your interest in park. Free entry. Spot-checked on 2026-12-01.')
+    expect(garden.textContent!.replace(/\u2060/g, '')).toContain('Matches park; open for your visit. 10–18 min by cab from Tatanagar Station.')
+    expect(garden).toHaveTextContent('10–\u206018 min') // the range never breaks across lines
     expect(garden).toHaveTextContent('Written from our place data')
     const tower = within(plan).getByRole('region', { name: 'Why Fixture Tower' })
     expect(tower).toHaveTextContent('AI-assisted, checked against our place data')

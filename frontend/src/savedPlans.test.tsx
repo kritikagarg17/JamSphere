@@ -96,10 +96,10 @@ describe('why this stop in stored plans', () => {
 
   it('keeps a valid reason and its source', () => {
     const r = base()
-    r.itinerary.stops[0].why = { text: 'Free entry. Spot-checked on 2026-12-01.', source: 'ai' }
+    r.itinerary.stops[0].why = { text: 'Matches park; confirm hours before you go. 8–15 min by cab.', source: 'ai' }
     r.why_fallback = 'cap'
     const clean = cleanResponse(r)!
-    expect(clean.itinerary.stops[0].why).toEqual({ text: 'Free entry. Spot-checked on 2026-12-01.', source: 'ai' })
+    expect(clean.itinerary.stops[0].why).toEqual({ text: 'Matches park; confirm hours before you go. 8–15 min by cab.', source: 'ai' })
     expect(clean.why_fallback).toBe('cap')
   })
 
