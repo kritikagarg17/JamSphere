@@ -59,6 +59,14 @@ describe('static pages', () => {
     }
   })
 
+  it('only Home preloads an image: its hero, the same local file the app shows first', () => {
+    const preloads = (html: string) => [...html.matchAll(/<link rel="preload" as="image" href="([^"]+)" fetchpriority="high" \/>/g)].map((m) => m[1])
+    const hero = data.sitePhotos['jamshedpur-hero']
+    expect(preloads(byUrl.get('/')!.html)).toEqual([`/media/${hero.file}`])
+    for (const p of site.pages.filter((x) => x.url !== '/')) expect(preloads(p.html), p.url).toEqual([])
+    expect(site.files.get('404.html')).not.toContain('rel="preload"')
+  })
+
   it('personal views and the 404 page are noindex, with no canonical', () => {
     for (const html of [byUrl.get('/saved')!.html, byUrl.get('/share')!.html, site.files.get('404.html')!]) {
       expect(html).toContain('<meta name="robots" content="noindex, nofollow" />')

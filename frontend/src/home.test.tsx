@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -6,7 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Shell } from './components/Shell'
 import type { ApiClient, Chapter, Place, SitePhoto } from './lib/api'
-import { moodCounts, moodLink, teaserPhoto } from './lib/home'
+import { BUILD_SITE_PHOTOS, moodCounts, moodLink, teaserPhoto } from './lib/home'
 import { MEDIA_SIZES, mediaSize } from './lib/media'
 import { Home } from './pages/Home'
 import { Story } from './pages/Story'
@@ -35,6 +35,11 @@ const CHAPTER: Chapter = {
   chapter_id: 'chapter-1', title: 'Fixture chapter one', history: 'Fixture history text for the first chapter.', culture: null,
   food_notes: null, source_url: 'https://example.org/s', source_note: 'Fixture source',
   photos: [{ place_id: 'jamshedpur-hero', order: 1, photo: HERO }],
+}
+
+function cleanupAndRender(ui: Parameters<typeof renderWithRouter>[0]) {
+  cleanup()
+  return renderWithRouter(ui)
 }
 
 function client(over: Partial<Pick<ApiClient, 'allPlaces' | 'sitePhotos' | 'story'>> = {}) {
@@ -85,10 +90,60 @@ describe('Home: postcard hero', () => {
     })
   })
 
-  it('falls back to the pen sketch when site photos do not load', async () => {
-    renderWithRouter(<Home client={client({ sitePhotos: vi.fn(async () => Promise.reject(new Error('down'))) })} />)
+  it('falls back to the pen sketch when site photos do not load and none were built in', async () => {
+    renderWithRouter(<Home initialPhotos={null} client={client({ sitePhotos: vi.fn(async () => Promise.reject(new Error('down'))) })} />)
     expect(await screen.findByTestId('home-sketch')).toBeInTheDocument()
     expect(screen.queryByTestId('home-photo')).toBeNull()
+  })
+
+  it('builds the site photos in from place_media.csv, the same rows the API serves', () => {
+    const csv = readFileSync(join(__dirname, '../../services/core-api/data/place_media.csv'), 'utf8')
+    expect(BUILD_SITE_PHOTOS.map((p) => p.id)).toContain('jamshedpur-hero')
+    for (const p of BUILD_SITE_PHOTOS) {
+      expect(csv).toContain(p.file)
+      expect(csv).toContain(p.credit)
+      expect(csv).toContain(p.license)
+    }
+  })
+
+  it('first render: the built-in hero with its credit and licence, before the API answers', () => {
+    const pending = client({ sitePhotos: vi.fn(() => new Promise<never>(() => {})) })
+    renderWithRouter(<Home initialPhotos={[HERO, CITY]} client={pending} />)
+    expect(within(screen.getByTestId('home-photo')).getByRole('img', { name: 'Fixture sunset' })).toHaveAttribute('fetchpriority', 'high')
+    expect(screen.getByTestId('hero-credit')).toHaveTextContent('Photo: Fixture Person · CC BY-SA 4.0')
+    expect(screen.queryByLabelText('Loading the photo')).toBeNull()
+  })
+
+  it('follows the API once it answers: a changed credit replaces the built-in one, a removed hero goes', async () => {
+    const changed = { ...HERO, credit: 'Fixture New Person', license: 'CC BY 4.0' }
+    renderWithRouter(<Home initialPhotos={[HERO, CITY]} client={client({ sitePhotos: vi.fn(async () => ({ count: 2, photos: [changed, CITY] })) })} />)
+    await waitFor(() => expect(screen.getByTestId('hero-credit')).toHaveTextContent('Photo: Fixture New Person · CC BY 4.0'))
+    cleanupAndRender(<Home initialPhotos={[HERO, CITY]} client={client({ sitePhotos: vi.fn(async () => ({ count: 1, photos: [CITY] })) })} />)
+    expect(await screen.findByTestId('home-sketch')).toBeInTheDocument()
+    expect(within(screen.getByTestId('home-welcome')).queryByRole('img', { name: 'Fixture sunset' })).toBeNull()
+    expect(screen.queryByTestId('hero-credit')).toBeNull()
+  })
+
+  it('keeps the built-in hero and credit when the API fails', async () => {
+    const down = vi.fn(async () => Promise.reject(new Error('down')))
+    renderWithRouter(<Home initialPhotos={[HERO, CITY]} client={client({ sitePhotos: down })} />)
+    await waitFor(() => expect(down).toHaveBeenCalled())
+    await screen.findByRole('heading', { name: 'Fixture chapter one' })
+    expect(screen.getByTestId('hero-credit')).toHaveTextContent('Photo: Fixture Person · CC BY-SA 4.0')
+    expect(screen.queryByTestId('home-sketch')).toBeNull()
+  })
+
+  it('reserves the credit line under the banner on phones in every state, so the card never moves', async () => {
+    const slot = () => screen.getByTestId('home-welcome').firstElementChild!.lastElementChild!
+    const { unmount } = renderWithRouter(<Home initialPhotos={null} client={client({ sitePhotos: vi.fn(() => new Promise<never>(() => {})) })} />)
+    expect(slot().className).toContain('max-md:min-h-[2lh]') // loading
+    unmount()
+    const r2 = renderWithRouter(<Home initialPhotos={[HERO]} client={client()} />)
+    expect(slot().className).toContain('max-md:min-h-[2lh]') // photo: its credit
+    r2.unmount()
+    renderWithRouter(<Home initialPhotos={[]} client={client({ sitePhotos: vi.fn(async () => ({ count: 0, photos: [] })) })} />)
+    await screen.findByTestId('home-sketch')
+    expect(slot().className).toContain('max-md:min-h-[2lh]') // sketch
   })
 })
 
@@ -206,7 +261,7 @@ describe('Home: other sections', () => {
   })
 
   it('teaser uses the hero file itself when the hero photo did not load (nothing repeats)', async () => {
-    renderWithRouter(<Home client={client({ sitePhotos: vi.fn(async () => Promise.reject(new Error('down'))) })} />)
+    renderWithRouter(<Home initialPhotos={null} client={client({ sitePhotos: vi.fn(async () => Promise.reject(new Error('down'))) })} />)
     const section = (await screen.findByRole('heading', { name: 'Fixture chapter one' })).closest('section')!
     expect(within(section).getByRole('img', { name: 'Fixture sunset' })).toBeInTheDocument()
     expect(screen.getAllByRole('img', { name: 'Fixture sunset' })).toHaveLength(1)

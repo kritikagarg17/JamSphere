@@ -35,6 +35,8 @@ export interface Snapshot {
   body: string
   /** JSON-LD blocks for the head, built from real data once the site URL is known. */
   jsonLd?: (siteUrl: string) => Record<string, unknown>[]
+  /** Same-origin path of the image the app paints first (its LCP): fetched from the HTML, before the app's code runs. */
+  preloadImage?: string
 }
 
 const h1 = (text: string) => `<h1>${esc(text)}</h1>`
@@ -136,6 +138,8 @@ export function homePage(places: Place[], chapters: Chapter[], sitePhotos: Recor
     name: 'Plan your day',
     description: homeDescription(places.length),
     jsonLd: (siteUrl) => [websiteLd(siteUrl)],
+    // The hero banner, local files only (img-src 'self'); the app shows the same file from the same CSV row.
+    preloadImage: sitePhotos['jamshedpur-hero'] && !/^https?:/.test(sitePhotos['jamshedpur-hero'].file) ? `/media/${sitePhotos['jamshedpur-hero'].file.replace(/^\/+/, '')}` : undefined,
     body:
       h1('Build your day in Jamshedpur.') +
       lead(intro) +

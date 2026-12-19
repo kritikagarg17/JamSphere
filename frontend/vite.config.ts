@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
 import { frontendEnv } from './viteEnv.ts'
+import { loadSitePhotos } from './scripts/seo/data.ts'
 
 // The frontend folder (Vite's config loader and Vitest both provide __dirname here).
 const here = __dirname
@@ -16,6 +17,8 @@ export default defineConfig(({ mode }) => {
   const define = Object.fromEntries(
     Object.entries(mode === 'test' ? {} : frontendEnv(mode, here, '..')).map(([k, v]) => [`import.meta.env.${k}`, JSON.stringify(v)]),
   )
+  // Home's hero and its credit come in the first render, read from place_media.csv like the API (see lib/home.ts).
+  define.__SITE_PHOTOS__ = JSON.stringify(loadSitePhotos())
   // core-api runs on port 5000 (docker compose or `python app.py`).
   const coreApi = env.CORE_API_URL || 'http://localhost:5000'
   return {
