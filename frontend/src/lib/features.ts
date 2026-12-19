@@ -1,6 +1,7 @@
 /** Feature flags. A slot whose flag is false is not rendered at all (see components/Feature.tsx). */
 export const FEATURES = {
-  whyThisStop: false,
+  /** Why this stop under each planned place (template reasons, optional AI wording). */
+  whyThisStop: true,
   chat: false,
   report: false,
   share: false,

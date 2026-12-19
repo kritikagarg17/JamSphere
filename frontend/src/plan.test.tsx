@@ -108,6 +108,40 @@ vi.mock('motion', async (load) => {
 
 beforeEach(() => localStorage.clear())
 
+/* ---------- why this stop ---------- */
+
+describe('Why this stop', () => {
+  const withWhy = () => {
+    const r = response()
+    r.itinerary.stops[0] = { ...r.itinerary.stops[0], why: { text: 'Matches your interest in park. Free entry. Spot-checked on 2026-12-01.', source: 'template' } }
+    r.itinerary.stops[1] = { ...r.itinerary.stops[1], why: { text: 'A tower to see from outside. Unverified: confirm details before you go.', source: 'ai' } }
+    return { ...r, why_fallback: null }
+  }
+
+  it('shows each reason with an honest label', async () => {
+    const { user } = await renderPlan(() => json(withWhy()))
+    await fillAndBuild(user)
+    const plan = await screen.findByRole('region', { name: 'Your plan' })
+    const garden = within(plan).getByRole('region', { name: 'Why Fixture Garden' })
+    expect(garden).toHaveTextContent('Why this stop')
+    expect(garden).toHaveTextContent('Matches your interest in park. Free entry. Spot-checked on 2026-12-01.')
+    expect(garden).toHaveTextContent('Written from our place data')
+    const tower = within(plan).getByRole('region', { name: 'Why Fixture Tower' })
+    expect(tower).toHaveTextContent('AI-assisted, checked against our place data')
+    expect(tower).not.toHaveTextContent('Written from our place data')
+  })
+
+  it('works when some stops have no reason or a null one', async () => {
+    const r = withWhy()
+    r.itinerary.stops[1] = { ...r.itinerary.stops[1], why: null }
+    const { user } = await renderPlan(() => json(r))
+    await fillAndBuild(user)
+    const plan = await screen.findByRole('region', { name: 'Your plan' })
+    expect(plan.querySelectorAll('[data-slot="why-this-stop"]')).toHaveLength(1)
+    expect(within(plan).getByRole('link', { name: 'Fixture Tower' })).toBeInTheDocument()
+  })
+})
+
 /* ---------- page ---------- */
 
 describe('Plan my day', () => {
@@ -150,7 +184,7 @@ describe('Plan my day', () => {
     // No suggested departure banner when it equals the start time.
     expect(screen.queryByText(/Leave at/)).toBeNull()
 
-    // Never show score or objective; the whyThisStop slot is off.
+    // Never show score or objective. This fixture is an older server's answer with no reasons: no why slot.
     expect(document.body.textContent).not.toMatch(/score|objective|4\.2|27/i)
     expect(document.querySelector('[data-slot="why-this-stop"]')).toBeNull()
 

@@ -1,6 +1,6 @@
-import { AlarmClock, Car, CarTaxiFront, ChevronDown, CircleDashed, Clock, Footprints, House, Info, Sparkles, TriangleAlert, UsersRound, Utensils } from 'lucide-react'
+import { AlarmClock, Car, CarTaxiFront, ChevronDown, CircleDashed, Clock, FileText, Footprints, House, Info, Sparkles, TriangleAlert, UsersRound, Utensils } from 'lucide-react'
 import { Link } from 'react-router'
-import type { ItineraryResponse, Leg, Stop } from '../../lib/api'
+import type { ItineraryResponse, Leg, Stop, Why } from '../../lib/api'
 import { fareRange, formatFee, formatMinutes, minutesRange } from '../../lib/format'
 import { dropReason, filterLine, modeLabel, sentence } from '../../lib/planForm'
 import { isFreeLunch, isLunch, pinNumbers } from '../../lib/stops'
@@ -34,6 +34,25 @@ function LegLine({ leg, label }: { leg: Leg; label: string }) {
         {reason && <p className="text-sepia">{reason}</p>}
       </div>
     </div>
+  )
+}
+
+/**
+ * Why this stop, with an honest label for where the words came from. Rendered with the stop, never loaded
+ * later, so it causes no layout shift. Plans without reasons (older servers, saved plans) show nothing.
+ */
+export function WhyThisStop({ why, stopName }: { why?: Why | null; stopName: string }) {
+  if (!why?.text) return null
+  const ai = why.source === 'ai'
+  return (
+    <section aria-label={`Why ${stopName}`} data-slot="why-this-stop" className="mt-3 border-l-2 border-leaf/40 pl-3">
+      <p className="font-mono text-[0.7rem] uppercase tracking-[0.14em] text-sepia">Why this stop</p>
+      <p className="mt-0.5 text-sm text-ink">{why.text}</p>
+      <p className="mt-1 flex items-center gap-1.5 font-mono text-[0.7rem] text-steel">
+        {ai ? <Sparkles {...ICON} size={12} aria-hidden="true" /> : <FileText {...ICON} size={12} aria-hidden="true" />}
+        {ai ? 'AI-assisted, checked against our place data' : 'Written from our place data'}
+      </p>
+    </section>
   )
 }
 
@@ -146,7 +165,7 @@ function StopCard({ stop, num: shown, leg, activeId, onSelect, linkState }: { st
           <VerificationBadge status={stop.verification} lastVerified={stop.last_verified} />
         </div>
         <Feature name="whyThisStop">
-          <p className="mt-2 text-sm text-ink" data-slot="why-this-stop" />
+          <WhyThisStop why={stop.why} stopName={stop.name} />
         </Feature>
       </article>
     </li>

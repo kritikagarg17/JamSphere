@@ -91,6 +91,31 @@ describe('safe parsing', () => {
 
 /* ---------- saved plans store ---------- */
 
+describe('why this stop in stored plans', () => {
+  const base = () => JSON.parse(JSON.stringify(resp()))
+
+  it('keeps a valid reason and its source', () => {
+    const r = base()
+    r.itinerary.stops[0].why = { text: 'Free entry. Spot-checked on 2026-12-01.', source: 'ai' }
+    r.why_fallback = 'cap'
+    const clean = cleanResponse(r)!
+    expect(clean.itinerary.stops[0].why).toEqual({ text: 'Free entry. Spot-checked on 2026-12-01.', source: 'ai' })
+    expect(clean.why_fallback).toBe('cap')
+  })
+
+  it('reads plans saved before reasons existed, and drops malformed reasons without losing the plan', () => {
+    const old = base()
+    for (const s of old.itinerary.stops) delete s.why
+    delete old.why_fallback
+    const clean = cleanResponse(old)!
+    expect(clean).not.toBeNull()
+    expect(clean.itinerary.stops.every((s) => s.why === undefined)).toBe(true)
+    const bad = base()
+    bad.itinerary.stops[0].why = { text: 'x', source: 'oracle' }
+    expect(cleanResponse(bad)!.itinerary.stops[0].why).toBeUndefined()
+  })
+})
+
 describe('saved plans store', () => {
   it('saves, renames and deletes', () => {
     const saved = savePlan(REQ, resp(), 'Saturday with Nani')

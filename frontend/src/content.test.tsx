@@ -176,3 +176,16 @@ describe('API banner placement', () => {
     await waitFor(() => expect(banner).toBeVisible())
   })
 })
+
+describe('Why this stop disclosure', () => {
+  it('Privacy and the About FAQ say what goes to the AI provider and that no visitor text does', async () => {
+    renderApp('/privacy')
+    const section = (await screen.findByRole('heading', { name: 'Why this stop' })).closest('section')!
+    expect(section).toHaveTextContent('the stops’ own data')
+    expect(section).toHaveTextContent('Cloudflare Workers AI')
+    expect(section).toHaveTextContent('No visitor text is sent for explanations')
+    const faq = ABOUT.faq!.items.find((f) => f.question === 'Where does “Why this stop” come from?')!
+    expect(faq.answer.join(' ')).toMatch(/stops’ own data is sent to the AI provider.*no visitor text is sent for explanations/)
+    expect(PRIVACY.sections.some((s) => s.id === 'privacy-why')).toBe(true)
+  })
+})

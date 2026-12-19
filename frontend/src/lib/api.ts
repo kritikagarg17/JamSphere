@@ -199,6 +199,14 @@ export interface Stop {
   /** Copied from the place for the map. Older servers omit them. */
   lat?: number | null
   lng?: number | null
+  /** Why this stop. null for the free lunch slot; older servers, saved plans and old links omit it. */
+  why?: Why | null
+}
+
+/** template: written from our place data. ai: AI-assisted wording, checked against the same data. */
+export interface Why {
+  text: string
+  source: 'template' | 'ai'
 }
 
 export interface Leg {
@@ -236,6 +244,8 @@ export interface ItineraryResponse {
   note: string
   notes: string[]
   verification_mix: Record<Verification, number>
+  /** Why the AI wording was not used: disabled, cap, timeout, error or rejected. Older servers omit it. */
+  why_fallback?: string | null
 }
 
 /** One planner interest word from GET /api/interests. places: how many places it matches. */
