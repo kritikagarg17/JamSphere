@@ -59,6 +59,15 @@ After any edit to `local_notes.csv` or `note_labels.csv`, run `python scripts/em
 **Privacy.** With embeddings on, a question that word matching cannot answer is sent to Cloudflare Workers AI to be embedded; JamSphere does not store or log it. With embeddings off, the question never leaves the server.
 
 
+## Reporting a wrong or missing answer
+
+Under every answer, and under "I don't have a note on that" (with or without Closest topics), a link opens the
+feedback Google Form in a new tab with the type "Wrong answer from Ask" selected and the question filled in (cut at
+200 characters). The question exists only in that link's address: nothing is sent, stored or logged by JamSphere,
+and nothing reaches the form until the visitor presses Submit. Place pages ("Report a problem with this place") and
+the footer ("Send feedback") use the same form and fill in only the page path. The form id and entry ids live in
+`frontend/src/config/reportForm.ts`. No security header changed: a link to another site is not covered by the CSP.
+
 ## Limits
 
 Honest final numbers for Sprint 4, on the frozen half of the eval set (`docs/sprint-4-eval.md`):
