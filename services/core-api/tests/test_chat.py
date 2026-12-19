@@ -105,6 +105,27 @@ def ask_one(notes):
     return lambda q, rewriter=None: answer(q, terms, retriever, rewriter or DisabledRewriter())
 
 
+# Hour and travel-time words in Hindi and Hinglish (घंटे, ghante, कितने टाइम) map to "take hour" in chat_terms.csv.
+RANCHI_BUS_HOURS = ["रांची से बस में कितने टाइम लगते हैं", "रांची से बस में कितने घंटे लगते हैं",
+                    "रांची से कितना घंटा लगता है", "Ranchi se bus mein kitne ghante lagte hain?"]
+
+
+@pytest.mark.parametrize("question", RANCHI_BUS_HOURS)
+def test_hour_words_find_the_ranchi_bus_note(ask_one, question):
+    out = ask_one(question)
+    shown = [n["id"] for n in out["notes"]]
+    assert out["status"] == "answered" and "n04" in shown
+    if "बस" in question or "bus" in question:
+        assert shown[0] == "n04"
+
+
+@pytest.mark.parametrize("question", ["कराची से बस में कितना टाइम लगता है?", "Hotel prices in Bistupur",
+                                      "What is 2+2?"])
+def test_hour_words_do_not_answer_unrelated_questions(ask_one, question):
+    out = ask_one(question)
+    assert out["status"] == "no_note" and out["notes"] == []
+
+
 ZOO_HOURS = "Tata Steel Zoological Park is open Tuesday to Sunday, 9 AM to 5 PM, and is closed on Mondays."
 
 
