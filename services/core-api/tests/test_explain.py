@@ -48,72 +48,79 @@ def reason(**over):
 # --- template: every status type ---------------------------------------------------
 
 def test_template_regular_unverified():
-    assert reason() == ("Matches your interest in heritage. Open 09:00–17:00; you are there 10:00–11:00. "
-                        "Entry ₹50. 11–22 min by cab from Fort. Unverified: confirm hours before you go.")
+    assert reason() == "Matches heritage; confirm hours before you go. 11–22 min by cab from Fort."
 
 
-@pytest.mark.parametrize("level, when, expected", [
-    ("spot-checked", "2026-11-02", "Spot-checked on 2026-11-02."),
-    ("spot-checked", None, "Spot-checked."),
-    ("visited", "2026-10-01", "Visited by us on 2026-10-01."),
-    ("unverified", "2026-12-16", "Unverified: confirm hours before you go."),
-    (None, None, "Unverified: confirm hours before you go."),
+@pytest.mark.parametrize("level", ["spot-checked", "visited"])
+def test_template_checked_place_with_hours_is_open_for_the_visit(level):
+    assert reason(verification=level, last_verified="2026-11-02") == "Matches heritage; open for your visit. 11–22 min by cab from Fort."
+
+
+@pytest.mark.parametrize("over, middle", [
+    ({"verification": None}, "confirm hours before you go"),
+    ({"verification": "spot-checked", "open_window": None}, "hours not recorded, confirm before you go"),
+    ({"access": "exterior_only", "open_window": None, "verification": "spot-checked"}, "seen from outside, no opening hours"),
+    ({"access": "exterior_only", "open_window": None}, "seen from outside, no opening hours"),
+    ({"access": "event_based", "open_window": None, "verification": "visited"}, "event-based, confirm dates before you go"),
 ])
-def test_template_verification_levels(level, when, expected):
-    assert reason(verification=level, last_verified=when).endswith(expected)
+def test_template_status_wording(over, middle):
+    text = reason(**over)
+    assert f"; {middle}." in text
+    assert "open for" not in text and "closed" not in text.lower()
 
 
-def test_template_exterior_only_is_never_open_or_closed():
-    text = reason(access="exterior_only", open_window=None, entry_fee_inr=0)
-    assert "Seen from outside, so no opening hours apply" in text
-    assert "Open " not in text and "closed" not in text.lower() and "entry" not in text.lower()
-    assert text.endswith("Unverified: confirm details before you go.")
+def test_template_leaves_out_what_the_card_shows():
+    text = reason(verification="spot-checked", last_verified="2026-11-02", entry_fee_inr=120, visit_minutes=60)
+    for card_fact in ("₹", "120", "Entry", "fee", "60 min", "Spot-checked", "2026", "Unverified"):
+        assert card_fact not in text
 
 
-def test_template_event_based_is_never_open_or_closed():
-    text = reason(access="event_based", open_window=None)
-    assert "Event-based, with no regular hours" in text
-    assert "Open " not in text and "closed" not in text.lower()
-
-
-@pytest.mark.parametrize("fee, expected", [(0, "Free entry."), (None, "Entry fee not recorded."), (120, "Entry ₹120.")])
-def test_template_fee(fee, expected):
-    assert expected in reason(entry_fee_inr=fee)
-
-
-def test_template_unknown_hours_are_named():
-    assert "Opening hours not recorded" in reason(open_window=None)
-
-
-def test_template_lunch_stop_has_no_fee_line():
-    text = template_reason(stop(kind="lunch", entry_fee_inr=0), LEG, {}, ctx())
-    assert text.startswith("Your lunch stop.") and "entry" not in text.lower()
+def test_template_lunch_stop():
+    assert template_reason(stop(kind="lunch"), LEG, {}, ctx()).startswith("Your lunch stop; confirm hours before you go.")
 
 
 @pytest.mark.parametrize("over, start", [
-    ({"shared": True, "matched": {}}, "On the plan you were sent."),
-    ({"matched": {}}, "Fits the time you have."),
+    ({"shared": True, "matched": {}}, "From the shared plan;"),
+    ({"matched": {}}, "Fits your time;"),
+    ({"matched": {"museum": ["lake", "nature", "food"]}}, "Matches lake and nature;"),
 ])
-def test_template_without_matched_interests(over, start):
+def test_template_match_sentence(over, start):
     assert template_reason(stop(), LEG, {}, ctx(**over)).startswith(start)
 
 
-def test_template_flags_and_group():
-    c = ctx(matched={}, group=["kids"])
-    assert template_reason(stop(), LEG, {"iconic": True, "kid_friendly": True}, c).startswith(
-        "One of the city's landmarks. Good with kids.")
+def test_template_flags():
+    assert template_reason(stop(), LEG, {"iconic": True}, ctx(matched={})).startswith("A city landmark;")
+    assert template_reason(stop(), LEG, {"local_favorite": True}, ctx(matched={})).startswith("A local favourite;")
 
 
 def test_template_travel_variants():
-    assert "5 min on foot from Fort." in template_reason(
-        stop(), {"mode": "walk", "minutes": {"low": 5, "high": 5}, "from": "Fort"}, {}, ctx())
+    walk = {"mode": "walk", "minutes": {"low": 5, "high": 5}, "from": "Fort"}
+    assert template_reason(stop(), walk, {}, ctx()).endswith("5 min on foot from Fort.")
     assert "min" not in template_reason(stop(), {"mode": "none", "minutes": {"low": 0, "high": 0}}, {}, ctx())
 
 
-def test_template_stays_within_the_limit_with_a_long_name():
-    leg = {**LEG, "from": "A" * 200}
-    text = template_reason(stop(), leg, {}, ctx(matched={"museum": ["heritage", "architecture", "photography"]}))
-    assert len(text) <= config.MAX_CHARS and text.endswith("before you go.")
+def test_template_is_two_short_sentences_even_with_long_names():
+    leg = {**LEG, "from": "Sakchi Khau Gali & Street Food Hub (Old Market Road)"}
+    c = ctx(matched={"museum": ["photography", "architecture", "heritage"]})
+    text = template_reason(stop(), leg, {}, c)
+    assert len(text) <= config.TEMPLATE_MAX == 110
+    assert text.count(".") == 2 and "confirm hours" in text and text.endswith("min by cab.")
+
+
+def test_template_reasons_on_real_data_stay_short(monkeypatch):
+    from app import create_app
+    from itinerary import build_itinerary, validate_request
+    cfg = create_app().config
+    zones = cfg["TRAVEL_MATRIX"].zones
+    lengths = []
+    for zone in zones:
+        for group, interests in (("seniors", ["heritage", "temple"]), ("kids", ["lake", "food", "nature"])):
+            req = validate_request({"date": "2026-12-16", "start_time": "08:00", "end_time": "18:00",
+                                    "start_zone": zone, "group": group, "interests": interests}, zones)
+            out = build_itinerary(req, cfg["PLACE_REPOSITORY"].list(), cfg["TRAVEL_MATRIX"], cfg["AREA_ZONE_MAP"],
+                                  dead_url(), 0.2, explainer=TemplateExplainer())
+            lengths += [len(s["why"]["text"]) for s in out["itinerary"]["stops"] if s["why"]]
+    assert lengths and max(lengths) <= 110
 
 
 def test_template_skips_free_lunch_slot():
@@ -134,24 +141,30 @@ def v(text, **stop_over):
 
 
 def test_validator_accepts_a_faithful_rewrite():
-    assert v("A good pick for heritage. It is open 9:00–17:00 and you visit 10:00–11:00; entry is ₹50, "
-             "11–22 min by cab from Fort. Unverified: confirm hours before you go.") is None
+    assert v("Great for heritage fans, but confirm the hours first. About 11–22 min by cab from Fort.") is None
+
+
+def test_validator_open_claim_only_where_the_template_says_open():
+    checked = template_reason(stop(verification="spot-checked"), LEG, {}, ctx())
+    ok = "A heritage favourite, open while you are there. 11–22 min by cab from Fort."
+    assert check(ok, checked, stop(verification="spot-checked"), NAMES, ALL) is None
+    assert v("A heritage stop, open now, but confirm hours. 11–22 min by cab.") == "open_claim"
 
 
 @pytest.mark.parametrize("text, problem", [
-    ("Then walk on to Dimna Lake. Unverified: confirm hours.", "unknown_place"),
-    ("Jubilee Park is close by. Unverified.", "unknown_place"),
-    ("Open 08:00–17:00. Unverified: confirm hours.", "time"),
-    ("Open 9 to 5 for ₹60. Unverified: confirm hours.", "number"),
-    ("Entry ₹500. Unverified.", "number"),
-    ("Checked on 2025-01-01. Unverified.", "date"),
+    ("Then walk on to Dimna Lake. Confirm hours.", "unknown_place"),
+    ("Jubilee Park is close by. Confirm hours.", "unknown_place"),
+    ("Hours 08:00–17:00, confirm before you go.", "time"),
+    ("Hours 9 to 5, confirm first.", "number"),
+    ("Entry ₹500. Confirm hours.", "number"),
+    ("Checked on 2025-01-01. Confirm hours.", "date"),
     ("x" * (config.MAX_CHARS + 1), "too_long"),
     ("", "empty"),
-    ("<b>Great</b> museum. Unverified.", "markup"),
-    ("See https://example.com. Unverified.", "markup"),
-    ("A lovely museum, open 09:00–17:00.", "verification"),
-    ("Visited by us. Unverified otherwise.", "verification"),
-    ("Spot-checked and lovely. Unverified.", "verification"),
+    ("<b>Great</b> museum. Confirm hours.", "markup"),
+    ("See https://example.com. Confirm hours.", "markup"),
+    ("A lovely museum for heritage fans.", "verification"),
+    ("Visited by us. Confirm hours anyway.", "verification"),
+    ("Spot-checked and lovely. Confirm hours.", "verification"),
 ])
 def test_validator_rejects(text, problem):
     assert v(text) == problem
@@ -159,8 +172,8 @@ def test_validator_rejects(text, problem):
 
 def test_validator_allows_names_inside_plan_names():
     names = ["Al Karim Food Van (Beldih Lake)", BN]
-    tmpl = "Your lunch stop. Unverified: confirm hours before you go."
-    assert check("Lunch by Beldih Lake. Unverified: confirm hours.", tmpl, stop(), names, ["Beldih Lake"]) is None
+    tmpl = "Your lunch stop; confirm hours before you go."
+    assert check("Lunch by Beldih Lake; confirm hours.", tmpl, stop(), names, ["Beldih Lake"]) is None
 
 
 # --- LlmExplainer fallbacks (fake transport) -----------------------------------------
@@ -178,7 +191,7 @@ class Fake:
         return self.answer
 
 
-GOOD = "Heritage fans: open 09:00–17:00, entry ₹50. Unverified: confirm hours before you go."
+GOOD = "Heritage fans, this one is for you; confirm hours first. 11–22 min by cab from Fort."
 
 
 def test_llm_success_marks_ai_and_sends_only_stop_data():
@@ -223,8 +236,8 @@ def test_llm_hard_timeout():
 
 def test_llm_rejected_rewrite_keeps_template_for_that_stop_only():
     stops = [stop(), stop(id="fort", name="Fort")]
-    good_fort = "Heritage fans: open 09:00–17:00, entry ₹50. Unverified: confirm hours before you go."
-    fake = Fake({"status": "ok", "rewrites": {"museum": "Go to Dimna Lake instead. Unverified.", "fort": good_fort}})
+    good_fort = GOOD
+    fake = Fake({"status": "ok", "rewrites": {"museum": "Go to Dimna Lake instead; confirm hours.", "fort": good_fort}})
     out = LlmExplainer(fake).explain(ctx(stops=stops))
     assert out.fallback == "rejected"
     assert out.reasons["museum"]["source"] == "template" and out.reasons["fort"]["source"] == "ai"
@@ -254,7 +267,7 @@ def test_api_default_is_template_and_disabled(monkeypatch):
     for s in places:
         assert s["why"]["source"] == "template" and s["why"]["text"]
     fort = next(s for s in data["itinerary"]["stops"] if s["id"] == "fort")
-    assert fort["why"]["text"].endswith("Spot-checked on 2026-11-02.")
+    assert "open for your visit" in fort["why"]["text"]   # spot-checked, with hours
 
 
 def test_api_works_with_ai_service_stopped_and_llm_on(monkeypatch):
@@ -310,7 +323,7 @@ def fake_ai():
 def test_api_ai_wording_end_to_end_with_fake_service(monkeypatch, fake_ai):
     monkeypatch.setenv("LLM_ENABLED", "true")
     _, url = fake_ai
-    FakeAiService.explain_answer = {"status": "ok", "rewrites": {"temple": "A heritage stop. Unverified: confirm hours before you go."}}
+    FakeAiService.explain_answer = {"status": "ok", "rewrites": {"temple": "A heritage stop; confirm the hours before you go."}}
     data = post(client(PLACES, ai_url=url), body()).get_json()
     by_id = {s["id"]: s for s in data["itinerary"]["stops"]}
     assert by_id["temple"]["why"]["source"] == "ai"

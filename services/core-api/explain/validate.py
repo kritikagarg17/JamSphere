@@ -10,7 +10,8 @@ from . import config
 _DATE = re.compile(r"\b\d{4}-\d{1,2}-\d{1,2}\b")
 _TIME = re.compile(r"\b(\d{1,2})[:.](\d{2})\b")
 _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
-_UNVERIFIED = re.compile(r"\bunverified\b|\bnot (?:yet )?(?:been )?(?:verified|checked)\b", re.I)
+# An unchecked stop's rewrite must keep a caution: "confirm", "unverified" or "not verified".
+_UNVERIFIED = re.compile(r"\bconfirm|\bunverified\b|\bnot (?:yet )?(?:been )?(?:verified|checked)\b", re.I)
 _VISITED = re.compile(r"\bvisited by us\b|\bwe visited\b", re.I)
 _SPOT = re.compile(r"\bspot[- ]checked\b", re.I)
 
@@ -60,10 +61,12 @@ def check(rewrite, template, stop, plan_names, all_names):
             if re.search(r"(?<!\w)" + re.escape(v) + r"(?!\w)", low) and v not in allowed_names:
                 return "unknown_place"
     level = stop.get("verification") or "unverified"
-    if level == "unverified" and not _UNVERIFIED.search(text):
+    if re.search(r"\bconfirm", template, re.I) and not _UNVERIFIED.search(text):
         return "verification"
     if level != "visited" and _VISITED.search(text):
         return "verification"
     if level == "unverified" and _SPOT.search(text):
         return "verification"
+    if "open for your visit" not in template and re.search(r"\bopen\b", low):
+        return "open_claim"  # only a checked place with recorded hours may be called open
     return None

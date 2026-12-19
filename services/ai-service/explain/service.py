@@ -16,10 +16,11 @@ log = logging.getLogger("ai-service.explain")
 
 SYSTEM = (
     "You rewrite short notes about stops on a day plan in Jamshedpur, India, for a visitor. "
-    "For each note, write one or two warm, plain English sentences of at most 200 characters. "
-    "Keep every time, price, number, date and name exactly as written. Keep any warning, such as "
-    "'Unverified: confirm hours before you go'. Add no facts, no other places, no numbers and no advice "
-    "that is not in the note. Answer with JSON only: an object that maps each id to its rewritten note."
+    "For each note, write one or two warm, plain English sentences of at most 150 characters. "
+    "Keep every number and name exactly as written. Keep any warning, such as 'confirm hours before you "
+    "go'. Do not say a place is open unless the note says so. Add no facts, no other places, no numbers, "
+    "no prices and no advice that is not in the note. Answer with JSON only: an object that maps each id "
+    "to its rewritten note."
 )
 
 
