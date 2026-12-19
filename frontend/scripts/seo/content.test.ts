@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { reportUrl } from '../../src/config/reportForm.ts'
 import { ABOUT, homeDescription, inlineText, ISSUES_URL, PRIVACY, roundedDown } from '../../src/content/site'
 import { loadSiteData } from './data.ts'
 import { DEFAULT_SITE_URL } from './html.ts'
@@ -67,8 +68,10 @@ describe('About and Privacy', () => {
     )
     expect(html).toContain('<a href="https://github.com/kritikagarg17" rel="noopener noreferrer">')
     expect(html).toContain('<a href="https://www.linkedin.com/in/kritika-garg-108a26364/" rel="noopener noreferrer">')
-    expect(html).toContain(`<a href="${ISSUES_URL}" rel="noopener noreferrer">Open an issue</a>`)
-    expect(t).toContain('Found a mistake? Open an issue')
+    expect(html).toContain(`<a href="${ISSUES_URL}" rel="noopener noreferrer">open an issue on GitHub</a>`)
+    expect(html).toContain(`<a href="${reportUrl('General feedback', '/about').replace(/&/g, '&amp;')}" rel="noopener noreferrer">Report it</a>`)
+    expect(t).toContain('Found a mistake?')
+    expect(t).toContain('if you are a developer.')
     for (const label of ['Unverified', 'Spot-checked', 'Visited']) expect(t).toContain(label)
     for (const [, page] of htmlFiles) expect(root(page)).not.toMatch(/mailto:|[\w.+-]+@[\w-]+\.[a-z]{2,}/i)
   })

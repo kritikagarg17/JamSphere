@@ -32,14 +32,18 @@ async function ask(page: Page, question: string) {
   page.on('request', (r) => seen.push({ url: r.url(), body: r.postData() ?? '' }))
   await page.goto('/ask')
   await page.getByLabel('Your question').fill(question)
-  // core-api allows 6 questions a minute per address, and the whole suite shares one address: on 429, wait as
-  // long as Retry-After says and ask again.
+  // core-api allows 6 questions a minute per address, and the whole suite shares one address. On 429 the test
+  // waits exactly the Retry-After seconds the API sends (no fixed sleep), then asks again.
   for (let attempt = 0; attempt < 4; attempt++) {
     const reply = page.waitForResponse((r) => r.url().endsWith('/api/ask') && r.request().method() === 'POST')
     await page.getByRole('button', { name: 'Ask', exact: true }).click()
     const res = await reply
     if (res.status() !== 429) return seen
-    await page.waitForTimeout((Number(res.headers()['retry-after'] ?? 10) + 1) * 1000)
+    const wait = Number(res.headers()['retry-after'])
+    expect(Number.isInteger(wait) && wait > 0, 'a 429 from /api/ask carries Retry-After in seconds').toBe(true)
+    test.info().annotations.push({ type: 'ask-rate-limit-wait-s', description: String(wait) })
+    console.log(`[report.e2e] Ask rate limited: waiting the ${wait}s Retry-After`)
+    await page.waitForTimeout(wait * 1000)
   }
   throw new Error('Ask stayed rate limited')
 }
@@ -95,6 +99,20 @@ for (const vp of WIDTHS) {
       await expect(link).toHaveAttribute('target', '_blank')
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
       expect(prefill(await link.getAttribute('href'))).toEqual({ base: FORM, usp: 'pp_url', type: 'Wrong or outdated place detail', context: '/places/jubilee-park' })
+      await settle(page)
+      expect(await axeOnReportLinks(page)).toEqual([])
+      await expectNoSeriousA11y(page, info)
+    })
+
+    test('About: Report it with the page path only, GitHub kept for developers, axe clean', async ({ page }, info) => {
+      await page.goto('/about')
+      await page.getByRole('heading', { level: 1 }).waitFor()
+      const link = page.getByRole('main').getByRole('link', { name: /^Report it/ })
+      await expect(link).toHaveAttribute('target', '_blank')
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(prefill(await link.getAttribute('href'))).toEqual({ base: FORM, usp: 'pp_url', type: 'General feedback', context: '/about' })
+      await expect(page.getByRole('main').getByRole('link', { name: /open an issue on GitHub/ })).toBeVisible()
+      await expect(page.getByText('if you are a developer.')).toBeVisible()
       await settle(page)
       expect(await axeOnReportLinks(page)).toEqual([])
       await expectNoSeriousA11y(page, info)

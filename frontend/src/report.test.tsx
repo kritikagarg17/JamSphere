@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ASK_REPORT_HINT } from './components/ReportLink'
 import { FEEDBACK_LABEL, Shell } from './components/Shell'
 import { clipContext, REPORT_CONTEXT_MAX, REPORT_FORM_ENTRIES, REPORT_FORM_URL, REPORT_TYPES, reportUrl } from './config/reportForm'
-import { ABOUT, PRIVACY, inlineText } from './content/site'
+import { ABOUT, ISSUES_URL, PRIVACY, REPORT_IT, inlineText } from './content/site'
+import { About } from './pages/About'
 import type { AskResponse } from './lib/api'
 import { Ask, ASK_REPORT_LABEL, NEAR_HEADING } from './pages/Ask'
 import { PLACE_REPORT_LABEL, PlaceDetail } from './pages/PlaceDetail'
@@ -190,6 +191,21 @@ describe('footer feedback link', () => {
     expect(params.get(REPORT_FORM_ENTRIES.type)).toBe('General feedback')
     expect(params.get(REPORT_FORM_ENTRIES.context)).toBe('/ask')
     expect(link.getAttribute('href')).not.toContain('private')
+  })
+})
+
+describe('About closing line', () => {
+  it('is a report link with the page path only, then GitHub for developers', () => {
+    renderWithRouter(<About />, { path: '/about', at: '/about?q=private' })
+    const link = screen.getByRole('link', { name: new RegExp(`^${REPORT_IT}`) })
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    const { params } = fields(link.getAttribute('href')!)
+    expect(params.get(REPORT_FORM_ENTRIES.type)).toBe('General feedback')
+    expect(params.get(REPORT_FORM_ENTRIES.context)).toBe('/about')
+    const line = link.closest('p')!
+    expect(line.textContent).toMatch(/^Found a mistake\? Report it.*, or open an issue on GitHub.* if you are a developer\.$/)
+    expect(within(line).getByRole('link', { name: /open an issue on GitHub/ })).toHaveAttribute('href', ISSUES_URL)
   })
 })
 

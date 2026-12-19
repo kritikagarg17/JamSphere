@@ -40,7 +40,8 @@ test('About and Privacy show their text, FAQ, footer and JSON-LD with JavaScript
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('About JamSphere')
   await expect(page.getByText(/^You have a day in Jamshedpur and a long list of places/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Do I need to log in?' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Open an issue', exact: true })).toHaveAttribute('href', 'https://github.com/kritikagarg17/JamSphere/issues')
+  await expect(page.getByRole('link', { name: 'open an issue on GitHub', exact: true })).toHaveAttribute('href', 'https://github.com/kritikagarg17/JamSphere/issues')
+  await expect(page.getByRole('link', { name: 'Report it', exact: true })).toHaveAttribute('href', /^https:\/\/docs\.google\.com\/forms\/.*entry\.2106870180=%2Fabout$/)
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents()
   expect(ld.map((t) => JSON.parse(t)['@type'])).toEqual(['FAQPage'])
 
