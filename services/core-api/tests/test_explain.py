@@ -176,6 +176,35 @@ def test_validator_allows_names_inside_plan_names():
     assert check("Lunch by Beldih Lake; confirm hours.", tmpl, stop(), names, ["Beldih Lake"]) is None
 
 
+@pytest.mark.parametrize("text", [
+    "Then walk on to Kalimati Riverside Fort after. Confirm hours.",   # an invented run, mid-sentence
+    "Stop at Dhalbhumgarh after. Confirm hours.",                      # one invented word, mid-sentence
+    "Sunset View Cafe is near. Confirm hours.",                        # a run of 2+ starting the sentence
+    "Great food. Kalimati Ghat is next. Confirm hours.",               # the same, after a full stop
+])
+def test_validator_rejects_names_the_data_does_not_know(text):
+    assert v(text) == "unknown_name"
+
+
+@pytest.mark.parametrize("text", [
+    "Lovely for heritage; confirm hours before you go. 11–22 min by cab from Fort.",
+    "Then Fort: confirm hours before you go.",                         # a run whose tail is a plan name
+    "Quiet on a Monday in December in Jamshedpur. Confirm hours.",     # weekday, month, the city
+    "Good for Kids and Seniors who like Heritage and Temples. Confirm hours.",  # groups and interests
+    "Take a Cab or a Shared Auto, 11–22 Min. Confirm hours.",         # transport and units
+    "Close to Bistupur & Northern Town. Confirm hours.",               # the start point
+    "Kalimati is a word that starts a sentence. Confirm hours.",       # one capitalised word starting a sentence
+])
+def test_validator_allows_safe_capitals(text):
+    assert v(text) is None
+
+
+def test_validator_allows_the_plan_zones():
+    names = NAMES + ["Telco & Birsanagar"]
+    assert check("Near Telco & Birsanagar. Confirm hours.", TEMPLATE, stop(), names, ALL) is None
+    assert check("Near Telco & Birsanagar. Confirm hours.", TEMPLATE, stop(), NAMES, ALL) == "unknown_name"
+
+
 # --- LlmExplainer fallbacks (fake transport) -----------------------------------------
 
 class Fake:

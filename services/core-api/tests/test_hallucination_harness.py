@@ -1,7 +1,6 @@
 """S4-5: the hallucination harness. 100 seeded plans, three ways each, against the real place data.
 
-Two known defects are pinned with strict xfail, so CI stays green while they are open and fails the day
-they are fixed until the marker is removed. See docs/sprint-4-eval.md.
+See docs/sprint-4-eval.md for the numbers.
 """
 import copy
 import logging
@@ -77,35 +76,22 @@ def test_every_lie_type_is_injected(summary):
     assert all(n >= 10 for n in summary["lies"]["injected"].values())
 
 
-def test_every_lie_except_an_invented_name_is_caught(summary):
-    missed = {m["type"] for m in summary["lies"]["missed"]}
-    assert missed <= {"invented_place"}
-    # A lie that got through is shown, and the reason check flags every one of them.
-    assert summary["modes"]["liar"]["reason_violations"] == summary["lies"]["missed_total"]
+def test_every_injected_lie_is_caught_and_never_shown(summary):
+    assert summary["lies"]["missed_total"] == 0, summary["lies"]["missed"][:5]
+    assert summary["lies"]["caught_total"] == summary["lies"]["injected_total"]
+    assert summary["modes"]["liar"]["reason_violations"] == 0
+    assert summary["modes"]["liar"]["ai_reasons"] == 0
 
 
-def test_the_only_plan_violation_is_the_hidden_lunch_wait(summary):
-    assert kinds(v for v in summary["violations"] if v["check"] == "plan") <= {"wait"}
-    assert {v["mode"] for v in summary["violations"] if v["check"] == "reason"} <= {"liar"}
-
-
-@pytest.mark.xfail(strict=True, reason="known: explain.validate only knows names in the data, so an invented "
-                                       "place name passes (docs/sprint-4-eval.md, finding 1)")
-def test_all_injected_lies_are_caught(summary):
-    assert summary["lies"]["missed_total"] == 0
-
-
-@pytest.mark.xfail(strict=True, reason="known: the free lunch slot reports wait_minutes 0 even when the visitor "
-                                       "arrives long before 12:30 (docs/sprint-4-eval.md, finding 2)")
-def test_no_plan_violations(summary):
-    assert not [v for v in summary["violations"] if v["problem"].startswith("wait")]
+def test_no_plan_violations_in_any_mode(summary):
+    assert summary["violations_total"] == 0, summary["violations"][:5]
 
 
 def test_cli_exit_code_and_json(tmp_path):
     out = tmp_path / "s.json"
     code = h.main(["--cases", "20", "--json", str(out)])
     assert out.exists()
-    assert code in (0, 1)
+    assert code == 0
 
 
 # --- the checks catch what they claim to (each is fed a broken plan) ---------------------------------

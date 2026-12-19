@@ -324,7 +324,7 @@ def _stop_out(order, p, kind, arrive, begin, depart, win):
     if p is None:
         return {"order": order, "kind": "lunch", "id": None, "name": config.LUNCH_BREAK_NAME, "zone": None,
                 "access": None, "arrive": hhmm(arrive), "visit_start": hhmm(begin), "depart": hhmm(depart),
-                "wait_minutes": 0, "visit_minutes": depart - begin, "open_window": None}
+                "wait_minutes": begin - arrive, "visit_minutes": depart - begin, "open_window": None}
     return {"order": order, "kind": kind, "id": p["id"], "name": p.get("name"), "zone": p["zone"],
             "access": p.get("access"), "arrive": hhmm(arrive), "visit_start": hhmm(begin), "depart": hhmm(depart),
             "wait_minutes": begin - arrive, "visit_minutes": depart - begin,

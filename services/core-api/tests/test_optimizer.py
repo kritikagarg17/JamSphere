@@ -637,3 +637,25 @@ def test_day_whose_places_open_late_takes_lunch_first_then_leaves_later():
     # Lunch near the start point, then leave in time to reach the first place as it opens.
     assert m(r["suggested_departure"]) == m("16:00") - r["legs"][1]["minutes"]["high"]
     assert len(ids(r)) == 3 and not any(d["reason"] == "lunch" for d in r["dropped"])
+
+
+def test_free_lunch_shows_the_real_free_time_from_the_end_of_the_stop_before():
+    # A morning place, then nothing open until 13:30: the free lunch slot starts when that place (and its
+    # zero-minute "eat near here" leg) ends, and its wait is the real gap to 12:30, not 0.
+    morning = place("morning", hours=("09:00-11:00",), minutes=60, score=1.0)
+    later = place("later", hours=("13:30-17:00",), minutes=60, score=0.9)
+    r = plan([morning, later], day(start="09:00", end="17:00"), M)
+    i = next(k for k, s in enumerate(r["stops"]) if s["kind"] == "lunch")
+    slot, before = r["stops"][i], r["stops"][i - 1]
+    assert slot["id"] is None and before["id"] == "morning"
+    assert r["legs"][i]["minutes"]["high"] == 0
+    assert slot["arrive"] == before["depart"] != r["start"]
+    assert slot["visit_start"] == "12:30"
+    assert slot["wait_minutes"] == m("12:30") - m(before["depart"]) > 0
+
+
+def test_free_lunch_first_counts_its_wait_from_the_day_start():
+    late = [place(f"e{i}", hours=("16:00-21:00",), minutes=30, score=1 - i / 10) for i in range(3)]
+    r = plan(late, day(start="12:00", end="20:00"), M)
+    slot = lunch(r)
+    assert slot["arrive"] == "12:00" and slot["visit_start"] == "12:30" and slot["wait_minutes"] == 30

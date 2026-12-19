@@ -875,6 +875,37 @@ describe('lunch stop', () => {
     expect(within(map).queryByText(/Not on the map/)).toBeNull()
   })
 
+  it('shows the free time before a free lunch from when the stop before ends, not from the day start', async () => {
+    const early = (s: Stop) =>
+      json(
+        response({
+          itinerary: {
+            start: '08:00',
+            stops: [
+              stop({ id: 'fixture-garden', order: 1, arrive: '09:15', visit_start: '09:15', depart: '10:30', lat: 22.8, lng: 86.18 }),
+              s,
+              stop({ id: 'fixture-tower', order: 3, arrive: '14:00', visit_start: '14:00', depart: '15:00', lat: 22.81, lng: 86.19 }),
+            ],
+            legs: [leg(), leg({ mode: 'none', mode_reason: 'lunch near where you are: no travel', minutes: { low: 0, high: 0 }, fare_inr: { low: 0, high: 0 } }), leg(), leg()],
+          },
+        }),
+      )
+    const { user } = await renderPlan(() => early({ ...free, wait_minutes: 120 }))
+    await fillAndBuild(user)
+    const plan = await screen.findByRole('region', { name: 'Your plan' })
+    const card = within(plan).getByRole('heading', { name: 'Lunch break' }).closest('article') as HTMLElement
+    expect(card).toHaveTextContent('Free time 10:30–12:30 (2 h) before lunch.')
+    expect(card).not.toHaveTextContent('08:00')
+  })
+
+  it('shows no free time line when lunch starts on arrival', async () => {
+    const { user } = await renderPlan(() => lunchDay({ ...free, arrive: '12:30', wait_minutes: 0 }))
+    await fillAndBuild(user)
+    const plan = await screen.findByRole('region', { name: 'Your plan' })
+    const card = within(plan).getByRole('heading', { name: 'Lunch break' }).closest('article') as HTMLElement
+    expect(card).not.toHaveTextContent(/Free time \d/)  // the sr-only "Free time." label stays
+  })
+
   it('shows lunch at a food place like any stop: pin, hours, verification and a lunch tag', async () => {
     const dosa = stop({
       id: 'fixture-dosa', order: 2, kind: 'lunch', arrive: '12:35', visit_start: '12:35', depart: '13:20', visit_minutes: 45,
