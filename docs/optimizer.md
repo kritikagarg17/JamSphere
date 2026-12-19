@@ -61,11 +61,21 @@ Between zones, the first rule that holds **and** has a numeric fare on that rout
 
 So shared auto is only used when the route has a numeric shared fare. Each leg carries `mode`, `mode_reason`, `minutes` and `fare_inr` (low and high), `fare_note` (such as "via Sakchi"), and `verification` from the matrix (`estimated` for walks and same-zone hops). The total fare is the sum of the legs: cab and auto fares are per vehicle, shared auto is per person, and entry fees are not included.
 
+## Lunch (`planner/config.py`)
+A day longer than six hours (end minus start) gets one lunch stop that starts between 12:30 and 14:00 and lasts 45 minutes, or the food place's own visit time if that is longer. Lunch does not count toward `max_stops`. After the search picks the visits, lunch is fitted in this order, re-timing the whole day each time with the same rules (opening hours, waits, travel, end time):
+
+1. A food stop already in the plan, moved to the position where it falls in the lunch window.
+2. The ranked food places (`category` contains `food`, regular hours only: `exterior_only` and `event_based` places are never lunch), best score first, at the position that finishes earliest. The place must be open for the whole lunch.
+3. A free slot named "Lunch break": no place, no venue, no travel (a leg with `mode` `none` and 0 minutes), eaten near the previous stop.
+
+If none fits, the lowest-ranked visit is dropped (reason `lunch`, with a note) and step 1-3 run again. The loop always ends: it stops when one visit is left, and then the plan keeps all its visits with no lunch and a note. A day that does not reach the window (starts after 14:00, or ends before 13:15) or has no visits gets no lunch; the first case gets a note. Shared plans (`plan_sequence`) never reorder, add or drop places for lunch: a food stop of the plan becomes lunch only where it already is, else the free slot, else a note. `constraints["lunch"] = False` turns lunch off (used by tests of the search itself).
+
 ## Output
-`suggested_departure` (equals `start` unless the first stop opens late), `stops` (order, arrive, visit_start, depart, wait_minutes, open_window, access, score), `objective`, `travel_minutes_high`, `legs` (one more than stops: the last one returns to `end_zone`), `total_fare_inr`, `total_score`, `finish`, `dropped` and `notes`.
+`suggested_departure` (equals `start` unless the first stop opens late), `stops` (order, kind, arrive, visit_start, depart, wait_minutes, open_window, access, score; `kind` is `visit` or `lunch`, and the free lunch slot has `id`, `zone` and `open_window` null), `objective`, `travel_minutes_high`, `legs` (one more than stops: the last one returns to `end_zone`), `total_fare_inr`, `total_score`, `finish`, `dropped` and `notes`.
 
 ## Known limits
 - The penalty counts minutes, not rupees. A cheap long ride and an expensive short one cost the same, and fare only breaks ties.
 - 0.003 per minute is a judgement call. Before the penalty, the Wednesday seniors-and-kids demo went to Burudih Lake for ₹3,625–5,048; with it, it stays in town for ₹967–1,600.
 - A long wait is only allowed before the first stop. Between stops the 30-minute limit still holds, so a mid-day gap (for example a place that reopens at 16:00) is not filled with waiting.
-- Matrix times don't depend on the mode, and there are no meal breaks or rest stops.
+- Matrix times don't depend on the mode, and there are no rest stops besides lunch.
+- Lunch is fitted after the search, not inside it, so a plan that is better with lunch in mind can be missed. Before the free slot, a lunch wait follows the 30-minute rule; the free slot may start after any gap.

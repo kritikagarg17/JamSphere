@@ -60,7 +60,8 @@ def post(c, payload):
 
 
 def ids(data):
-    return [s["id"] for s in data["itinerary"]["stops"]]
+    """Visit stops only; lunch stops have their own tests."""
+    return [s["id"] for s in data["itinerary"]["stops"] if s["kind"] == "visit"]
 
 
 PLACES = [
@@ -232,15 +233,20 @@ def test_end_to_end_real_data_ai_service_stopped():
     d = r.get_json()
     assert d["source"] == "baseline"
     it = d["itinerary"]
-    assert 1 <= len(it["stops"]) <= 5
+    visits = [s for s in it["stops"] if s["kind"] == "visit"]
+    assert 1 <= len(visits) <= 5  # lunch does not count toward max_stops
+    assert sum(s["kind"] == "lunch" for s in it["stops"]) == 1  # a 9-hour day always gets lunch
     assert len(it["legs"]) == len(it["stops"]) + 1
     assert it["finish"] <= "18:00" and it["stops"][0]["arrive"] >= "09:00"
     places = {p["id"]: p for p in app.config["PLACE_REPOSITORY"].list()}
     for s in it["stops"]:
+        if s["id"] is None:  # the free lunch slot names no place
+            assert s["kind"] == "lunch" and s["name"] == "Lunch break"
+            continue
         assert s["id"] in places  # never invent places
         assert places[s["id"]]["access"] != "event_based"
         assert s["verification"] == places[s["id"]]["verification"]
-    assert sum(d["verification_mix"].values()) == len(it["stops"])
+    assert sum(d["verification_mix"].values()) == sum(s["id"] is not None for s in it["stops"])
     for a, b in zip(it["stops"], it["stops"][1:]):
         assert a["depart"] <= b["arrive"]
 
@@ -249,6 +255,9 @@ def test_stops_carry_place_coordinates_for_the_map():
     d = post(client(PLACES), body()).get_json()
     by_id = {p["id"]: p for p in PLACES}
     for s in d["itinerary"]["stops"]:
+        if s["id"] is None:  # free lunch slot: no coordinates, so no map pin
+            assert (s["lat"], s["lng"]) == (None, None)
+            continue
         assert (s["lat"], s["lng"]) == (by_id[s["id"]]["lat"], by_id[s["id"]]["lng"])
 
 
@@ -267,3 +276,65 @@ def test_stop_coordinates_do_not_change_order_or_timing(monkeypatch):
     monkeypatch.setattr(service, "plan", spy)
     stops = post(client(PLACES), body()).get_json()["itinerary"]["stops"]
     assert seen["stops"] and [{k: s[k] for k in o} for s, o in zip(stops, seen["stops"])] == seen["stops"]
+
+
+# --- lunch ---------------------------------------------------------------------------
+
+LUNCH_PLACES = [place("fort", minutes=120), place("museum", minutes=120, lat=22.80),
+                place("dosa", tags=("food", "heritage"), category=["food"], hours=("11:00-22:00",), minutes=40,
+                      verification="spot-checked", last_verified="2026-11-02", verified_source="visit")]
+
+
+def lunch_stops(d):
+    return [s for s in d["itinerary"]["stops"] if s["kind"] == "lunch"]
+
+
+def test_every_stop_says_what_kind_it_is():
+    d = post(client(LUNCH_PLACES), body()).get_json()
+    assert {s["kind"] for s in d["itinerary"]["stops"]} <= {"visit", "lunch"}
+
+
+def test_short_day_has_no_lunch_stop():
+    d = post(client(LUNCH_PLACES), body(end_time="14:00")).get_json()
+    assert lunch_stops(d) == []
+
+
+def test_lunch_at_a_real_place_carries_its_details_like_any_stop():
+    d = post(client(LUNCH_PLACES), body(interests=["heritage", "food"])).get_json()
+    [stop] = lunch_stops(d)
+    assert stop["id"] == "dosa" and "12:30" <= stop["visit_start"] <= "14:00"
+    assert (stop["lat"], stop["lng"]) == (22.79, 86.18)
+    assert (stop["verification"], stop["last_verified"]) == ("spot-checked", "2026-11-02")
+    assert stop["open_window"] == "11:00-22:00"
+    assert d["verification_mix"]["spot-checked"] == 1
+
+
+def test_free_lunch_slot_names_no_place_and_has_no_pin():
+    d = post(client(LUNCH_PLACES[:2]), body()).get_json()
+    [stop] = lunch_stops(d)
+    assert stop["id"] is None and stop["name"] == "Lunch break"
+    assert stop["lat"] is None and stop["lng"] is None and stop["verification"] is None
+    assert sum(d["verification_mix"].values()) == len(ids(d))
+    assert any("free lunch break" in n for n in d["notes"])
+
+
+def test_lunch_stop_with_ai_service_down():
+    d = post(client(LUNCH_PLACES, ai_url=dead_url()), body()).get_json()
+    assert d["source"] == "baseline" and len(lunch_stops(d)) == 1
+
+
+def test_old_share_link_still_opens_and_gets_lunch():
+    # A link made before lunch existed: ids only, no kind. Same request shape as before.
+    r = post(client(LUNCH_PLACES), body(place_ids=["fort", "museum"], interests=[]))
+    assert r.status_code == 200
+    d = r.get_json()
+    assert ids(d) == ["fort", "museum"] and d["dropped"] == []
+    [stop] = lunch_stops(d)
+    assert stop["id"] is None and "12:30" <= stop["visit_start"] <= "14:00"
+
+
+def test_share_link_with_a_lunch_place_keeps_it_as_lunch():
+    d = post(client(LUNCH_PLACES), body(start_time="10:30", end_time="18:00", place_ids=["fort", "dosa", "museum"],
+                                        interests=[])).get_json()
+    assert [s["id"] for s in d["itinerary"]["stops"]] == ["fort", "dosa", "museum"]
+    assert lunch_stops(d)[0]["id"] == "dosa"

@@ -30,3 +30,17 @@ SAME_ZONE_HOP_REASON = "short auto hop inside the zone"
 
 MODES = ("walk", "shared_auto", "reserved_auto", "cab")
 FARE_NOTE = "Cab and reserved auto fares are per vehicle; shared auto is per person. Entry fees are not included."
+
+# Lunch: a day longer than LUNCH_MIN_DAY_MIN gets a lunch stop that starts between these times.
+# A food place from the ranked list is used if one fits (for at least LUNCH_MINUTES, or its own visit
+# time if longer); otherwise a free "Lunch break" slot with no place. See docs/optimizer.md.
+LUNCH_MIN_DAY_MIN = 6 * 60
+LUNCH_EARLIEST = 12 * 60 + 30
+LUNCH_LATEST = 14 * 60
+LUNCH_MINUTES = 45
+LUNCH_CATEGORY = "food"
+LUNCH_BREAK_NAME = "Lunch break"
+LUNCH_OUTSIDE_NOTE = "No lunch stop: your day does not reach the 12:30-14:00 lunch window."
+LUNCH_NO_FIT_NOTE = "No lunch stop: a 45-minute lunch could not fit between 12:30 and 14:00 without breaking the plan."
+LUNCH_DROPPED_NOTE = "To fit a 45-minute lunch, {names} {were} left out."
+LUNCH_FREE_NOTE = "No food place on your list fits at lunchtime, so the plan keeps a free lunch break: eat near where you are."

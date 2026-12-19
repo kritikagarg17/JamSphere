@@ -56,13 +56,17 @@ def build_itinerary(req, places, matrix, area_zone_map, ai_url, ai_timeout):
 
 def _response(req, result, extra_notes, ranked, counts, by_id):
     for s in result["stops"]:
+        if s["id"] is None:  # the free lunch slot: no place, so no place details and no map pin
+            s.update(area=None, verification=None, last_verified=None, verified_source=None,
+                     entry_fee_inr=None, lat=None, lng=None)
+            continue
         p = by_id[s["id"]]
         s.update(area=p.get("area"), verification=p.get("verification") or "unverified",
                  last_verified=p.get("last_verified"), verified_source=p.get("verified_source"),
                  entry_fee_inr=p.get("entry_fee_inr"), lat=p.get("lat"), lng=p.get("lng"))
     dropped = result.pop("dropped")
     notes = result.pop("notes") + extra_notes
-    mix = _verification_mix(result["stops"])
+    mix = _verification_mix([s for s in result["stops"] if s["id"] is not None])
     if mix["unverified"]:
         notes.append(config.UNVERIFIED_NOTE)
     if result["suggested_departure"] != result["start"]:
