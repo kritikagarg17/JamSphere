@@ -36,6 +36,19 @@ services:
       # reviewed commit (docs/ai-layer.md). A dashboard-only edit can be put back by the next Blueprint sync.
       - key: LLM_ENABLED
         value: "false"
+      # Ask: meaning-based retrieval with Cloudflare Workers AI embeddings (docs/ask.md). On: a question that word
+      # matching cannot answer is sent to Workers AI to be embedded (never stored). Needs data/note_vectors.json and
+      # the two Cloudflare variables below; without them Ask silently uses word matching. "false" turns it off.
+      - key: EMBEDDINGS_ENABLED
+        value: "true"
+      # Soft guard in memory on embedding calls (one per Ask question that word matching cannot answer).
+      - key: EMBED_DAILY_CAP
+        value: "500"
+      # Secrets: never in this file. Entered in the Render dashboard only, the same values as on ai-service.
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
 
   - type: web
     name: jamsphere-ai-service

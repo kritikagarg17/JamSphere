@@ -47,6 +47,17 @@ def pick(text, concepts, idf):
     return " ".join(sents[i] for i in sorted(keep))
 
 
+def around(text, index):
+    """The note's sentence at index, verbatim, with the sentence before it when it leans on that one."""
+    sents = sentences(text)
+    if not 0 <= index < len(sents):
+        return text.strip()
+    start = index
+    while start > 0 and _BACK_REFERENCE.match(sents[start]):
+        start -= 1
+    return " ".join(sents[start:index + 1])
+
+
 def _page_name(path):
     parts = [p for p in unquote(path).split("/") if p]
     if not parts:

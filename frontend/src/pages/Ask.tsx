@@ -5,7 +5,7 @@ import { Card } from '../components/Card'
 import { ICON } from '../components/icons'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
 import { ASK_EXAMPLES, ASK_MAX_CHARS } from '../content/ask'
-import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type AskNote, type AskResponse } from '../lib/api'
+import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type AskNearNote, type AskNote, type AskResponse } from '../lib/api'
 import { useReducedMotion } from '../lib/motion'
 import { Page } from './Page'
 
@@ -87,6 +87,52 @@ function NoteMeta({ note }: { note: AskNote }) {
   )
 }
 
+export const NEAR_HEADING = 'Closest topics we have notes on'
+
+/** No note answers the question, but a few came close: one button per topic, each opening that note's own short
+ * answer (verbatim). Says plainly that these are not an answer to what was asked. */
+function NearTopics({ near }: { near: AskNearNote[] }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const headingId = useId()
+  const panelId = useId()
+  const shown = near.find((n) => n.id === open)
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-3 border-t border-sepia/15 pt-4">
+      <h3 id={headingId} className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">
+        {NEAR_HEADING}
+      </h3>
+      <p className="text-sm text-sepia">They may not answer your question, but here is what we do know.</p>
+      <ul className="flex flex-wrap gap-2">
+        {near.map((n) => (
+          <li key={n.id}>
+            <button
+              type="button"
+              aria-expanded={open === n.id}
+              aria-controls={panelId}
+              onClick={() => setOpen((v) => (v === n.id ? null : n.id))}
+              className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium ${
+                open === n.id ? 'border-leaf bg-leaf text-white' : 'border-leaf/30 bg-leaf-soft text-leaf-deep hover:border-leaf'
+              }`}
+            >
+              {n.label}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div id={panelId} aria-live="polite">
+        {shown && (
+          <div className="flex flex-col gap-3 rounded-2xl border border-sepia/15 bg-white p-4">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">From our note on {shown.label}</p>
+            <p className="text-ink">{shown.excerpt || shown.text}</p>
+            <NoteMeta note={shown} />
+            <FullNote note={shown} />
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
 function Answer({ status }: { status: Status }) {
   if (status.kind === 'idle')
     return (
@@ -127,6 +173,7 @@ function Answer({ status }: { status: Status }) {
           We answer only from notes we have checked, so we would rather say so than guess. Try one of the questions here, or{' '}
           <Link to="/plan" className="text-leaf-deep underline underline-offset-4">plan your day</Link>.
         </p>
+        {data.near && data.near.length > 0 && <NearTopics near={data.near} />}
       </div>
     )
   const [top, ...more] = data.notes
@@ -257,7 +304,7 @@ export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }
             </ul>
           </div>
           <p className="text-sm text-sepia">
-            Answers come only from our notes, never from the open web. Your question is not stored or logged.{' '}
+            Answers come only from our notes, never from the open web. JamSphere does not store or log your question.{' '}
             <Link to="/privacy" className="text-leaf-deep underline underline-offset-4">Privacy</Link>
           </p>
         </Card>

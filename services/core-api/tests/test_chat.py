@@ -132,8 +132,9 @@ def test_a_note_that_cannot_change_has_no_caution(ask_one):
 ])
 def test_no_note_answers_exactly(ask_one, question):
     out = ask_one(question)
-    assert out == {"status": "no_note", "answer": "I don't have a note on that.", "notes": [],
-                   "ai": {"used": False, "fallback": None}}
+    assert {k: out[k] for k in ("status", "answer", "notes", "ai", "near")} == {
+        "status": "no_note", "answer": "I don't have a note on that.", "notes": [],
+        "ai": {"used": False, "fallback": None}, "near": []}
 
 
 def test_hindi_and_hinglish_find_the_same_note(ask_one):
@@ -405,7 +406,7 @@ def test_endpoint_answers_and_is_never_cached():
     r = make(rewriter=DisabledRewriter()).test_client().post("/api/ask", json={"question": "zoo timings"})
     assert r.status_code == 200 and r.headers["Cache-Control"] == "no-store"
     body = r.get_json()
-    assert set(body) == {"status", "answer", "notes", "ai"} and body["notes"][0]["id"] == "n08"
+    assert set(body) == {"status", "answer", "notes", "ai", "near", "retrieval"} and body["notes"][0]["id"] == "n08"
 
 
 @pytest.mark.parametrize("body, code", [

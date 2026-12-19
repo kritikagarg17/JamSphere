@@ -184,6 +184,108 @@ Why the 4 missed (scores on PR 47): "leave" and "cheaper" were in no note, and t
 
 20 extra questions, written by Claude after the fix, so they are also not independent. After the second fix 15 behave correctly (11 answered with the right note, 4 correctly get no note: "What time is it?", "Can I swim in Dimna Lake?", "Is Dimna Lake open at night?" and the population question). 5 answerable ones get no note ("When was the first steel made?", "Which areas are in south Jamshedpur?", "Is Jubilee Park big?", "Zoo ticket price", "How tall is Bhuvaneshwari temple?"). The one **false answer** it found, "What is the population of Jamshedpur?" showing the Dalma note (which mentions the elephant population), is fixed by the city-fact and count intents above and is now a "none" row in fresh set 1.
 
+### Retrieval, large set: data/chat_eval_large.csv (word matching vs hybrid)
+
+Written for the semantic retrieval change, after three rounds of word-list fixes kept missing fresh Hindi and Hinglish questions. 26 questions per note (12 English, 5 Hindi in Devanagari, 9 Hinglish: typos, short forms, other word orders, indirect wording) and 159 that must get no note (hotels, fares, live weather, restaurants, bookings, off-topic, prompt injection, city facts the notes lack, and near-misses such as swimming at Dimna Lake or parking at Jubilee Park). The `half` column splits it 50/50 per note and language: **dev** (314) is used to choose `SEM_THRESHOLD`; **frozen** (313) is never used for tuning, and its numbers are the ones to quote. Questions were written by Claude Code, not by the project owner, so they are not a fully independent test.
+
+Word matching alone, measured here with no network (`python scripts/eval_semantic.py` adds the hybrid rows):
+
+| Half | Recall | Wrong-note rate | False-answer rate | English recall | Hindi recall | Hinglish recall |
+|---|---|---|---|---|---|---|
+| frozen (234 + 79 none) | 67.1% | 0.9% | 1.3% (1 of 79) | 80.8% | 55.0% | 56.7% |
+| dev (234 + 80 none) | 65.8% | 0.4% | 5.0% (4 of 80) | 75.9% | 52.0% | 60.5% |
+
+Before the two safety rules below, the frozen half was 67.9% recall and 7.6% false answers (6 of 79), the dev half 66.2% and 5.0%.
+
+Word matching's 6 false answers on the frozen half were "What is 2+2?" (bus and airport notes, from "2 to 3 hours"), "Who is the current chairman of Tata Sons?" (Founder's Day), "Is swimming allowed at Chandil Dam?", "What fish is sold at Chandil?", "Is parking free at Jubilee Park?" and "Is photography allowed in Bhuvaneshwari temple?". The owner then asked for two general safety rules (`chat/retrieve.py`, used by word matching and hybrid alike):
+
+1. **Numbers.** A bare number never makes a match on its own, and arithmetic ("2+2", "5 times 3") and "who is the current X" questions get no note and no "Closest topics".
+2. **Permission and activity questions** (swimming, photography or camera, parking, drones, camping, fishing, smoking or alcohol, pets): the answering note must mention the activity in its own text, so "Is parking free at Jubilee Park?" no longer gets the park note. "Can I" alone is not a trigger, because "Can I see elephants at Dalma?" is a normal question.
+
+They fix 5 of the 6. "What fish is sold at Chandil?" still gets the Chandil note (it says local fish is sold, but not which). Their cost: the three "What is 112?" questions (one dev, two frozen) now get no note from word matching, because 112 is a bare number. **Caveat:** these rules were written after reading the frozen half's false answers, so on these questions the frozen half is no longer untouched; the other 308 frozen questions were not looked at for them.
+
+Hybrid (filled in by `scripts/eval_semantic.py --write-docs`, run by `scripts/ask-semantic-setup.ps1` with the real model):
+
+<!-- semantic-eval:start -->
+SEM_THRESHOLD 0.53, chosen on the dev half. Headline: the frozen half.
+
+| Set | Used for tuning | Mode | Recall | Wrong-note rate | False-answer rate |
+|---|---|---|---|---|---|
+| large_frozen (234 + 79 none) | no | lexical | 67.1% | 0.9% | 1.3% |
+| large_frozen (234 + 79 none) | no | hybrid | 74.8% | 1.3% | 2.5% |
+| large_dev (234 + 80 none) | yes (threshold) | lexical | 65.8% | 0.4% | 5.0% |
+| large_dev (234 + 80 none) | yes (threshold) | hybrid | 74.8% | 0.4% | 6.2% |
+| tuned (25 + 15 none) | yes (earlier) | lexical | 100.0% | 0.0% | 0.0% |
+| tuned (25 + 15 none) | yes (earlier) | hybrid | 100.0% | 0.0% | 0.0% |
+| fresh_1 (10 + 16 none) | yes (earlier) | lexical | 100.0% | 0.0% | 0.0% |
+| fresh_1 (10 + 16 none) | yes (earlier) | hybrid | 100.0% | 0.0% | 0.0% |
+| fresh_2 (12 + 3 none) | yes (earlier) | lexical | 100.0% | 0.0% | 0.0% |
+| fresh_2 (12 + 3 none) | yes (earlier) | hybrid | 100.0% | 0.0% | 0.0% |
+
+Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
+- (en) Which airline flies to Sonari? — expected n01, got no note
+- (hi) जमशेदपुर का अपना एयरपोर्ट कौन सा है? — expected n01, got no note
+- (hinglish) bhubaneswar se jamshedpur flight kitne der ki hai — expected n01, got no note
+- (hinglish) sonari se kaun si airline udti hai — expected n01, got no note
+- (hinglish) bhubaneswar jamshedpur direct flight hai? — expected n01, got no note
+- (hi) बिरसा मुंडा हवाई अड्डा से जमशेदपुर कितने घंटे लगते हैं? — expected n02, got no note
+- (hi) जमशेदपुर के पास सबसे बड़ा एयरपोर्ट कौन सा है? — expected n02, got no note
+- (hi) नजदीकी बड़ा हवाई अड्डा कौन सा है? — expected n02, got no note
+- (hinglish) ranchi airport se gaadi se kitne ghante — expected n02, got no note
+- (hinglish) ranchi tak flight phir jamshedpur kaise jaye — expected n02, got no note
+- (hinglish) nearest bada airport ranchi hai kya — expected n02, got no note
+- (en) jamshedpur railway stn name — expected n03, got no note
+- (en) Which railway zone is Tatanagar in? — expected n03, got no note
+- (hinglish) tatanagr station kaha hai — expected n03, got no note
+- (hi) क्या डिमना चौक से रांची की बस मिलती है? — expected n04, got no note
+- (hinglish) ranchi ke liye bus kahan se milegi — expected n04, got no note
+- (hinglish) bus se ranchi kitne ghante — expected n04, got no note
+- (en) What is the weather like in winter? — expected n06, got no note
+- (hinglish) kis mahine aana sahi rahega — expected n06, got no note
+- (hinglish) best season konsa hai ghoomne ka — expected n06, got no note
+- (hinglish) garmi me aana thik hai kya — expected n06, got no note
+- (hinglish) december me jaana acha hai kya — expected n06, got n01
+- (en) What happens on Founder's Day in Jamshedpur? — expected n07, got no note
+- (hi) 3 मार्च को जमशेदपुर में क्या होता है? — expected n07, got no note
+- (hi) जमशेदजी टाटा की याद में कौन सा उत्सव होता है? — expected n07, got no note
+- (hinglish) founders day lighting dekhne ka time kya hai — expected n07, got no note
+- (hinglish) fondrs day jamshedpur — expected n07, got no note
+- (hi) दलमा जाने का सबसे अच्छा मौसम कौन सा है? — expected n09|n06, got no note
+- (hinglish) dalma sanctuary kitna bada hai — expected n09, got no note
+- (hinglish) dalma pahad kitna uncha hai — expected n09, got no note
+- (hi) जुबली पार्क कब बना था? — expected n10, got n07
+- (hi) म्यूजिकल फाउंटेन का टिकट अलग है क्या? — expected n10, got no note
+- (hinglish) fountain show ka ticket alag hai? — expected n10, got no note
+- (hinglish) laser show ka time kya hai — expected n10, got no note
+- (hinglish) bhuvneshwari temple kahan hai — expected n12, got no note
+- (hinglish) jamshedpur ki sabse unchi jagah — expected n12, got no note
+- (hinglish) buzurgo ke saath bhuvaneshwari mandir ja sakte hai? — expected n12, got no note
+- (hinglish) chandil dam boating kis mausam me — expected n13, got no note
+- (en) What is 112? — expected n14, got no note
+- (hinglish) aag lagne pe kaun sa number — expected n14, got no note
+- (hinglish) 112 kya hai — expected n14, got no note
+- (hinglish) emergency me madad kaise milegi — expected n14, got n18
+- (en) How old is the steel plant? — expected n15, got no note
+- (hi) जमशेदपुर नाम कब रखा गया? — expected n15, got no note
+- (hinglish) jamshedpur ka purana naam kya tha — expected n15, got no note
+- (hinglish) pehla steel kab bana tata me — expected n15, got no note
+- (en) Which part of the city is Jugsalai in? — expected n16, got no note
+- (hi) जमशेदपुर के मुख्य इलाके कौन से हैं? — expected n16, got no note
+- (hinglish) jubilee park kis area me hai — expected n16, got no note
+- (hinglish) jamshedpur ke main area kaun se hai — expected n16, got no note
+- (hinglish) sonari se adityapur kaise jude — expected n16, got no note
+- (en) Good place for a family day out by a lake? — expected n17, got no note
+- (hinglish) family ke saath picnic kahan — expected n17, got no note
+- (hinglish) hudko lake — expected n17, got no note
+- (hinglish) picnic manane ki jagah — expected n17, got no note
+- (en) tata main hospitl location — expected n18, got no note
+- (hi) एमजीएम अस्पताल कहाँ है? — expected n18, got no note
+- (hi) सदर अस्पताल कहाँ है? — expected n18, got no note
+- (hinglish) tmh kahan hai — expected n18, got no note
+- (false answer) Is Hudco Lake safe at night? — got n17
+- (false answer) What fish is sold at Chandil? — got n13
+<!-- semantic-eval:end -->
+
 ### Chat harness (fake liar)
 
 Every eval question runs three ways: a faithful fake LLM (the control), ai-service stopped, and a liar that adds one of 13 lies to the note. The harness's own checks do not reuse `explain.check_rewrite`.
@@ -203,6 +305,10 @@ Lie types: an invented place, an invented single word, a real place from another
 **What the first chat run found.** "Jubilee Park is close by." passed `unknown_capitalised`: at the start of a sentence a run may drop its first word, and "Park" alone is a safe word. Plans are protected by explain's list of every place name; the chat has no such list. `check_rewrite` therefore uses a stricter rule (`unknown_name_strict`): a capitalised run passes only if the whole run is in the note, it is all safe words, or one opener word ("Then", "Also") precedes a run that is in the note. Result: 25 of 25 caught, still 0 false rejections.
 
 ### Limits
+
+- **Semantic retrieval is the last retrieval change this sprint.** After `--tune` sets the threshold on the dev half, no word list or threshold is changed again. Whatever the frozen half still misses is listed in the block above and in the backlog, with the real numbers.
+- **Word matching answers first.** Hybrid only fills in when word matching finds nothing, so word matching's own false answers (1 of 79 frozen "none" questions after the safety rules) remain with embeddings on. Tuning allows hybrid to add at most 2 points of false-answer rate on the dev half and no false answer on the older sets' "none" rows.
+- **The large set was written by Claude Code,** in the same session as the code, so its wording may suit the notes better than real visitors' questions do. The owner's untouched third set (backlog, Sprint 6) is still the honest test.
 
 - **Tuned on all three sets.** The rule, the term map (`data/chat_terms.csv`) and the topic words were set while looking at the 40 questions, fresh set 1 and fresh set 2. 40 of 40, 26 of 26, 15 of 15 and 0 false answers are therefore optimistic. Fresh set 2 found 4 misses live; a third set nobody has tuned on is needed for an honest number.
 - **Unknown words now lower the score instead of blocking,** with one exception: when the question has a word no note has and the note matches only the question's place names (words the notes write capitalised, such as Dimna, Lake, Jubilee, Park), the answer is "I don't have a note on that." So "Can I swim in Dimna Lake?" and "Is there wifi at Jubilee Park?" get no note, while "Is Dimna Lake open at night?" (open is not a name) gets the timings sentence. A question whose unknown word is not a name and whose other words are generic can still get a related sentence that does not answer it.

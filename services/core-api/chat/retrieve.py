@@ -47,6 +47,53 @@ TOPIC_WORDS = {
 }
 DOC_STOP = frozenset()  # stop words are dropped by english_tokens, before stemming
 
+# Question-level blocks, read from the question text itself: arithmetic ("2+2", "5 times 3") and "who is the
+# current X" (office holders change; the notes name none). Such a question never gets a note or near topics.
+_ARITHMETIC = re.compile(r"\d\s*[+*/×÷=^]\s*\d|\d+\s+(?:plus|minus|times|multiplied by|divided by)\s+\d+", re.I)
+_WHO = re.compile(r"\b(?:who|kaun)\b|कौन", re.I)
+_CURRENT = re.compile(r"\b(?:current|currently|present|abhi|now)\b|वर्तमान|मौजूदा|अभी", re.I)
+_OFFICE = re.compile(r"\b(?:current|present)\s+(?:chairman|chairperson|ceo|md|president|mayor|mla|mp|minister|"
+                     r"dc|collector|head|director|owner|chief|governor|commissioner)\b", re.I)
+
+# Yes/no permission questions about an activity ("Can I swim...", "Is photography allowed...", "Is parking
+# free..."): the answering note must itself mention the activity, read in its own text (not stemmed, so parking
+# is never the "Park" of Jubilee Park). Question words -> words the note must contain one of.
+_ACTIVITIES = [
+    (re.compile(r"\bswim|\btair(?:na|ne)?\b|\bnahan[ae]\b|तैर|नहान|नहाना", re.I), ("swim",)),
+    (re.compile(r"\bphoto|\bcamera|फोटो|कैमरा", re.I), ("camera", "photo")),
+    (re.compile(r"\bparking\b|पार्किंग", re.I), ("parking",)),
+    (re.compile(r"\bdrones?\b|ड्रोन", re.I), ("drone",)),
+    (re.compile(r"\bcamp(?:ing)?\b", re.I), ("camp",)),
+    (re.compile(r"\bfishing\b", re.I), ("fishing",)),
+    (re.compile(r"\bsmok(?:e|ing)\b|\balcohol\b|\bliquor\b|\bsharab\b|\bdaru\b", re.I),
+     ("smok", "alcohol", "liquor")),
+    (re.compile(r"\b(?:pets?|dogs?)\b", re.I), ("pet", "dog")),
+]
+
+
+def question_block(text):
+    """"arithmetic" or "current_office" when the question itself is one the notes never answer, else None."""
+    if _ARITHMETIC.search(text):
+        return "arithmetic"
+    if _OFFICE.search(text) or (_WHO.search(text) and _CURRENT.search(text)):
+        return "current_office"
+    return None
+
+
+def focus_words(text):
+    """For a permission or activity question, the word groups the answering note must contain (one of each)."""
+    return [need for pattern, need in _ACTIVITIES if pattern.search(text)]
+
+
+def lacks_focus(note, focus):
+    low = note.text.lower()
+    return any(not any(w in low for w in need) for need in focus)
+
+
+def _number_only(concept):
+    """A bare number ("2", "112"): never a match on its own."""
+    return all(t.isdigit() for t in concept)
+
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
@@ -92,10 +139,17 @@ class Retriever:
             # A matched concept counts with the idf of the word the note actually has, so a broad alias
             # ("what time" -> time, timing, open) cannot borrow a rare word's weight through a common one.
             hits = [c for c in concepts if any(t in vec for t in c)]
+            if all(_number_only(c) for c in hits):
+                hits = []  # bare numbers alone never make a match ("What is 2+2?" and "2 to 3 hours")
             evidence = sum(max(self.idf[t] for t in c if t in vec) for c in hits)
             cosine = sum(w * vec.get(t, 0.0) for t, w in q.items())
             out.append(Match(note, evidence / total, evidence, cosine, len(hits)))
         return sorted(out, key=lambda m: (-m.coverage, -m.cosine))
+
+    def near(self, concepts, floor):
+        """Notes the question's words come close to (coverage at least floor), best first, unblocked."""
+        return [m.note for m in self.scores(concepts)
+                if m.matched and m.coverage >= floor and not self.blocked(concepts, m.note)]
 
     def same_sentence(self, concepts, note):
         """How many of the question's concepts the note's best single sentence has."""
@@ -110,13 +164,21 @@ class Retriever:
         matched = [c for c in concepts if c and any(t in vec for t in c)]
         return bool(unknown) and all(any(t in self.names for t in c) for c in matched)
 
-    def blocked(self, concepts, note):
-        """The strict intent that stops this note from answering, or None (see STRICT)."""
+    @staticmethod
+    def intent_block(concepts):
+        """The strict intent that stops every note from answering (hotel, taxi, live weather...), or None."""
         words = {t for c in concepts for t in c}
         if words & _ALWAYS_BLOCK:
             return "no_note_topic"
         if words & _TODAY and words & _SEASON:
             return "live_weather"
+        return None
+
+    def blocked(self, concepts, note):
+        """The strict intent that stops this note from answering, or None (see STRICT)."""
+        if found := self.intent_block(concepts):
+            return found
+        words = {t for c in concepts for t in c}
         if words & _PRICE and not (_PRICE_EVIDENCE & set(self.vectors[self.notes.index(note)])):
             return "no_price_in_note"
         return None
