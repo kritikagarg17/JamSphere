@@ -49,7 +49,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - S4-2 (CC) Validation step: reject any place ID not in the database
 - S4-3 (CC) core-api to ai-service client with timeout and fallback (itinerary without explanations)
 - S4-4 (CC) RAG chat over curated local notes (YOU write the notes: transport, seasons, tips)
-- S4-5 (CC) Hallucination test harness over 100 generated itineraries
+- [x] S4-5 (CC) Hallucination test harness over 100 generated itineraries (see `docs/sprint-4-eval.md`; 2 open findings)
 - S4-6 (CC) Natural-language query parser and voice search (browser speech to text feeds the same parser)
 **Done when:** the planner works with ai-service stopped, and zero invented places appear in tests.
 

@@ -20,3 +20,4 @@ frontend/.env.local
 
 # Local security audit report, never committed
 AUDIT.md
+services/core-api/eval.json
