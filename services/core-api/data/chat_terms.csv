@@ -1,0 +1,316 @@
+word,language,maps_to
+what,en,stop
+whats,en,stop
+where,en,stop
+how,en,stop
+which,en,stop
+who,en,stop
+why,en,stop
+can,en,stop
+could,en,stop
+do,en,stop
+does,en,stop
+did,en,stop
+should,en,stop
+will,en,stop
+to,en,stop
+from,en,stop
+by,en,stop
+at,en,stop
+about,en,stop
+tell,en,stop
+know,en,stop
+get,en,stop
+there,en,stop
+much,en,stop
+many,en,stop
+and,en,stop
+or,en,stop
+if,en,stop
+you,en,stop
+your,en,stop
+has,en,stop
+have,en,stop
+was,en,stop
+were,en,stop
+take,en,stop
+takes,en,stop
+best way,en,stop
+good,en,stop
+need,en,stop
+city,en,stop
+when,en,time date month
+far,en,km
+distance,en,km
+how far,en,km
+timings,en,time timing open
+timing,en,time timing open
+hours,en,time timing open
+fee,en,fee entry
+fees,en,fee entry
+ticket,en,entry ticket
+tickets,en,entry ticket
+entry fee,en,fee entry
+flight,en,airport flight
+flights,en,airport flight
+fly,en,airport flight
+plane,en,airport flight
+trains,en,train
+railway station,en,railway station
+rail,en,railway train
+calcutta,en,kolkata
+bus stand,en,bus
+buses,en,bus
+emergency,en,emergency
+ambulance,en,ambulance emergency
+police,en,police emergency
+doctor,en,hospital
+hospitals,en,hospital
+founders day,en,founder day
+founder's day,en,founder day
+illumination,en,illumination light
+lights,en,illumination light
+lighting,en,illumination light
+festival,en,founder day illumination
+climate,en,season
+season,en,season
+summer,en,hot
+rain,en,monsoon
+rains,en,monsoon
+rainy,en,monsoon
+winter,en,winter
+founded,en,founder
+founder,en,founder
+history,en,history
+elephants,en,elephant
+wildlife,en,wildlife sanctuary
+boat,en,boating
+boats,en,boating
+neighbourhoods,en,area
+neighborhoods,en,area
+areas,en,area
+क्या,hi,stop
+कैसे,hi,stop
+कहाँ,hi,stop
+कहां,hi,stop
+कौन,hi,stop
+कौनसा,hi,stop
+कौन सा,hi,stop
+कितना,hi,stop
+कितनी,hi,stop
+कितने,hi,stop
+से,hi,stop
+तक,hi,stop
+पर,hi,stop
+और,hi,stop
+हो,hi,stop
+होता,hi,stop
+होती,hi,stop
+था,hi,stop
+सकते,hi,stop
+सकता,hi,stop
+ये,hi,stop
+यह,hi,stop
+वो,hi,stop
+कोई,hi,stop
+बारे,hi,stop
+लिए,hi,stop
+जाएं,hi,stop
+जाऊं,hi,stop
+जाने,hi,stop
+घूमने,hi,stop
+मिलेगा,hi,stop
+मिलता,hi,stop
+मिलती,hi,stop
+कैसा,hi,stop
+कैसी,hi,stop
+अच्छा,hi,stop
+सबसे,hi,stop
+बताइए,hi,stop
+बताइये,hi,stop
+बताओ,hi,stop
+शहर,hi,stop
+पहुंचे,hi,reach
+पहुंचें,hi,reach
+पहुंचना,hi,reach
+हवाई अड्डा,hi,airport flight
+हवाई अड्डे,hi,airport flight
+एयरपोर्ट,hi,airport flight
+फ्लाइट,hi,airport flight
+उड़ान,hi,airport flight
+स्टेशन,hi,railway station
+रेलवे स्टेशन,hi,railway station
+रेलवे,hi,railway station
+ट्रेन,hi,train
+रेल,hi,railway train
+बस,hi,bus
+बस अड्डा,hi,bus
+बस स्टैंड,hi,bus
+कोलकाता,hi,kolkata
+हावड़ा,hi,howrah
+रांची,hi,ranchi
+भुवनेश्वर,hi,bhubaneswar
+दिल्ली,hi,delhi
+दूरी,hi,km
+दूर,hi,km
+समय,hi,time
+कब,hi,time date month
+सबसे अच्छा समय,hi,best time
+गर्मी,hi,hot
+सर्दी,hi,winter
+सर्दियों,hi,winter
+ठंड,hi,winter
+बारिश,hi,monsoon
+मानसून,hi,monsoon
+चिड़ियाघर,hi,zoo zoological
+चिड़िया घर,hi,zoo zoological
+टिकट,hi,entry ticket
+प्रवेश,hi,entry
+खुला,hi,open
+खुलता,hi,open
+बंद,hi,closed
+सोमवार,hi,monday
+हाथी,hi,elephant
+अभयारण्य,hi,sanctuary
+बांध,hi,dam
+डैम,hi,dam
+नाव,hi,boating
+नौका,hi,boating
+अस्पताल,hi,hospital
+अस्पतालों,hi,hospital
+डॉक्टर,hi,hospital
+पुलिस,hi,police emergency
+एम्बुलेंस,hi,ambulance emergency
+आपातकाल,hi,emergency
+इमरजेंसी,hi,emergency
+नंबर,hi,number
+स्थापना दिवस,hi,founder day
+संस्थापक,hi,founder
+रोशनी,hi,illumination light
+इतिहास,hi,history
+नाम,hi,named
+इलाके,hi,area
+इलाका,hi,area
+जुबली पार्क,hi,jubilee park
+डिमना,hi,dimna
+डिमना लेक,hi,dimna lake
+दलमा,hi,dalma
+चांडिल,hi,chandil
+भुवनेश्वरी,hi,bhuvaneshwari
+टेल्को,hi,telco
+साकची,hi,sakchi
+हुडको,hi,hudco
+टाटानगर,hi,tatanagar
+सोनारी,hi,sonari
+kya,hinglish,stop
+kaise,hinglish,stop
+kaisa,hinglish,stop
+kaisi,hinglish,stop
+kahan,hinglish,stop
+kaha,hinglish,stop
+kaun,hinglish,stop
+kaunsa,hinglish,stop
+kitna,hinglish,stop
+kitni,hinglish,stop
+kitne,hinglish,stop
+se,hinglish,stop
+tak,hinglish,stop
+par,hinglish,stop
+aur,hinglish,stop
+ho,hinglish,stop
+hota,hinglish,stop
+hoti,hinglish,stop
+tha,hinglish,stop
+sakte,hinglish,stop
+sakta,hinglish,stop
+ye,hinglish,stop
+yeh,hinglish,stop
+wo,hinglish,stop
+koi,hinglish,stop
+bare,hinglish,stop
+baare,hinglish,stop
+liye,hinglish,stop
+jaye,hinglish,stop
+jaaye,hinglish,stop
+jayein,hinglish,stop
+jaun,hinglish,stop
+jaane,hinglish,stop
+ghumne,hinglish,stop
+milega,hinglish,stop
+milta,hinglish,stop
+milti,hinglish,stop
+accha,hinglish,stop
+acha,hinglish,stop
+achha,hinglish,stop
+sabse,hinglish,stop
+bataiye,hinglish,stop
+shahar,hinglish,stop
+pahunche,hinglish,reach
+pahuche,hinglish,reach
+pahunchna,hinglish,reach
+hawai adda,hinglish,airport flight
+hawai adde,hinglish,airport flight
+hawai jahaz,hinglish,airport flight
+rail,hinglish,railway train
+bus adda,hinglish,bus
+doori,hinglish,km
+duri,hinglish,km
+door,hinglish,km
+samay,hinglish,time
+kab,hinglish,time date month
+sabse accha samay,hinglish,best time
+sabse acha samay,hinglish,best time
+sabse accha time,hinglish,best time
+sabse acha time,hinglish,best time
+garmi,hinglish,hot
+sardi,hinglish,winter
+sardiyon,hinglish,winter
+thand,hinglish,winter
+barish,hinglish,monsoon
+baarish,hinglish,monsoon
+chidiyaghar,hinglish,zoo zoological
+chidiya ghar,hinglish,zoo zoological
+khula,hinglish,open
+khulta,hinglish,open
+band,hinglish,closed
+somvar,hinglish,monday
+haathi,hinglish,elephant
+hathi,hinglish,elephant
+bandh,hinglish,dam
+naav,hinglish,boating
+nav,hinglish,boating
+aspatal,hinglish,hospital
+haspatal,hinglish,hospital
+number,hinglish,number
+sthapna diwas,hinglish,founder day
+sthapna divas,hinglish,founder day
+roshni,hinglish,illumination light
+naam,hinglish,named
+ilaka,hinglish,area
+ilake,hinglish,area
+get to,en,reach
+travel to,en,reach
+reach,en,reach
+zoo,en,zoo zoological
+big,en,larger
+bigger,en,larger
+biggest,en,larger
+major,en,larger
+nearest,en,stop
+near,en,stop
+close,en,stop
+celebrate,en,celebrate celebration
+celebrated,en,celebrate celebration
+celebration,en,celebrate celebration
+मिलाएं,hi,stop
+मिलाऊं,hi,stop
+करें,hi,stop
+करूं,hi,stop
+दिखते,hi,stop
+दिखता,hi,stop
+dikhte,hinglish,stop
+dikhta,hinglish,stop
+dial,en,stop
+call,en,stop
+milaye,hinglish,stop
+karein,hinglish,stop
