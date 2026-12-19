@@ -192,14 +192,25 @@ export const ABOUT: ContentPage = {
       },
       {
         question: 'How do I report a mistake?',
-        answer: [{ href: ISSUES_URL, text: 'Open an issue on GitHub' }, ' with the place name and what is wrong.'],
+        answer: [
+          'Use Report a wrong or missing answer under an Ask answer, Report a problem with this place on a place page, or Send feedback at the bottom of any page. Each opens our Google Form in a new tab with the kind of report chosen and the page, or your Ask question, filled in. Nothing is sent until you press Submit there. Reports go through Google Forms. The form has no name or email field: we collect only what you type into it. The owner of JamSphere reads every report, and reports are kept in Google Forms until the owner has reviewed them. If you prefer GitHub, ',
+          { href: ISSUES_URL, text: 'open an issue there' },
+        ],
       },
     ],
   },
 }
 
-/** The closing line on About. */
-export const MISTAKE_LINE: Inline[] = ['Found a mistake? ', { href: ISSUES_URL, text: 'Open an issue' }]
+/** The closing line on About. `reportHref` is the feedback form address (src/config/reportForm.ts, type General
+ * feedback, page path only); it is passed in because this file has no imports. */
+export const REPORT_IT = 'Report it'
+export const mistakeLine = (reportHref: string): Inline[] => [
+  'Found a mistake? ',
+  { href: reportHref, text: REPORT_IT },
+  ', or ',
+  { href: ISSUES_URL, text: 'open an issue on GitHub' },
+  ' if you are a developer.',
+]
 
 /* ---- Privacy ------------------------------------------------------------------------------------ */
 
@@ -272,6 +283,14 @@ export const PRIVACY: ContentPage = {
         { kind: 'p', parts: ['A question you type on Ask is sent to our server, matched against our own short notes, and answered. JamSphere does not store or log it, does not tie it to you, and does not keep the answer. Nothing about it stays on this device.'] },
         { kind: 'p', parts: ['Our server first matches the words of your question against our notes. If the words find no note, the question text is sent to Cloudflare Workers AI to be embedded: turned into a list of numbers that we compare with our notes to find one with the same meaning. Only the question text is sent, not your IP address or anything else about you. JamSphere does not store or log the question; Cloudflare processes it under its own terms. If we switch this off, your question never leaves our server.'] },
         { kind: 'p', parts: ['When the AI wording option is on, only the matching note (our own text) is sent to Cloudflare Workers AI to be worded more plainly; your question is not part of that request. We check that wording against the note, and show the note as written if anything was added.'] },
+      ],
+    },
+    {
+      id: 'privacy-reports',
+      heading: 'Reports and feedback',
+      blocks: [
+        { kind: 'p', parts: ['The Report and Send feedback links open our Google Form in a new tab. Reports go through Google Forms, not through JamSphere’s servers, and Google handles them under its own terms. The link fills in the kind of report and the page you were on; on Ask it also fills in your question. That text is only inside the link’s address: JamSphere does not send, store or log it, and nothing reaches the form until you press Submit there.'] },
+        { kind: 'p', parts: ['The form has no name or email field. We collect only what you type into it. The owner of JamSphere reads the reports, and they are kept in Google Forms until the owner has reviewed them.'] },
       ],
     },
     {

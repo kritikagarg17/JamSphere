@@ -7,6 +7,7 @@ import { formatDate, formatFee, formatMinutes } from '../../src/lib/format.ts'
 import { hoursSummary } from '../../src/lib/hours.ts'
 import { storySources } from '../../src/lib/sources.ts'
 import { excerpt } from '../../src/story/excerpt.ts'
+import { reportUrl } from '../../src/config/reportForm.ts'
 import {
   ABOUT,
   articleLd,
@@ -16,7 +17,7 @@ import {
   faqLd,
   homeDescription,
   isExternal,
-  MISTAKE_LINE,
+  mistakeLine,
   placeCrumbs,
   PRIVACY,
   websiteLd,
@@ -258,7 +259,7 @@ export function aboutPage(): Snapshot {
     name: ABOUT.name,
     description: ABOUT.description,
     jsonLd: () => (ABOUT.faq ? [faqLd(ABOUT.faq.items)] : []),
-    body: contentHtml(ABOUT) + `<p class="ssg-mono">${inlineHtml(MISTAKE_LINE)}</p>`,
+    body: contentHtml(ABOUT) + `<p class="ssg-mono">${inlineHtml(mistakeLine(reportUrl('General feedback', '/about')))}</p>`,
   }
 }
 

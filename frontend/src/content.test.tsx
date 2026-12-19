@@ -51,7 +51,8 @@ describe('About and Privacy read the same in the app and the prerendered page', 
     expect(gh).toHaveAttribute('href', 'https://github.com/kritikagarg17')
     expect(gh).toHaveAttribute('rel', 'noopener noreferrer')
     expect(screen.getByRole('link', { name: /Kritika on LinkedIn/ })).toHaveAttribute('href', 'https://www.linkedin.com/in/kritika-garg-108a26364/')
-    expect(screen.getAllByRole('link').find((a) => a.textContent?.startsWith('Open an issue') && !a.textContent.includes('GitHub'))!).toHaveAttribute('href', 'https://github.com/kritikagarg17/JamSphere/issues')
+    const closing = screen.getByText(/if you are a developer/).closest('p')!
+    expect(within(closing).getByRole('link', { name: /open an issue on GitHub/ })).toHaveAttribute('href', 'https://github.com/kritikagarg17/JamSphere/issues')
     expect(document.body.innerHTML).not.toMatch(/mailto:|[\w.+-]+@[\w-]+\.[a-z]{2,}/i)
   })
 })

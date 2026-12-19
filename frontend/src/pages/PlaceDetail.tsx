@@ -8,6 +8,7 @@ import { EmptyState } from '../components/EmptyState'
 import { Feature } from '../components/Feature'
 import { ICON } from '../components/icons'
 import { PlaceMap } from '../components/map/lazy'
+import { ReportLink } from '../components/ReportLink'
 import { PhotoGallery } from '../components/PhotoGallery'
 import { Postmark } from '../components/Postmark'
 import { Skeleton } from '../components/Skeleton'
@@ -34,10 +35,14 @@ function nowText(s: OpenState): string | null {
   return null
 }
 
+export const PLACE_REPORT_LABEL = 'Report a problem with this place'
+
 /** Place detail: photos with credits, practical facts, the sourced story and the Last verified postmark. */
 export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pick<ApiClient, 'place'>; now?: Date }) {
   const { id = '' } = useParams()
-  const fromPlan = cameFromPlan(useLocation().state)
+  const location = useLocation()
+  const fromPlan = cameFromPlan(location.state)
+  const pathname = location.pathname
   const [now] = useState(() => nowProp ?? new Date())
   const [loaded, setLoaded] = useState<Loaded | null>(null)
 
@@ -131,6 +136,7 @@ export function PlaceDetail({ client = defaultApi, now: nowProp }: { client?: Pi
               Unverified: nobody has checked these details yet. Confirm the hours and fee before you go.
             </p>
           )}
+          <ReportLink type="Wrong or outdated place detail" context={pathname} label={PLACE_REPORT_LABEL} />
           <Feature name="report">
             <Button variant="secondary" icon={<Flag {...ICON} />}>
               Report a change
