@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ASK_EXAMPLES, ASK_MAX_CHARS } from './content/ask'
 import { ApiError, UNREACHABLE, type AskResponse } from './lib/api'
-import { Ask, ASK_BUSY, ASK_FAILED } from './pages/Ask'
+import { Ask, ASK_BUSY, ASK_FAILED, NEAR_HEADING } from './pages/Ask'
 
 const ZOO = 'Tata Steel Zoological Park is open Tuesday to Sunday, 9 AM to 5 PM, and is closed on Mondays.'
 const ZOO_FULL = `${ZOO} Entry is Rs 50 for adults and Rs 30 for children aged 3 to 12.`
@@ -132,5 +132,40 @@ describe('Ask', () => {
     await userEvent.type(screen.getByLabelText('Your question'), '   {Enter}')
     expect(client.ask).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Ask' })).toBeDisabled()
+  })
+
+  it('a near miss offers the closest topics as buttons; a tap shows that note, never an answer to the question', async () => {
+    const LAKE = 'Dimna Lake is a man-made lake about 13 km from the city, built under Tata Steel on the Kharkai river.'
+    const LAKE_LINK = { url: 'https://www.incredibleindia.gov.in/dimna', label: 'incredibleindia.gov.in · dimna' }
+    const lake = {
+      id: 'n11', topic: 'main_sites', text: `${LAKE} It has boating.`, excerpt: LAKE, sources: [LAKE_LINK.url],
+      source_links: [LAKE_LINK], date_checked: '2026-12-19', checked: 'checked 19 Dec 2026', can_change: true,
+      caution: 'This can change, please confirm before you go.', score: 0, label: 'Dimna Lake',
+    }
+    const chandil = { ...lake, id: 'n13', label: 'Chandil Dam', excerpt: 'Chandil Dam is about 22 km north.', text: 'Chandil Dam is about 22 km north.' }
+    setup(async () => ({ ...noNote, near: [lake, chandil] }))
+    await userEvent.type(screen.getByLabelText('Your question'), 'Can I swim in Dimna Lake?{Enter}')
+    expect(await screen.findByText("I don't have a note on that.")).toBeInTheDocument()
+    const section = screen.getByRole('region', { name: NEAR_HEADING })
+    const button = within(section).getByRole('button', { name: 'Dimna Lake' })
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(within(section).queryByText(LAKE)).toBeNull()
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(within(section).getByText(LAKE)).toBeInTheDocument()
+    expect(within(section).getByText('From our note on Dimna Lake')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: /incredibleindia/ })).toBeInTheDocument()
+    expect(section).not.toHaveTextContent(/swim/i)
+    await userEvent.click(within(section).getByRole('button', { name: 'Chandil Dam' }))
+    expect(within(section).queryByText(LAKE)).toBeNull()
+    expect(within(section).getByText('Chandil Dam is about 22 km north.')).toBeInTheDocument()
+  })
+
+  it('no near topics means no buttons', async () => {
+    setup(async () => ({ ...noNote, near: [] }))
+    await userEvent.type(screen.getByLabelText('Your question'), 'hotel{Enter}')
+    await screen.findByText("I don't have a note on that.")
+    expect(screen.queryByText(NEAR_HEADING)).toBeNull()
   })
 })

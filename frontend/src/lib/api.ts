@@ -277,12 +277,22 @@ export interface AskNote {
   score: number
 }
 
+/** A note that came close to a question it could not answer: its short label and its own verbatim short answer. */
+export interface AskNearNote extends AskNote {
+  /** For example "Railway station", "Zoo", "Dalma". */
+  label: string
+}
+
 export interface AskResponse {
   status: 'answered' | 'no_note'
   /** The top note's excerpt as written, its checked AI wording when ai.used, or "I don't have a note on that." */
   answer: string
   notes: AskNote[]
   ai: { used: boolean; fallback: string | null }
+  /** no_note only: up to 3 "Closest topics we have notes on". Not an answer to the question. */
+  near?: AskNearNote[]
+  /** words: word matching; hybrid: word matching, then meaning (embeddings). fallback says why hybrid was not used. */
+  retrieval?: { mode: 'words' | 'hybrid'; fallback: string | null }
 }
 
 export const INTERESTS_TIMEOUT_MS = 4_000
