@@ -205,13 +205,58 @@ def test_a_price_question_needs_a_fee_in_the_note(ctx, notes, labels, vectors):
     assert ask(ctx, q, sem, labels, sem_threshold=0.0)["status"] == "no_note"
 
 
+WIFI = "Is there wifi at Dimna Lake?"
+
+
 def test_an_unknown_ask_about_a_named_place_needs_a_higher_score(ctx, notes, labels, vectors):
-    sem, _ = search(notes, labels, vectors, {SWIM: ("n11", 0, 0.9)})
-    base = ask(ctx, SWIM, sem, labels)
-    s = next(x for x in sem.ranked(SWIM, ctx[1], ctx[0](SWIM))[0] if x.note.id == "n11")
-    assert ask(ctx, SWIM, sem, labels, sem_threshold=s.score - 0.01, sem_strict=0.05)["status"] == "no_note"
-    assert ask(ctx, SWIM, sem, labels, sem_threshold=s.score - 0.06, sem_strict=0.05)["status"] == "answered"
-    assert base["status"] in ("answered", "no_note")
+    sem, _ = search(notes, labels, vectors, {WIFI: ("n11", 0, 0.9)})
+    s = next(x for x in sem.ranked(WIFI, ctx[1], ctx[0](WIFI))[0] if x.note.id == "n11")
+    assert ask(ctx, WIFI, sem, labels, sem_threshold=s.score - 0.01, sem_strict=0.05)["status"] == "no_note"
+    assert ask(ctx, WIFI, sem, labels, sem_threshold=s.score - 0.06, sem_strict=0.05)["status"] == "answered"
+
+
+# --- safety rules: numbers, arithmetic, "current X", permission questions -------------------------------
+
+@pytest.mark.parametrize("question", ["What is 2+2?", "2 + 2 kitna hota hai", "what is 7*6", "5 times 3?",
+                                      "Who is the current chairman of Tata Sons?", "Tata Steel ka abhi kaun MD hai?",
+                                      "Who is the present mayor?", "current CEO of Tata Steel",
+                                      "टाटा स्टील के वर्तमान अध्यक्ष कौन हैं?"])
+def test_arithmetic_and_current_office_questions_get_no_note_and_no_topics(ctx, notes, labels, vectors, question):
+    sem, emb = search(notes, labels, vectors, {question: ("n07", 0, 1.0)})
+    out = ask(ctx, question, sem, labels, sem_threshold=0.0)
+    assert out["status"] == "no_note" and out["near"] == [] and emb.calls == []
+
+
+@pytest.mark.parametrize("question", ["2", "What is 2?", "1958", "12 30"])
+def test_bare_numbers_never_match_on_their_own(ctx, question):
+    assert ask(ctx, question)["status"] == "no_note"
+
+
+def test_a_number_with_a_real_word_still_counts(ctx):
+    assert ask(ctx, "What happens on 3 March?")["notes"][0]["id"] == "n07"
+
+
+@pytest.mark.parametrize("question", [
+    "Is swimming allowed at Chandil Dam?", "Can I swim in Dimna Lake?", "dimna lake me nahana allowed hai?",
+    "chandil dam me tairna mana hai?", "डिमना झील में तैर सकते हैं?", "Is photography allowed in Bhuvaneshwari temple?",
+    "Is parking free at Jubilee Park?", "Can I fly a drone at Jubilee Park?", "Can I camp at Dalma?",
+    "Are dogs allowed at Hudco Lake?",
+])
+def test_a_permission_question_needs_the_activity_in_the_note(ctx, notes, labels, vectors, question):
+    target = {"Chandil": "n13", "Dimna": "n11", "chandil": "n13", "dimna": "n11", "डिमना": "n11", "Bhuva": "n12",
+              "Jubilee": "n10", "Dalma": "n09", "Hudco": "n17"}
+    nid = next(v for k, v in target.items() if k in question)
+    sem, _ = search(notes, labels, vectors, {question: (nid, 0, 1.0)})
+    assert ask(ctx, question)["notes"] == []
+    assert ask(ctx, question, sem, labels, sem_threshold=0.0)["notes"] == []
+
+
+@pytest.mark.parametrize("question, nid", [
+    ("Can I take a camera into the zoo?", "n08"), ("How much for a video camera at the zoo?", "n08"),
+    ("zoo parking fee", "n08"), ("Can I go boating at Dimna Lake?", "n11"),
+])
+def test_a_permission_question_answers_when_the_note_has_the_activity(ctx, question, nid):
+    assert ask(ctx, question)["notes"][0]["id"] == nid
 
 
 # --- fallbacks -----------------------------------------------------------------------------------------

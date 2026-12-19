@@ -192,10 +192,17 @@ Word matching alone, measured here with no network (`python scripts/eval_semanti
 
 | Half | Recall | Wrong-note rate | False-answer rate | English recall | Hindi recall | Hinglish recall |
 |---|---|---|---|---|---|---|
-| frozen (234 + 79 none) | 67.9% | 0.9% | 7.6% (6 of 79) | 80.8% | 57.5% | 57.8% |
-| dev (234 + 80 none) | 66.2% | 0.4% | 5.0% (4 of 80) | 75.9% | 54.0% | 60.5% |
+| frozen (234 + 79 none) | 67.1% | 0.9% | 1.3% (1 of 79) | 80.8% | 55.0% | 56.7% |
+| dev (234 + 80 none) | 65.8% | 0.4% | 5.0% (4 of 80) | 75.9% | 52.0% | 60.5% |
 
-Word matching's false answers on the frozen half: "What is 2+2?" (bus and airport notes, from "2 to 3 hours"), "Who is the current chairman of Tata Sons?" (Founder's Day), "Is swimming allowed at Chandil Dam?", "What fish is sold at Chandil?", "Is parking free at Jubilee Park?", "Is photography allowed in Bhuvaneshwari temple?". Hybrid answers only after word matching finds nothing, so these stay; per the sprint rule they are not patched (see Limits and the backlog).
+Before the two safety rules below, the frozen half was 67.9% recall and 7.6% false answers (6 of 79), the dev half 66.2% and 5.0%.
+
+Word matching's 6 false answers on the frozen half were "What is 2+2?" (bus and airport notes, from "2 to 3 hours"), "Who is the current chairman of Tata Sons?" (Founder's Day), "Is swimming allowed at Chandil Dam?", "What fish is sold at Chandil?", "Is parking free at Jubilee Park?" and "Is photography allowed in Bhuvaneshwari temple?". The owner then asked for two general safety rules (`chat/retrieve.py`, used by word matching and hybrid alike):
+
+1. **Numbers.** A bare number never makes a match on its own, and arithmetic ("2+2", "5 times 3") and "who is the current X" questions get no note and no "Closest topics".
+2. **Permission and activity questions** (swimming, photography or camera, parking, drones, camping, fishing, smoking or alcohol, pets): the answering note must mention the activity in its own text, so "Is parking free at Jubilee Park?" no longer gets the park note. "Can I" alone is not a trigger, because "Can I see elephants at Dalma?" is a normal question.
+
+They fix 5 of the 6. "What fish is sold at Chandil?" still gets the Chandil note (it says local fish is sold, but not which). Their cost: the three "What is 112?" questions (one dev, two frozen) now get no note from word matching, because 112 is a bare number. **Caveat:** these rules were written after reading the frozen half's false answers, so on these questions the frozen half is no longer untouched; the other 308 frozen questions were not looked at for them.
 
 Hybrid (filled in by `scripts/eval_semantic.py --write-docs`, run by `scripts/ask-semantic-setup.ps1` with the real model):
 
@@ -224,7 +231,7 @@ Lie types: an invented place, an invented single word, a real place from another
 ### Limits
 
 - **Semantic retrieval is the last retrieval change this sprint.** After `--tune` sets the threshold on the dev half, no word list or threshold is changed again. Whatever the frozen half still misses is listed in the block above and in the backlog, with the real numbers.
-- **Word matching answers first.** Hybrid only fills in when word matching finds nothing, so word matching's own false answers (6 of 79 frozen "none" questions) remain with embeddings on. Tuning allows hybrid to add at most 2 points of false-answer rate on the dev half and no false answer on the older sets' "none" rows.
+- **Word matching answers first.** Hybrid only fills in when word matching finds nothing, so word matching's own false answers (1 of 79 frozen "none" questions after the safety rules) remain with embeddings on. Tuning allows hybrid to add at most 2 points of false-answer rate on the dev half and no false answer on the older sets' "none" rows.
 - **The large set was written by Claude Code,** in the same session as the code, so its wording may suit the notes better than real visitors' questions do. The owner's untouched third set (backlog, Sprint 6) is still the honest test.
 
 - **Tuned on all three sets.** The rule, the term map (`data/chat_terms.csv`) and the topic words were set while looking at the 40 questions, fresh set 1 and fresh set 2. 40 of 40, 26 of 26, 15 of 15 and 0 false answers are therefore optimistic. Fresh set 2 found 4 misses live; a third set nobody has tuned on is needed for an honest number.

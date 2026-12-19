@@ -44,11 +44,11 @@ urllib.request.urlopen = _fake
 RUNNER = '''
 param([string]$Python)
 function Read-Host { param([string]$Prompt, [switch]$AsSecureString)
-  if ($AsSecureString) { return (ConvertTo-SecureString "%s" -AsPlainText -Force) } else { return "%s" } }
-& "%s" -Python $Python
+  if ($AsSecureString) { return (ConvertTo-SecureString "@TOKEN@" -AsPlainText -Force) } else { return "@ACCOUNT@" } }
+& "@SCRIPT@" -Python $Python
 "exit=$LASTEXITCODE"
 "token-left=$([bool]$env:CLOUDFLARE_API_TOKEN) account-left=$([bool]$env:CLOUDFLARE_ACCOUNT_ID)"
-''' % (TOKEN, ACCOUNT, SCRIPT)
+'''.replace("@TOKEN@", TOKEN).replace("@ACCOUNT@", ACCOUNT).replace("@SCRIPT@", str(SCRIPT))
 
 
 @pytest.fixture(scope="module")
@@ -80,7 +80,7 @@ def run(fake_python, mode="ok", python=None):
     env.pop("CLOUDFLARE_ACCOUNT_ID", None)
     out = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(fake_python / "runner.ps1"),
                           "-Python", python or str(fake_python / "python")],
-                         capture_output=True, text=True, env=env, timeout=120)
+                         capture_output=True, text=True, env=env, timeout=120, check=False)
     text = out.stdout + out.stderr
     assert TOKEN not in text and ACCOUNT not in text
     assert "token-left=False account-left=False" in text  # removed from the session, even on failure

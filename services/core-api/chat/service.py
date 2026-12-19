@@ -1,6 +1,7 @@
 """answer(question): the Ask chat's whole answer. Never stores or logs the question or the answer."""
 from . import config
 from .excerpt import around, pick, source_links
+from .retrieve import focus_words, lacks_focus, question_block
 from .semantic import decide, near
 
 
@@ -60,6 +61,10 @@ def answer(question, terms, retriever, rewriter, rule=None, semantic=None, label
 
     answered: "answer" is the top note's excerpt (its best-matching sentences, verbatim; chat.excerpt), or the
     checked AI rewrite of that excerpt when ai.used. Each note also carries its full text.
+    Two safety rules come first: arithmetic and "who is the current X" questions get no note (retrieve.question_block),
+    and for a permission or activity question ("Can I swim...", "Is photography allowed...", "Is parking free...")
+    a note answers only if its own text mentions that activity (retrieve.focus_words).
+
     no_note: "answer" is exactly config.NO_NOTE and there are no notes. "near" lists up to config.NEAR_MAX notes
     that came close ("Closest topics we have notes on"), each with its label and its own verbatim short answer:
     it is not an answer to the question. Empty when a strict intent (hotel, taxi, live weather...) applies.
@@ -67,9 +72,10 @@ def answer(question, terms, retriever, rewriter, rule=None, semantic=None, label
     rule = rule or config.Rule()
     text = clean_question(question)
     concepts = terms(text)
-    if retriever.intent_block(concepts):
+    if question_block(text) or retriever.intent_block(concepts):
         return _no_note(retrieval=_retrieval("words", "not_needed"))
-    found = retriever.top(concepts, rule)
+    focus = focus_words(text)  # "Can I swim...?": the note must mention swimming itself
+    found = [(n, s) for n, s in retriever.top(concepts, rule) if not lacks_focus(n, focus)]
     mode, fallback = "words", "not_needed"
     if found:
         excerpts = [pick(n.text, concepts, retriever.idf) for n, _ in found]
@@ -78,7 +84,8 @@ def answer(question, terms, retriever, rewriter, rule=None, semantic=None, label
         if ranked is None:
             close = retriever.near(concepts, config.NEAR_LEX)[:config.NEAR_MAX]
             return _no_note(close, labels, concepts, retriever, _retrieval("words", fallback))
-        mode, chosen = "hybrid", decide(ranked, retriever, concepts, rule)
+        mode = "hybrid"
+        chosen = [x for x in decide(ranked, retriever, concepts, rule) if not lacks_focus(x.note, focus)]
         if not chosen:
             return _no_note(near(ranked, retriever, concepts, rule), labels, concepts, retriever,
                             _retrieval(mode, None))
