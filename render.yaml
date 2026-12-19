@@ -32,9 +32,10 @@ services:
       # Shared secret sent to ai-service; the same value as on jamsphere-ai-service (docs/deploy.md).
       - key: AI_SERVICE_TOKEN
         sync: false
-      # AI-assisted "Why this stop" wording: true or false, the same as on jamsphere-ai-service (docs/ai-layer.md).
+      # AI-assisted "Why this stop" wording. Off. To turn on, set "true" here AND on jamsphere-ai-service in one
+      # reviewed commit (docs/ai-layer.md). A dashboard-only edit can be put back by the next Blueprint sync.
       - key: LLM_ENABLED
-        sync: false
+        value: "false"
 
   - type: web
     name: jamsphere-ai-service
@@ -54,13 +55,16 @@ services:
       # Required: /recommend refuses every request without it. The same value as on jamsphere-core-api.
       - key: AI_SERVICE_TOKEN
         sync: false
-      # AI-assisted "Why this stop" wording (docs/ai-layer.md). Unset or false: off, no provider call.
+      # AI-assisted "Why this stop" wording (docs/ai-layer.md). Off: no provider call is made.
       - key: LLM_ENABLED
-        sync: false
+        value: "false"
       - key: LLM_PROVIDER
-        sync: false
+        value: cloudflare
+      # Soft guard in memory; resets at UTC midnight and on every restart. Real limit: Workers Free plan.
       - key: LLM_DAILY_CAP
-        sync: false
+        value: "15"
+      # Secrets: never in this file. Entered in the Render dashboard only (Environment). Render does not prompt
+      # for new sync: false keys on an existing Blueprint, so add these two by hand.
       - key: CLOUDFLARE_ACCOUNT_ID
         sync: false
       - key: CLOUDFLARE_API_TOKEN
