@@ -1194,3 +1194,49 @@ time kya hai,hinglish,clocktime
 अभी कितने बजे हैं,hi,clocktime
 कितने बजे हैं,hi,clocktime
 समय क्या हुआ है,hi,clocktime
+how many,en,howmany
+how many people,en,howmany
+how many tourists,en,howmany
+how many visitors,en,howmany
+how many km,en,km
+how many kilometres,en,km
+how many kilometers,en,km
+kitne log,hinglish,howmany
+kitne logon,hinglish,howmany
+kitne tourist,hinglish,howmany
+kitne haathi,hinglish,howmany
+kitne hathi,hinglish,howmany
+कितने लोग,hi,howmany
+population,en,cityfact
+aabadi,hinglish,cityfact
+abadi,hinglish,cityfact
+jansankhya,hinglish,cityfact
+आबादी,hi,cityfact
+जनसंख्या,hi,cityfact
+literacy,en,cityfact
+literacy rate,en,cityfact
+saksharta,hinglish,cityfact
+साक्षरता,hi,cityfact
+mayor,en,cityfact
+meyar,hinglish,cityfact
+महापौर,hi,cityfact
+crime,en,cityfact
+crime rate,en,cityfact
+apradh,hinglish,cityfact
+अपराध,hi,cityfact
+altitude,en,cityfact
+elevation,en,cityfact
+above sea level,en,cityfact
+area of jamshedpur,en,cityfact
+size of jamshedpur,en,cityfact
+how big is jamshedpur,en,cityfact
+jamshedpur kitna bada hai,hinglish,cityfact
+gdp,en,cityfact
+pin code,en,cityfact
+pincode,en,cityfact
+train ticket,en,train fare
+rail ticket,en,train fare
+gehri,hinglish,depth
+gehra,hinglish,depth
+गहरी,hi,depth
+गहरा,hi,depth

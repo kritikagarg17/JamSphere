@@ -9,6 +9,7 @@ note has keeps the highest idf, so "hotel price" covers little of any note, whil
 the zoo note. Ties are broken by the TF-IDF cosine. Retriever.top has the full "no note" rule.
 """
 import math
+import re
 from collections import Counter, namedtuple
 
 from .terms import english_tokens, norm_word
@@ -20,11 +21,13 @@ def _stems(words):
     return frozenset(norm_word(w) for w in words.split())
 
 
-# Strict intents. The notes have no hotels, taxis, bookings or live weather, so a question about them never gets a
-# note, however well its other words match ("clocktime" is the live clock: "what time is it"). A price, fare or
+# Strict intents. The notes have no hotels, taxis, bookings, live weather, counts ("how many") or facts about the city
+# as a whole (population, literacy, mayor, crime, altitude, size), so a question about them never gets a note, however
+# well its other words match ("population" is in the Dalma note, but about elephants). "clocktime" is the live clock
+# ("what time is it"). A price, fare or
 # "free" question gets a note only if that note itself has a fee word. Question words map to these English words
 # in data/chat_terms.csv.
-_ALWAYS_BLOCK = _stems("weather hotel taxi book clocktime")
+_ALWAYS_BLOCK = _stems("weather hotel taxi book clocktime howmany cityfact")
 _TODAY = _stems("today")
 _SEASON = _stems("monsoon hot winter degree season")
 _PRICE = _stems("price fare free")
@@ -44,6 +47,9 @@ TOPIC_WORDS = {
 DOC_STOP = frozenset()  # stop words are dropped by english_tokens, before stemming
 
 
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+
+
 def _unit(vec):
     norm = math.sqrt(sum(v * v for v in vec.values()))
     return {t: v / norm for t, v in vec.items()} if norm else {}
@@ -57,6 +63,9 @@ class Retriever:
         df = Counter(t for d in docs for t in set(d))
         self.idf = {t: math.log((1 + n) / (1 + c)) + 1.0 for t, c in df.items()}
         self.unknown_idf = math.log(1 + n) + 1.0
+        # Per note: the words of each sentence, plus the topic words, which belong to every sentence.
+        self.sentences = [[set(english_tokens(sent)) | set(english_tokens(TOPIC_WORDS.get(nt.topic, "")))
+                           for sent in _SENTENCE.split(nt.text)] for nt in self.notes]
         self.vectors = [_unit({t: (1.0 + math.log(c)) * self.idf[t] for t, c in Counter(d).items()}) for d in docs]
 
     @staticmethod
@@ -84,6 +93,11 @@ class Retriever:
             out.append(Match(note, evidence / total, evidence, cosine, len(hits)))
         return sorted(out, key=lambda m: (-m.coverage, -m.cosine))
 
+    def same_sentence(self, concepts, note):
+        """How many of the question's concepts the note's best single sentence has."""
+        i = self.notes.index(note)
+        return max((sum(1 for c in concepts if any(t in sent for t in c)) for sent in self.sentences[i]), default=0)
+
     def unknown_words(self, concepts):
         """The question's concepts that no note has a word for (swim, night, population...)."""
         return [c for c in concepts if c and not any(t in self.idf for t in c)]
@@ -104,8 +118,9 @@ class Retriever:
 
         The best note answers when no strict intent blocks it and either
           strong:   it covers at least rule.threshold of the question and rule.min_evidence idf, or
-          partial:  it covers at least rule.floor, matches at least rule.min_terms of the question's words,
-                    and leads the next note by rule.margin of coverage.
+          partial:  it covers at least rule.floor, matches at least rule.min_terms of the question's words and at
+                    least half of them, has rule.min_terms of them in one sentence, leads the next note by
+                    rule.margin of coverage, and the question has no word that no note has.
         A second note is shown when it covers as much and has at least rule.second_ratio of its cosine.
         """
         ranked = self.scores(concepts)
@@ -117,7 +132,10 @@ class Retriever:
         nxt = ranked[1] if len(ranked) > 1 else Match(None, 0.0, 0.0, 0.0, 0)
         lead = best.coverage - nxt.coverage >= rule.margin
         strong = best.coverage >= rule.threshold and best.evidence >= rule.min_evidence
+        concepts = [c for c in concepts if c]
         partial = (best.coverage >= rule.floor and best.matched >= rule.min_terms and lead
+                   and best.matched * 2 >= len(concepts)                        # at least half the content words
+                   and self.same_sentence(concepts, best.note) >= rule.min_terms  # used together, in one sense
                    and not self.unknown_words(concepts))
         if not (strong or partial):
             return []

@@ -128,7 +128,7 @@ cd services/core-api && python -m evaluation.chat_hallucination   # the fake lia
 
 Three expected ids were confirmed by hand against `local_notes.csv` (19 Dec 2026): the "nearest big airport" question (n02, Ranchi, versus n01, Sonari) and both bus-fare questions (none, though n04 is about Ranchi buses and gives no fare).
 
-### Retrieval, set 2: data/chat_eval_fresh.csv (fresh set 1, 15 questions)
+### Retrieval, set 2: data/chat_eval_fresh.csv (fresh set 1, 15 questions, plus 11 "none" rows)
 
 Written by the owner, not by Claude: 10 answerable (English and Hinglish) and 5 that must get no note (a taxi fare, a hotel, today's rain, a joke, and "Is Jubilee Park free to enter?", where n10 is also accepted because it says the fountain show is ticketed and states no fee). An expected id of `none|n10` means: no note, or only those notes.
 
@@ -140,22 +140,25 @@ Written by the owner, not by Claude: 10 answerable (English and Hinglish) and 5 
 
 Why the 9 failed before (top coverage against the 0.75 threshold): filler words that were not in the term map counted as unknown words with the highest idf and pulled coverage down: "get off" (0.61), "into" (0.50), "baje" (0.63), "seeing" (0.60), "lagta" and an unmapped "kitna time" (n03 0.66 ahead of n05 0.46), "avoid", "because" and "heat" (0.23), "something goes wrong" (0.19), "rehta" (0.59). "naam kisne rakha" matched nothing (n15 says "renamed").
 
+**Added after review: 11 "none" rows** that sound plausible but are not in the notes: population (English and Hinglish), literacy, mayor, crime rate, tourists per year, the city's area and altitude, a train ticket price, how many elephants are in Dalma, and how deep Dimna Lake is. Before the second fix 2 of these 11 got a note, both Dalma (population, how many elephants); after it 0 of 11 do. The 10 answerable questions still all pass (26 of 26 in all).
+
 **The after-fix number is also optimistic.** The fix was made while looking at these 15 questions, so fresh set 1 is now tuned too. A second fresh set, written by someone else and not looked at before it is scored, is needed for an honest number (backlog).
 
 ### The recall fix (no new dependency)
 
 - **Stemming** (`chat/terms.py`, `norm_word`): plural s/es/ies, -ing, -ed, a final e. Applied to notes and questions alike.
 - **Stop words**: a general list of English, Hindi and Hinglish question and filler words (what, which, should, kya, kitna, kaise, kab, bataiye, क्या, कैसे, because, avoid...), not only the words from these questions.
-- **Aliases** in `data/chat_terms.csv` for every note topic, in English, Hindi and Hinglish (reach, airport, station, bus, road, best time, season, festival, zoo, elephant, boating, timings, entry, temple, hill, nearby, emergency, hospital, history, name, steel...). Question vocabulary only, mapped to the English words the notes use; no facts. 1195 rows.
+- **Aliases** in `data/chat_terms.csv` for every note topic, in English, Hindi and Hinglish (reach, airport, station, bus, road, best time, season, festival, zoo, elephant, boating, timings, entry, temple, hill, nearby, emergency, hospital, history, name, steel...). Question vocabulary only, mapped to the English words the notes use; no facts. 1241 rows.
 - **The no-note rule** (`chat/config.py` `Rule`, `chat/retrieve.py` `top`). A note answers if no strict intent blocks it and either
   - *strong*: it covers at least 0.75 of the question and has at least 2.5 idf of evidence, or
   - *partial*: it covers at least 0.5, matches at least 2 of the question's words, leads the next note by at least 0.15 of coverage, and every question word is known to some note.
   A matched word counts with the idf of the word the note has, so a broad alias cannot borrow a rare word's weight.
-- **Strict intents**: weather, hotel, taxi, booking and the live clock ("what time is it") never get a note; "today" with a season word never does; a price, fare or "free" question gets a note only if that note has a fee word.
+- **Partial matches must be in one sense**: at least half of the question's content words must match, and at least 2 of them must be in the same sentence of the note (topic words count for every sentence).
+- **Strict intents**: weather, hotel, taxi, booking, the live clock ("what time is it"), counts ("how many", "kitne log") and facts about the city as a whole (population, literacy, mayor, crime, altitude, area, size) never get a note; "today" with a season word never does; a price, fare or "free" question (including "train ticket") gets a note only if that note has a fee word. "How many km" and "how many hours" still map to distance and travel time.
 
 ### What an unseen probe found (not in either file)
 
-20 extra questions, written by Claude after the fix, so they are also not independent. 14 behave correctly (11 answered with the right note, 3 correctly get no note: "What time is it?", "Can I swim in Dimna Lake?", "Is Dimna Lake open at night?"). 5 answerable ones get no note ("When was the first steel made?", "Which areas are in south Jamshedpur?", "Is Jubilee Park big?", "Zoo ticket price", "How tall is Bhuvaneshwari temple?"). One is a **false answer**: "What is the population of Jamshedpur?" shows the Dalma note, which mentions the elephant population. "Jamshedpur" is a filler word, so "population" is the only word left. It is not fixed, so as not to add a rule for one question; the second fresh set will show how often this happens.
+20 extra questions, written by Claude after the fix, so they are also not independent. After the second fix 15 behave correctly (11 answered with the right note, 4 correctly get no note: "What time is it?", "Can I swim in Dimna Lake?", "Is Dimna Lake open at night?" and the population question). 5 answerable ones get no note ("When was the first steel made?", "Which areas are in south Jamshedpur?", "Is Jubilee Park big?", "Zoo ticket price", "How tall is Bhuvaneshwari temple?"). The one **false answer** it found, "What is the population of Jamshedpur?" showing the Dalma note (which mentions the elephant population), is fixed by the city-fact and count intents above and is now a "none" row in fresh set 1.
 
 ### Chat harness (fake liar)
 

@@ -193,6 +193,31 @@ def test_a_word_no_note_has_needs_a_strong_match(ask_one, question):
     assert ask_one(question)["status"] == "no_note"
 
 
+@pytest.mark.parametrize("question", [
+    "What is the population of Jamshedpur?", "Jamshedpur ki aabadi kitni hai?", "जमशेदपुर की जनसंख्या कितनी है?",
+    "Who is the mayor of Jamshedpur?", "What is the altitude of Jamshedpur?", "How many elephants are there in Dalma?",
+    "How many people visit Jubilee Park?", "What is the crime rate in Jamshedpur?",
+])
+def test_city_facts_and_counts_never_get_a_note(ask_one, question):
+    assert ask_one(question)["status"] == "no_note"
+
+
+@pytest.mark.parametrize("question, note", [
+    ("How many km is Chandil?", "n13"), ("How many hours from Kolkata by train?", "n05"),
+    ("Dalma mein haathi hain kya?", "n09"),
+])
+def test_distance_and_hours_with_how_many_still_answer(ask_one, question, note):
+    assert note in [n["id"] for n in ask_one(question)["notes"]]
+
+
+def test_partial_match_needs_its_words_in_one_sentence():
+    notes = load_notes()
+    r, t = Retriever(notes), QuestionTerms()
+    n09 = next(n for n in notes if n.id == "n09")
+    assert r.same_sentence(t("Is Dalma good for seeing elephants?"), n09) == 2
+    assert r.same_sentence(t("Dalma winter population"), n09) < 3
+
+
 def test_partial_match_needs_two_terms_and_a_lead():
     notes = load_notes()
     r, t = Retriever(notes), QuestionTerms()
@@ -362,7 +387,7 @@ def test_eval_set_shape_and_numbers():
 
 def test_fresh_set_shape_and_no_false_answers():
     s = chat_eval.evaluate(path=chat_eval.FRESH_PATH)
-    assert s["questions"] == 15 and s["answerable"] == 10 and s["none"] == 5
+    assert s["questions"] == 26 and s["answerable"] == 10 and s["none"] == 16 and s["hit_rate"] == 1.0
     assert s["false_answer_rate"] == 0.0 and s["wrong_answers"] == 0
 
 
