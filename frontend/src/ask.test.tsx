@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { ASK_EXAMPLES, ASK_MAX_CHARS } from './content/ask'
 import { ApiError, UNREACHABLE, type AskResponse } from './lib/api'
-import { Ask, ASK_BUSY, ASK_FAILED, NEAR_HEADING } from './pages/Ask'
+import { Ask, ASK_BUSY, ASK_FAILED, ASK_REPORT_LABEL, NEAR_HEADING } from './pages/Ask'
 
 const ZOO = 'Tata Steel Zoological Park is open Tuesday to Sunday, 9 AM to 5 PM, and is closed on Mondays.'
 const ZOO_FULL = `${ZOO} Entry is Rs 50 for adults and Rs 30 for children aged 3 to 12.`
@@ -68,6 +68,41 @@ describe('Ask', () => {
     await userEvent.type(screen.getByLabelText('Your question'), 'hotel prices{Enter}')
     expect(await screen.findByText("I don't have a note on that.")).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /source/i })).toBeNull()
+  })
+
+  it('links a browsing question to Discover and Plan my day, and keeps the Report link', async () => {
+    const browse = "I don't have a note on that. Discover and Plan my day list places."
+    setup(async () => ({ ...noNote, answer: browse, links: [{ label: 'Discover', to: '/discover' }, { label: 'Plan my day', to: '/plan' }] }))
+    await userEvent.type(screen.getByLabelText('Your question'), 'places in bistupur{Enter}')
+    expect(await screen.findByText(browse)).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Where to find places' })
+    expect(within(nav).getByRole('link', { name: 'Discover' })).toHaveAttribute('href', '/discover')
+    expect(within(nav).getByRole('link', { name: 'Plan my day' })).toHaveAttribute('href', '/plan')
+    expect(within(nav).getAllByRole('link')).toHaveLength(2)
+    expect(screen.getByRole('link', { name: new RegExp(ASK_REPORT_LABEL) })).toBeInTheDocument()
+  })
+
+  it('never renders an unknown, external or look-alike link from the response', async () => {
+    const links = [
+      { label: 'Discover', to: 'https://evil.example/discover' }, { label: 'Plan', to: '//evil.example/plan' },
+      { label: 'Admin', to: '/admin' }, { label: 'Discover', to: '/discover/../admin' }, { label: 'x', to: '/plan?x=1' },
+      { label: 'x', to: 'javascript:alert(1)' }, { label: 'Click me', to: '/discover' },
+    ]
+    setup(async () => ({ ...noNote, links } as AskResponse))
+    await userEvent.type(screen.getByLabelText('Your question'), 'places{Enter}')
+    const nav = await screen.findByRole('navigation', { name: 'Where to find places' })
+    const shown = within(nav).getAllByRole('link')
+    expect(shown.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Discover', '/discover']])
+    expect(screen.queryByText('Click me')).toBeNull()
+    expect(document.querySelector('a[href*="evil"], a[href^="javascript"], a[href="/admin"]')).toBeNull()
+  })
+
+  it('shows no link row when every link in the response is unknown', async () => {
+    setup(async () => ({ ...noNote, links: [{ label: 'Evil', to: 'https://evil.example' }] }))
+    await userEvent.type(screen.getByLabelText('Your question'), 'places{Enter}')
+    expect(await screen.findByText("I don't have a note on that.")).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Where to find places' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Evil' })).toBeNull()
   })
 
   it('shows the best sentence first and the whole note behind an accessible toggle', async () => {

@@ -291,6 +291,9 @@ export interface AskResponse {
   ai: { used: boolean; fallback: string | null }
   /** no_note only: up to 3 "Closest topics we have notes on". Not an answer to the question. */
   near?: AskNearNote[]
+  /** no_note for a browsing or listing question only: Discover and Plan my day. The page shows only /discover and
+   *  /plan, matched by exact path (pages/Ask.tsx, askLinks); anything else here is ignored. */
+  links?: { label: string; to: string }[]
   /** words: word matching; hybrid: word matching, then meaning (embeddings). fallback says why hybrid was not used. */
   retrieval?: { mode: 'words' | 'hybrid'; fallback: string | null }
 }

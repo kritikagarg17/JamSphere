@@ -30,7 +30,8 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 QUESTIONS_PATH = DATA / "chat_eval_questions.csv"
 FRESH_PATH = DATA / "chat_eval_fresh.csv"
 FRESH2_PATH = DATA / "chat_eval_fresh2.csv"
-SETS = {"tuned": QUESTIONS_PATH, "fresh_1": FRESH_PATH, "fresh_2": FRESH2_PATH}
+LIVE_PATH = DATA / "chat_eval_live.csv"
+SETS = {"tuned": QUESTIONS_PATH, "fresh_1": FRESH_PATH, "fresh_2": FRESH2_PATH, "live": LIVE_PATH}
 COLUMNS = ["question", "language", "expected_note_id"]
 
 
@@ -42,8 +43,8 @@ class _NoRewrite:
 def load_questions(path=QUESTIONS_PATH, note_ids=None):
     with open(path, encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
-        if reader.fieldnames not in (COLUMNS, COLUMNS + ["review"], COLUMNS + ["expected_text"]):
-            raise ValueError(f"columns must be {', '.join(COLUMNS)} (and optionally review or expected_text)")
+        if reader.fieldnames not in (COLUMNS, COLUMNS + ["review"], COLUMNS + ["expected_text"], COLUMNS + ["source"]):
+            raise ValueError(f"columns must be {', '.join(COLUMNS)} (and optionally review, expected_text or source)")
         rows = [{**r, "review": r.get("review") or "", "expected_text": r.get("expected_text") or ""} for r in reader]
     for n, r in enumerate(rows, start=2):
         if r["language"] not in ("en", "hi", "hinglish"):
