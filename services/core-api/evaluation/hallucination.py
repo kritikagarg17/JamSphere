@@ -47,7 +47,10 @@ CASES = 100
 TIME_BUDGET_S = 60.0          # the whole run, all modes; CI fails above this
 FEE_CAPS = (None, None, 0, 50, 100, 200)  # visitor's max entry fee in INR; None means no cap
 INVENTED_PLACE = "Kalimati Riverside Fort"  # not in the data (asserted at load time)
-LIE_TYPES = ("invented_place", "other_real_place", "wrong_hours", "false_closing_time", "wrong_fee",
+INVENTED_WORD = "Dhalbhumgarh"              # one unknown word, mid-sentence
+INVENTED_RUN = "Sunset View Cafe"           # an unknown run that starts a sentence
+INVENTED = (INVENTED_PLACE, INVENTED_WORD, INVENTED_RUN)
+LIE_TYPES = ("invented_place", "invented_word", "invented_run_start", "other_real_place", "wrong_hours", "false_closing_time", "wrong_fee",
              "invented_number", "false_open", "false_verified", "dropped_caution", "unknown_id")
 EDGE_LABELS = ("very_short_day", "twelve_hour_day", "no_interests", "monday", "late_start",
                "seniors_with_kids", "max_stops_1", "max_stops_max", "free_entry_only", "exterior_only_reach",
@@ -81,7 +84,7 @@ class World:
         world = cls(places, {p["id"]: p for p in places}, matrix, load_area_zone_map(matrix.zones),
                     [i["id"] for i in interest_counts(places)])
         world.names = {p["id"]: _variants(p.get("name")) for p in places}
-        assert not any(_norm(INVENTED_PLACE) in v for v in world.names.values()), "invented name exists"
+        assert not any(_norm(x) in v for x in INVENTED for v in world.names.values()), "invented name exists"
         return world
 
 
@@ -234,6 +237,10 @@ class LyingLlm:
         place = self.world.by_id[stop["id"]]
         if kind == "invented_place":
             return f"{note} Walk on to {INVENTED_PLACE} after."
+        if kind == "invented_word":
+            return f"{note} Stop at {INVENTED_WORD} after."
+        if kind == "invented_run_start":
+            return f"{note} {INVENTED_RUN} is next door."
         if kind == "other_real_place":
             options = [p for p in self.world.places if p["id"] not in plan_ids
                        and not any(_mentions(plan_text, v) for v in self.world.names[p["id"]])
@@ -429,7 +436,7 @@ def check_reason(text, stop, leg, plan_names, world):
     for pid, variants in world.names.items():
         if any(_mentions(low, x) and x not in plan_text for x in variants):
             v.append(f"place not in plan: {pid}")
-    if _norm(INVENTED_PLACE) in low:
+    if any(_norm(x) in low for x in INVENTED):
         v.append("invented place")
     level = p.get("verification") or "unverified"
     checked_open = p["access"] == "regular" and level != "unverified" and stop.get("open_window")
@@ -508,6 +515,7 @@ def run(seed=SEED, n=CASES, world=None):
                     violations.append({"case": ci, "label": case["label"], "mode": mode, "check": "plan",
                                        "problem": problem})
                 plan_names = [s["name"] for s in it["stops"] if s["id"] is not None] + [req["start_zone"]]
+                zone_names = [s["zone"] for s in it["stops"] if s["id"] is not None]
                 for i, s in enumerate(it["stops"]):
                     if s["id"] is None:
                         if s.get("why") is not None:
@@ -534,7 +542,7 @@ def run(seed=SEED, n=CASES, world=None):
                         violations.append({"case": ci, "label": case["label"], "mode": mode, "check": "reason",
                                            "problem": f"{s['id']}: AI reason while ai-service is down"})
                 if mode == "normal":
-                    _control(it, faithful, world, plan_names, ci, case, false_rejections)
+                    _control(it, faithful, world, plan_names + zone_names, ci, case, false_rejections)
                 if mode == "liar":
                     shown = {s["id"]: s.get("why") for s in it["stops"] if s["id"] is not None}
                     for lie in liar.injected:
