@@ -67,6 +67,7 @@ feedback Google Form in a new tab with the type "Wrong answer from Ask" selected
 and nothing reaches the form until the visitor presses Submit. Place pages ("Report a problem with this place") and
 the footer ("Send feedback") use the same form and fill in only the page path. The form id and entry ids live in
 `frontend/src/config/reportForm.ts`. No security header changed: a link to another site is not covered by the CSP.
+How reports are read, checked and deleted each week: `docs/reports.md`.
 
 ## Limits
 
