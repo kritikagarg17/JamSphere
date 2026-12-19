@@ -59,7 +59,7 @@ trains,en,railway station train
 railway station,en,railway station train
 rail,hinglish,railway station train
 calcutta,hinglish,kolkata
-bus stand,en,bus
+bus stand,en,bus stand pick
 buses,en,bus
 emergency,hinglish,emergency
 ambulance,en,ambulance emergency
@@ -73,7 +73,7 @@ lighting,hinglish,illumination light
 festival,en,event festival
 climate,en,season month
 season,en,season month
-summer,en,hot
+summer,en,hot degree
 rain,en,monsoon
 rains,en,monsoon
 rainy,en,monsoon
@@ -82,7 +82,7 @@ founded,en,founder
 founder,en,founder
 history,en,history
 elephants,en,elephant
-wildlife,en,sanctuary wildlife
+wildlife,en,wildlife elephant
 boat,en,boating
 boats,en,boating
 neighbourhoods,en,area
@@ -142,8 +142,8 @@ areas,en,area
 ट्रेन,hi,railway station train
 रेल,hi,railway station train
 बस,hi,bus
-बस अड्डा,hi,bus
-बस स्टैंड,hi,bus
+बस अड्डा,hi,bus stand pick
+बस स्टैंड,hi,bus stand pick
 कोलकाता,hi,kolkata
 हावड़ा,hi,howrah
 राँची,hi,ranchi
@@ -154,10 +154,10 @@ areas,en,area
 समय,hi,time
 कब,hi,time date month
 सबसे अच्छा समय,hi,best time
-गर्मी,hi,hot
-सर्दी,hi,winter
+गर्मी,hi,hot degree
+सर्दी,hi,winter degree
 सर्दियों,hi,winter
-ठंड,hi,winter
+ठंड,hi,winter degree
 बारिश,hi,monsoon
 मानसून,hi,monsoon
 चिड़ियाघर,hi,zoo zoological
@@ -249,7 +249,7 @@ pahunchna,hinglish,reach
 hawai adda,hinglish,airport flight
 hawai adde,hinglish,airport flight
 hawai jahaz,hinglish,airport flight
-bus adda,hinglish,bus
+bus adda,hinglish,bus stand pick
 doori,hinglish,km
 duri,hinglish,km
 door,hinglish,km
@@ -259,10 +259,10 @@ sabse accha samay,hinglish,best time
 sabse acha samay,hinglish,best time
 sabse accha time,hinglish,best time
 sabse acha time,hinglish,best time
-garmi,en,hot
-sardi,hinglish,winter
+garmi,en,hot degree
+sardi,hinglish,winter degree
 sardiyon,hinglish,winter
-thand,hinglish,winter
+thand,hinglish,winter degree
 barish,hinglish,monsoon
 baarish,hinglish,monsoon
 chidiyaghar,hinglish,zoo zoological
@@ -678,7 +678,7 @@ relgadi,hinglish,railway station train
 train se,hinglish,railway station train
 tren,hinglish,railway station train
 bus,en,bus
-bus station,en,bus
+bus station,en,bus stand pick
 by bus,en,bus
 coach,en,bus
 volvo,en,bus
@@ -748,16 +748,16 @@ time of year,en,season month
 महीने,hi,season month
 mahina,hinglish,season month
 mahine,hinglish,season month
-heat,en,hot
-hot,en,hot
-summers,en,hot
-humid,en,hot
+heat,en,hot degree
+hot,en,hot degree
+summers,en,hot degree
+humid,en,hot monsoon
 गरमी,hi,hot
 winters,en,winter
-cold,en,winter
-chilly,en,winter
+cold,en,winter degree
+chilly,en,winter degree
 जाड़ा,hi,winter
-thandi,hinglish,winter
+thandi,hinglish,winter degree
 jaada,hinglish,winter
 monsoon,en,monsoon
 rainfall,en,monsoon
@@ -766,11 +766,11 @@ rainfall,en,monsoon
 barsat,hinglish,monsoon
 barsaat,hinglish,monsoon
 varsha,hinglish,monsoon
-temperature,en,degree
+temperature,en,degree hot winter
 degrees,en,degree
 celsius,en,degree
-तापमान,hi,degree
-tapman,hinglish,degree
+तापमान,hi,degree hot winter
+tapman,hinglish,degree hot winter
 taapmaan,hinglish,degree
 founder day,en,founder day
 jamsetji,en,founder day
@@ -804,24 +804,24 @@ zoo park,en,zoo zoological
 जू,hi,zoo zoological
 chidiyakhana,hinglish,zoo zoological
 chidiya khana,hinglish,zoo zoological
-animal,en,animal
-animals,en,animal
+animal,en,animal wildlife elephant
+animals,en,animal wildlife elephant
 wildlife viewing,en,animal
-जानवर,hi,animal
-जानवरों,hi,animal
-janwar,hinglish,animal
-jaanwar,hinglish,animal
+जानवर,hi,animal wildlife elephant
+जानवरों,hi,animal wildlife elephant
+janwar,hinglish,animal wildlife elephant
+jaanwar,hinglish,animal wildlife elephant
 elephant,en,elephant
 हाथियों,hi,elephant
 haathiyon,hinglish,elephant
 sanctuary,en,sanctuary wildlife
-forest,en,sanctuary wildlife
-jungle,hinglish,sanctuary wildlife
+forest,en,forest sanctuary
+jungle,en,wildlife sanctuary forest
 national park,en,sanctuary wildlife
-safari,en,sanctuary wildlife
-जंगल,hi,sanctuary wildlife
+safari,en,wildlife sanctuary
+जंगल,hi,wildlife sanctuary forest
 वन,hi,sanctuary wildlife
-jangal,hinglish,sanctuary wildlife
+jangal,hinglish,wildlife sanctuary forest
 abhayaranya,hinglish,sanctuary wildlife
 fountain,en,fountain laser show
 fountains,en,fountain laser show
@@ -1002,18 +1002,18 @@ name origin,en,name renamed founder
 kisne rakha,hinglish,name renamed founder
 naam kisne rakha,hinglish,name renamed founder
 naam kaise pada,hinglish,name renamed founder
-built,en,founder
+built,en,built opened
 who built,en,founder
 set up,en,founder
-established,en,founder
+established,en,opened founder
 started,en,founder
 किसने बनाया,hi,founder
-बनाया,hi,founder
+बनाया,hi,built opened
 बसाया,hi,founder
 kisne banaya,hinglish,founder
-banaya,hinglish,founder
+banaya,hinglish,built opened
 basaya,hinglish,founder
-kab bana,hinglish,founder
+kab bana,hinglish,built opened
 steel,en,steel
 steel plant,en,steel
 steel city,en,steel
@@ -1036,7 +1036,7 @@ how much does,en,price
 how much is,en,price
 rate,hinglish,price
 rates,en,price
-cheap,en,price
+cheap,en,price fee
 expensive,en,price
 budget,en,price
 money,en,price
@@ -1065,12 +1065,12 @@ ticket cost,en,fare
 kiraya,hinglish,fare
 bhada,hinglish,fare
 bhaada,hinglish,fare
-free,hinglish,free
-free entry,en,free
-no charge,en,free
-मुफ्त,hi,free
-फ्री,hi,free
-muft,hinglish,free
+free,hinglish,free fee price
+free entry,en,free fee price
+no charge,en,free fee price
+मुफ्त,hi,free fee price
+फ्री,hi,free fee price
+muft,hinglish,free fee price
 weather,en,weather
 forecast,en,weather
 weather today,en,weather
@@ -1181,7 +1181,6 @@ na jaye,hinglish,stop
 nahi jana,hinglish,stop
 enter,en,fee entry
 entering,en,fee entry
-get in,en,fee entry
 go inside,en,fee entry
 what time is it,en,clocktime
 what is the time,en,clocktime
@@ -1240,3 +1239,171 @@ gehri,hinglish,depth
 gehra,hinglish,depth
 गहरी,hi,depth
 गहरा,hi,depth
+kind of,en,stop
+sort of,en,stop
+typically,en,stop
+basically,en,stop
+kindly,en,stop
+let me know,en,stop
+i want to know,en,stop
+i would like,en,stop
+could you,en,stop
+would you,en,stop
+can you,en,stop
+anyone,en,stop
+any idea,en,stop
+sa,hinglish,stop
+si,hinglish,stop
+dikhega,hinglish,stop
+dikhenge,hinglish,stop
+milte,hinglish,stop
+milenge,hinglish,stop
+jaate,hinglish,stop
+karta,hinglish,stop
+padta,hinglish,stop
+padti,hinglish,stop
+lagte,hinglish,stop
+bilkul,hinglish,stop
+सा,hi,stop
+सी,hi,stop
+वाला,hi,stop
+वाली,hi,stop
+वाले,hi,stop
+लगते,hi,stop
+bus stop,en,bus stand pick
+bus depot,en,bus stand pick
+bus terminal,en,bus stand pick
+stand,en,stand pick
+pick up,en,stand pick
+pickup,en,stand pick
+leave,en,stand pick
+leaves,en,stand pick
+leave from,en,stand pick
+depart,en,stand pick
+departs,en,stand pick
+departure,en,stand pick
+board,en,stand pick
+boarding,en,stand pick
+start from,en,stand pick
+starts from,en,stand pick
+kahan se chalti,hinglish,stand pick
+kahan se chalti hai,hinglish,stand pick
+kaha se chalti,hinglish,stand pick
+kahan se milti,hinglish,stand pick
+chalti,hinglish,stand pick
+nikalti,hinglish,stand pick
+कहाँ से चलती,hi,stand pick
+चलती,hi,stand pick
+express,en,train
+superfast,en,train
+mail train,en,train
+platform,en,platform
+platforms,en,platform
+platform number,en,platform
+प्लेटफॉर्म,hi,platform
+प्लेटफार्म,hi,platform
+rukti,hinglish,stop train
+halt,en,stop train
+temp,en,degree hot winter
+warm,en,hot degree
+umas,hinglish,hot monsoon
+in may,en,may
+during may,en,may
+of may,en,may
+may mein,hinglish,may
+may me,hinglish,may
+may month,en,may
+मई,hi,may
+april mein,hinglish,april
+june mein,hinglish,june
+cheaper,en,price fee
+cheapest,en,price fee
+discount,en,price fee
+concession,en,price fee
+rebate,en,price fee
+half ticket,en,price fee children
+sasta,hinglish,price fee
+sasti,hinglish,price fee
+saste,hinglish,price fee
+सस्ता,hi,price fee
+सस्ती,hi,price fee
+छूट,hi,price fee
+chhoot,hinglish,price fee
+child,en,children
+children,en,children
+kids,en,children
+kid,en,children
+bachche,hinglish,children
+bachcha,hinglish,children
+bacche,hinglish,children
+bachon,hinglish,children
+bachchon,hinglish,children
+बच्चे,hi,children
+बच्चों,hi,children
+बच्चा,hi,children
+adult,en,adult
+adults,en,adult
+grown up,en,adult
+bade,hinglish,adult
+बड़े,hi,adult
+wild animals,en,animal wildlife elephant
+fauna,en,animal wildlife elephant
+jungli,hinglish,wildlife
+jangli,hinglish,wildlife
+जंगली,hi,wildlife
+build,en,built opened
+constructed,en,built opened
+inaugurated,en,opened
+opened,en,opened
+bana,hinglish,built opened
+बना,hi,built opened
+बनी,hi,built opened
+river,en,river
+rivers,en,river
+nadi,hinglish,river
+नदी,hi,river
+jheel,hinglish,lake
+jhil,hinglish,lake
+talab,hinglish,lake
+झील,hi,lake
+तालाब,hi,lake
+aspataal,hinglish,hospital
+pooja,hinglish,temple
+puja,hinglish,temple
+metro,en,metro
+metro rail,en,metro
+metro train,en,metro
+मेट्रो,hi,metro
+subway,en,metro
+i get good,en,restaurant
+i get the best,en,restaurant
+where to eat,en,restaurant
+place to eat,en,restaurant
+places to eat,en,restaurant
+best food,en,restaurant
+good food,en,restaurant
+achha khana,hinglish,restaurant
+accha khana,hinglish,restaurant
+kahan khaye,hinglish,restaurant
+khane ki jagah,hinglish,restaurant
+खाना कहाँ,hi,restaurant
+pizza,en,restaurant
+burger,en,restaurant
+chaat,en,restaurant
+dosa,en,restaurant
+litti,en,restaurant
+dhaba food,en,restaurant
+where to stay,en,hotel
+place to stay,en,hotel
+kahan ruke,hinglish,hotel
+rukne ki jagah,hinglish,hotel
+ride,en,taxi
+depth,en,depth
+deep,en,depth
+how deep,en,depth
+dekh,hinglish,see
+dekhein,hinglish,see
+dekhen,hinglish,see
+dekhe,hinglish,see
+देख,hi,see
+देखें,hi,see

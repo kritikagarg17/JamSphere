@@ -21,13 +21,14 @@ def _stems(words):
     return frozenset(norm_word(w) for w in words.split())
 
 
-# Strict intents. The notes have no hotels, taxis, bookings, live weather, counts ("how many") or facts about the city
-# as a whole (population, literacy, mayor, crime, altitude, size), so a question about them never gets a note, however
+# Strict intents. The notes have no hotels, taxis, bookings, live weather, metro, restaurant tips ("where can I get
+# good X"), depths, counts ("how many") or facts about the city as a whole (population, literacy, mayor, crime, altitude, size),
+# so a question about them never gets a note, however
 # well its other words match ("population" is in the Dalma note, but about elephants). "clocktime" is the live clock
 # ("what time is it"). A price, fare or
 # "free" question gets a note only if that note itself has a fee word. Question words map to these English words
 # in data/chat_terms.csv.
-_ALWAYS_BLOCK = _stems("weather hotel taxi book clocktime howmany cityfact")
+_ALWAYS_BLOCK = _stems("weather hotel taxi book clocktime howmany cityfact metro restaurant depth")
 _TODAY = _stems("today")
 _SEASON = _stems("monsoon hot winter degree season")
 _PRICE = _stems("price fare free")
@@ -98,10 +99,6 @@ class Retriever:
         i = self.notes.index(note)
         return max((sum(1 for c in concepts if any(t in sent for t in c)) for sent in self.sentences[i]), default=0)
 
-    def unknown_words(self, concepts):
-        """The question's concepts that no note has a word for (swim, night, population...)."""
-        return [c for c in concepts if c and not any(t in self.idf for t in c)]
-
     def blocked(self, concepts, note):
         """The strict intent that stops this note from answering, or None (see STRICT)."""
         words = {t for c in concepts for t in c}
@@ -119,24 +116,28 @@ class Retriever:
         The best note answers when no strict intent blocks it and either
           strong:   it covers at least rule.threshold of the question and rule.min_evidence idf, or
           partial:  it covers at least rule.floor, matches at least rule.min_terms of the question's words and at
-                    least half of them, has rule.min_terms of them in one sentence, leads the next note by
-                    rule.margin of coverage, and the question has no word that no note has.
+                    least half of them, has rule.min_terms of them in one sentence, and leads the next note by
+                    rule.margin of coverage. A word no note has lowers coverage but never blocks on its own.
         A second note is shown when it covers as much and has at least rule.second_ratio of its cosine.
         """
         ranked = self.scores(concepts)
         if not ranked:
             return []
-        best = ranked[0]
+        # Among notes within rule.margin of the best coverage, the one with the most question words in a single
+        # sentence wins: there the words are used together, in the question's sense ("When was Jubilee Park built?"
+        # is the park's opening, not the Founder's Day lights at the park).
+        close = [m for m in ranked if m.coverage >= ranked[0].coverage - rule.margin]
+        best = max(close, key=lambda m: self.same_sentence(concepts, m.note))
         if best.matched == 0 or self.blocked(concepts, best.note):
             return []
-        nxt = ranked[1] if len(ranked) > 1 else Match(None, 0.0, 0.0, 0.0, 0)
+        ranked = [best] + [m for m in ranked if m is not best]
+        nxt = max(ranked[1:], key=lambda m: m.coverage, default=Match(None, 0.0, 0.0, 0.0, 0))
         lead = best.coverage - nxt.coverage >= rule.margin
         strong = best.coverage >= rule.threshold and best.evidence >= rule.min_evidence
         concepts = [c for c in concepts if c]
         partial = (best.coverage >= rule.floor and best.matched >= rule.min_terms and lead
                    and best.matched * 2 >= len(concepts)                        # at least half the content words
-                   and self.same_sentence(concepts, best.note) >= rule.min_terms  # used together, in one sense
-                   and not self.unknown_words(concepts))
+                   and self.same_sentence(concepts, best.note) >= rule.min_terms)  # used together, in one sense
         if not (strong or partial):
             return []
         out = [(best.note, best.coverage)]
