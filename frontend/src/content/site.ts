@@ -163,7 +163,7 @@ export const ABOUT: ContentPage = {
       {
         question: 'Where do Ask answers come from?',
         answer: [
-          'Only from our own short notes, each with its source and the date we checked it. If no note fits, Ask says I don’t have a note on that, and may show the closest topics we do have notes on. Ask first matches the words of your question. When meaning-based search is on, a question the words cannot match is sent to Cloudflare Workers AI to be turned into an embedding and compared with our notes; JamSphere does not store it. When it is off, your question never leaves our server.',
+          'Only from our own short notes, each with its source and the date we checked it. If no note fits, Ask says I don’t have a note on that, and may show the closest topics we do have notes on. Ask first matches the words of your question. If the words find no note, the question text is sent to Cloudflare Workers AI to be embedded (turned into numbers) and compared with our notes by meaning. JamSphere does not store or log your question, and nothing else about you is sent.',
         ],
       },
       {
@@ -270,7 +270,7 @@ export const PRIVACY: ContentPage = {
       heading: 'Ask about Jamshedpur',
       blocks: [
         { kind: 'p', parts: ['A question you type on Ask is sent to our server, matched against our own short notes, and answered. JamSphere does not store or log it, does not tie it to you, and does not keep the answer. Nothing about it stays on this device.'] },
-        { kind: 'p', parts: ['Our server first matches the words of your question. If that finds nothing and meaning-based search is on, the question text is sent to Cloudflare Workers AI to be turned into numbers (an embedding) that we compare with our notes. JamSphere does not store it; Cloudflare handles it under its own terms. When meaning-based search is off, which is the default, your question never leaves our server.'] },
+        { kind: 'p', parts: ['Our server first matches the words of your question against our notes. If the words find no note, the question text is sent to Cloudflare Workers AI to be embedded: turned into a list of numbers that we compare with our notes to find one with the same meaning. Only the question text is sent, not your IP address or anything else about you. JamSphere does not store or log the question; Cloudflare processes it under its own terms. If we switch this off, your question never leaves our server.'] },
         { kind: 'p', parts: ['When the AI wording option is on, only the matching note (our own text) is sent to Cloudflare Workers AI to be worded more plainly; your question is not part of that request. We check that wording against the note, and show the note as written if anything was added.'] },
       ],
     },

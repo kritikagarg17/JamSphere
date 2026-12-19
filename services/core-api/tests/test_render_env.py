@@ -30,8 +30,8 @@ def test_cloudflare_keys_only_in_the_dashboard():
         assert CORE[key] == ("sync", "false")  # core-api embeds Ask questions when EMBEDDINGS_ENABLED is true
 
 
-def test_ask_embeddings_off_by_default_with_a_cap():
-    assert CORE["EMBEDDINGS_ENABLED"] == ("value", "false")
+def test_ask_embeddings_on_for_core_api_only_with_a_cap():
+    assert CORE["EMBEDDINGS_ENABLED"] == ("value", "true")
     assert CORE["EMBED_DAILY_CAP"] == ("value", "500")
     assert "EMBEDDINGS_ENABLED" not in AI
 

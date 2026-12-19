@@ -54,7 +54,7 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - (YOU) Write a held-out set of chat questions (the 40 were used to tune)
 - [x] S4-5 (CC) Hallucination test harness over 100 generated itineraries (see `docs/sprint-4-eval.md`; both findings fixed)
 - [x] (CC) Ask: hybrid semantic retrieval (Cloudflare Workers AI bge-m3 embeddings after word matching, off by default), "Closest topics" buttons, and a 627-question dev/frozen eval set. See `docs/ask.md` and `docs/sprint-4-eval.md`.
-- (YOU) Run `powershell -ExecutionPolicy Bypass -File scripts\ask-semantic-setup.ps1`, then set `EMBEDDINGS_ENABLED` to `"true"` in `render.yaml` and commit `note_vectors.json`, `chat/config.py` and the two docs.
+- [x] (YOU) Run `powershell -ExecutionPolicy Bypass -File scripts\ask-semantic-setup.ps1`, then set `EMBEDDINGS_ENABLED` to `"true"` in `render.yaml` and commit `note_vectors.json`, `chat/config.py` and the two docs.
 - (CC, later) Ask misses after the semantic change. No more word-list or threshold tuning this sprint. Two general safety rules (bare numbers, arithmetic and "current X" questions; permission questions need the activity in the note) cut word matching's frozen false answers from 6 to 1. Left: "What fish is sold at Chandil?" gets the Chandil note. Cost: "What is 112?" (3 questions) no longer matched by words. Frozen-half misses with the real model:
 <!-- semantic-misses:start -->
 Frozen half, hybrid: 59 answerable questions missed, 2 false answers.

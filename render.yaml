@@ -36,10 +36,11 @@ services:
       # reviewed commit (docs/ai-layer.md). A dashboard-only edit can be put back by the next Blueprint sync.
       - key: LLM_ENABLED
         value: "false"
-      # Ask: meaning-based retrieval with Cloudflare Workers AI embeddings (docs/ask.md). Off: nothing leaves the
-      # server. To turn on, set "true" here in a reviewed commit that also has data/note_vectors.json.
+      # Ask: meaning-based retrieval with Cloudflare Workers AI embeddings (docs/ask.md). On: a question that word
+      # matching cannot answer is sent to Workers AI to be embedded (never stored). Needs data/note_vectors.json and
+      # the two Cloudflare variables below; without them Ask silently uses word matching. "false" turns it off.
       - key: EMBEDDINGS_ENABLED
-        value: "false"
+        value: "true"
       # Soft guard in memory on embedding calls (one per Ask question that word matching cannot answer).
       - key: EMBED_DAILY_CAP
         value: "500"
