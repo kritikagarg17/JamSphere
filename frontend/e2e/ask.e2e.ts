@@ -27,6 +27,22 @@ test('a question with no note gets exactly that answer, in Hindi too', async ({ 
   }
 })
 
+for (const width of [375, 1280]) {
+  test(`a browsing question links to Discover and Plan my day at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/ask')
+    await page.getByLabel('Your question').fill('places in bistupur')
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    await expect(page.getByText("I don't have a note on that. Discover and Plan my day list places.")).toBeVisible()
+    const nav = page.getByRole('navigation', { name: 'Where to find places' })
+    await expect(nav.getByRole('link')).toHaveCount(2)
+    await expect(page.getByRole('link', { name: /Report a wrong or missing answer/ })).toBeVisible()
+    await nav.getByRole('link', { name: 'Discover' }).click()
+    await expect(page).toHaveURL(/\/discover$/)
+  })
+}
+
 test('Ask is in the tab bar on a phone', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('navigation', { name: 'Tabs' }).getByRole('link', { name: 'Ask' }).click()

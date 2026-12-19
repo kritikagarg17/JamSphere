@@ -88,6 +88,39 @@ function NoteMeta({ note }: { note: AskNote }) {
   )
 }
 
+/** The only links an answer may carry, by exact path. Labels are ours, never the API's. */
+const ASK_LINKS: Record<string, string> = { '/discover': 'Discover', '/plan': 'Plan my day' }
+
+/** The allowed internal links in a response, in order, each once; unknown, external or malformed entries are dropped. */
+function askLinks(links: unknown): { to: string; label: string }[] {
+  if (!Array.isArray(links)) return []
+  const seen = new Set<string>()
+  const out: { to: string; label: string }[] = []
+  for (const link of links) {
+    const to = link && typeof link === 'object' ? (link as { to?: unknown }).to : undefined
+    if (typeof to !== 'string' || !Object.hasOwn(ASK_LINKS, to) || seen.has(to)) continue
+    seen.add(to)
+    out.push({ to, label: ASK_LINKS[to] })
+  }
+  return out
+}
+
+function AskLinks({ links }: { links: { to: string; label: string }[] }) {
+  return (
+    <nav aria-label="Where to find places" className="flex flex-wrap gap-3">
+      {links.map((l) => (
+        <Link
+          key={l.to}
+          to={l.to}
+          className="inline-flex min-h-11 items-center rounded-full bg-leaf px-5 font-medium text-white hover:bg-leaf-deep"
+        >
+          {l.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 export const ASK_REPORT_LABEL = 'Report a wrong or missing answer'
 
 /** Under every answer: report it through the feedback form, with the question filled in (only in the link). */
@@ -180,6 +213,16 @@ function Answer({ status }: { status: Status }) {
       </div>
     )
   const { data } = status
+  const links = data.status === 'no_note' ? askLinks(data.links) : []
+  if (data.status === 'no_note' && links.length > 0)
+    return (
+      <div className="flex flex-col gap-3">
+        {asked}
+        <p className="font-display text-2xl font-bold tracking-tight text-leaf-deep">{data.answer}</p>
+        <AskLinks links={links} />
+        <AskReport question={status.question} />
+      </div>
+    )
   if (data.status === 'no_note')
     return (
       <div className="flex flex-col gap-3">
