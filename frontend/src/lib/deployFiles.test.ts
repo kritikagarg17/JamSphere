@@ -37,6 +37,18 @@ describe('Cloudflare Pages files', () => {
     expect(line).not.toMatch(/unsafe-inline|unsafe-eval|\*\s|\* ;/)
   })
 
+  it('_headers caches the hashed files in /assets for a year and makes HTML revalidate', () => {
+    const lines = rules(pub('_headers'))
+    const block = (path: string) => {
+      const at = lines.lastIndexOf(path)
+      const end = lines.findIndex((l, i) => i > at && l.startsWith('/'))
+      return lines.slice(at + 1, end === -1 ? undefined : end)
+    }
+    expect(block('/*')).toEqual(['Cache-Control: public, max-age=0, must-revalidate'])
+    expect(block('/assets/*')).toEqual(['! Cache-Control', 'Cache-Control: public, max-age=31536000, immutable'])
+    expect(lines.indexOf('/assets/*')).toBeGreaterThan(lines.lastIndexOf('/*')) // the detach must come after /*
+  })
+
   it('security.txt names a contact, a future expiry and preferred languages', () => {
     const fields = Object.fromEntries(
       rules(pub('.well-known/security.txt')).map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]),
