@@ -58,3 +58,17 @@ After any edit to `local_notes.csv` or `note_labels.csv`, run `python scripts/em
 
 **Privacy.** With embeddings on, a question that word matching cannot answer is sent to Cloudflare Workers AI to be embedded; JamSphere does not store or log it. With embeddings off, the question never leaves the server.
 
+
+## Limits
+
+Honest final numbers for Sprint 4, on the frozen half of the eval set (`docs/sprint-4-eval.md`):
+
+| Mode | Recall (answerable questions that got the right note) | Wrong-note rate | False-answer rate | Measured |
+|---|---|---|---|---|
+| Hybrid (words, then embeddings) | 74.8% | 1.3% | 2.5% | before PR 50 |
+| Words only | 68.4% | not re-measured | 1.3% | after PR 50 |
+
+- About 1 in 4 answerable questions still gets "I don't have a note on that." Hinglish verb forms the terms list does not know are a common cause, for example "ranchi ke liye bus kahan se milegi".
+- Word matching can still answer a question that names a note's place but asks about something no note covers, for example "What fish is sold at Chandil?" gets the Chandil Dam note.
+- The hybrid numbers were measured before PR 50 changed the Hindi and Hinglish time and distance words, so they are not current.
+- The frozen half was partly looked at while tuning, so it is not a clean test any more. Real visitor testing in Sprint 5 is the untouched test.

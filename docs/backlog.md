@@ -45,15 +45,15 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 **Status: done.** 11 brief deviations stay open. See `docs/sprint-3-review.md` and `docs/screenshots/`.
 
 ## Sprint 4: AI layer
-- S4-1 (CC) ai-service: LLM explanations grounded on the shortlisted places
-- S4-2 (CC) Validation step: reject any place ID not in the database
-- S4-3 (CC) core-api to ai-service client with timeout and fallback (itinerary without explanations)
-- [x] S4-4 (CC) RAG chat over curated local notes (YOU write the notes: transport, seasons, tips). `/ask`, answers from `data/local_notes.csv` only; see `docs/ask.md` and `docs/sprint-4-eval.md`
+- [x] S4-1 (CC) ai-service: LLM explanations grounded on the shortlisted places ([#43](https://github.com/kritikagarg17/jamsphere/pull/43); see `docs/ai-layer.md`)
+- [x] S4-2 (CC) Validation step: reject any place ID not in the database ([#43](https://github.com/kritikagarg17/jamsphere/pull/43), [#45](https://github.com/kritikagarg17/jamsphere/pull/45))
+- [x] S4-3 (CC) core-api to ai-service client with timeout and fallback (itinerary without explanations) ([#43](https://github.com/kritikagarg17/jamsphere/pull/43))
+- [x] S4-4 (CC) RAG chat over curated local notes (YOU write the notes: transport, seasons, tips). `/ask`, answers from `data/local_notes.csv` only; see `docs/ask.md` and `docs/sprint-4-eval.md` ([#46](https://github.com/kritikagarg17/jamsphere/pull/46), [#47](https://github.com/kritikagarg17/jamsphere/pull/47), [#48](https://github.com/kritikagarg17/jamsphere/pull/48), [#50](https://github.com/kritikagarg17/jamsphere/pull/50))
 - (CC) Small fix for later: `explain.check` (plan reasons) lets an invented name through at a sentence start when its last word is a safe word ("Riverside Lake is close by"). Use the stricter `unknown_name_strict` rule Ask uses, keep 0 false rejections in the harness. See `docs/sprint-4-eval.md`, Ask limits.
 - [x] (YOU) Confirm the 3 expected ids marked `check` in `services/core-api/data/chat_eval_questions.csv` (confirmed: n02, none, none)
 - (YOU) Write a held-out set of chat questions (the 40 were used to tune)
-- [x] S4-5 (CC) Hallucination test harness over 100 generated itineraries (see `docs/sprint-4-eval.md`; both findings fixed)
-- [x] (CC) Ask: hybrid semantic retrieval (Cloudflare Workers AI bge-m3 embeddings after word matching, off by default), "Closest topics" buttons, and a 627-question dev/frozen eval set. See `docs/ask.md` and `docs/sprint-4-eval.md`.
+- [x] S4-5 (CC) Hallucination test harness over 100 generated itineraries (see `docs/sprint-4-eval.md`; both findings fixed) ([#44](https://github.com/kritikagarg17/jamsphere/pull/44), [#45](https://github.com/kritikagarg17/jamsphere/pull/45))
+- [x] (CC) Ask: hybrid semantic retrieval (Cloudflare Workers AI bge-m3 embeddings after word matching, off by default), "Closest topics" buttons, and a 627-question dev/frozen eval set. See `docs/ask.md` and `docs/sprint-4-eval.md`. ([#49](https://github.com/kritikagarg17/jamsphere/pull/49))
 - [x] (YOU) Run `powershell -ExecutionPolicy Bypass -File scripts\ask-semantic-setup.ps1`, then set `EMBEDDINGS_ENABLED` to `"true"` in `render.yaml` and commit `note_vectors.json`, `chat/config.py` and the two docs.
 - (CC, later) Ask misses after the semantic change. No more word-list or threshold tuning this sprint. Two general safety rules (bare numbers, arithmetic and "current X" questions; permission questions need the activity in the note) cut word matching's frozen false answers from 6 to 1. Left: "What fish is sold at Chandil?" gets the Chandil note. Cost: "What is 112?" (3 questions) no longer matched by words. Frozen-half misses with the real model:
 <!-- semantic-misses:start -->
@@ -120,8 +120,18 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - (false answer) Is Hudco Lake safe at night? — got n17
 - (false answer) What fish is sold at Chandil? — got n13
 <!-- semantic-misses:end -->
-- S4-6 (CC) Natural-language query parser and voice search (browser speech to text feeds the same parser)
+- [x] S4-6 (CC) Natural-language query parser and voice search (browser speech to text feeds the same parser) ([#41](https://github.com/kritikagarg17/jamsphere/pull/41), [#42](https://github.com/kritikagarg17/jamsphere/pull/42); see `docs/query-parser.md`)
 **Done when:** the planner works with ai-service stopped, and zero invented places appear in tests.
+**Status: done.** Final Ask numbers and limits in `docs/ask.md`, Limits. Still open from Sprint 4:
+- (CC) Plan reasons name gap: `explain.check` still lets an invented name through at a sentence start when its last word is a safe word (the "Small fix for later" above).
+- (CC) Ask: about 1 in 4 answerable questions still get no note (hybrid frozen recall 74.8%; words only 68.4%). See the frozen-half misses above.
+- (CC) Ask: Hinglish verb forms the terms list does not know, for example "ranchi ke liye bus kahan se milegi" (expected n04, no note).
+- (CC) Ask: word matching false answers on questions worded with a note's place but about something no note covers, for example "What fish is sold at Chandil?" (gets n13).
+- (YOU) Ask eval: the frozen half was partly touched while tuning, so it is no longer a clean test. Real visitor testing in Sprint 5 is the untouched test.
+- (CC) Ask eval: re-measure hybrid on the frozen half; its numbers (recall 74.8%, wrong-note 1.3%, false-answer 2.5%) were measured before PR 50.
+- (CC) CI: Playwright e2e tests do not run in CI, only locally.
+- (CC) Test: flaky Playwright test in `frontend/e2e/why.e2e.ts`.
+- (CC) Docs: `docs/screenshots/` has no footer screenshot.
 
 ## To verify by hand (from the PR 38 honesty scan)
 - (YOU) **Figures in place descriptions with no recorded source.** 30 descriptions contain numbers (years, areas, heights, counts), for example Jubilee Park "Gifted by Tata Steel in 1958 … this 200+ acre park". Check each figure against a source; keep it only with a source (ideally in `place_stories.csv`), else remove it. Place ids: `jubilee-park`, `jayanti-sarovar-jubilee-lake`, `narwa-pahar-riverbed-hills`, `chandil-dam`, `burudih-lake`, `galudih-barrage`, `palna-dam`, `phuldungri-hillock`, `golpahari-temple-pahari-maa-mandir`, `rankini-mandir-jadugora`, `st-george-s-church`, `keenan-stadium`, `jrd-tata-sports-complex`, `founder-s-statue-jamsetji-tata-statue`, `amadubi-rural-tourism-village`, `xlri-xavier-school-of-management-campus`, `pardih-kali-mandir-prachin-kali-mandir`, `beldih-baptist-church`, `the-madrasi-hotel`, `caf-regal-bharucha-building`, `fakira-chanachur-tulsi-bhavan`, `frank-s-chinese`, `tata-steel-zoological-park`, `golmuri-golf-course-view-heritage`, `beldih-club-golf-course-surroundings`, `dalma-wildlife-sanctuary-hilltop-shiva-temple`, `dharagiri-falls`, `satbahini-waterfall`, `jubilee-park-marine-drive-dawn-cycling-loop`, `dimna-patamda-scenic-foothill-cycling-drive`.

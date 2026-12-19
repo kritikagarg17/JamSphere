@@ -5,6 +5,8 @@ Read this file and `docs/design-brief.md` at the start of every session.
 ## What this project is
 JamSphere is an itinerary planner for **visitors from outside Jamshedpur, India**. A visitor says how much time they have, who they are with, and what they like, and gets a realistic, timed plan with travel times, fare ranges, and a short "why this stop" explanation. It is a portfolio project for internship applications, so quality, evidence, and explainability matter more than feature count.
 
+**Status:** Sprint 4 closed. Sprint 5 (Trust and PWA) is next. See `docs/backlog.md`.
+
 ## Architecture (two services, modular inside)
 - `services/core-api` (Flask): places, filters, itinerary optimizer, visitor reports, admin, database. **Must work even when ai-service is down.**
 - `services/ai-service` (FastAPI): recommender (scikit-learn), LLM explanations, RAG chat. Called by core-api over HTTP with a short timeout.
