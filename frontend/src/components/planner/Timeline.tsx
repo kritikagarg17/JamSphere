@@ -254,7 +254,9 @@ export function Timeline({ data, activeId, onSelect, linkState }: { data: Itiner
       )}
 
       <p className="font-mono text-sm text-sepia">
-        From {it.start_zone} at {it.suggested_departure ?? it.start}
+        {it.stops[0] && isFreeLunch(it.stops[0])
+          ? `Lunch near ${it.start_zone} first, then leave at ${it.suggested_departure ?? it.start}`
+          : `From ${it.start_zone} at ${it.suggested_departure ?? it.start}`}
       </p>
 
       <ol className="flex flex-col gap-1">

@@ -330,12 +330,19 @@ def test_property_every_stop_inside_opening_hours(seed):
     weekday = r["weekday"]
     t = m(r["suggested_departure"])
     assert t >= m(cons["start"])
+    if r["stops"] and r["stops"][0]["id"] is None:
+        t = m(cons["start"])  # a free lunch first is taken at the start point, before leaving
     assert len(ids(r)) <= cons["max_stops"]  # lunch does not count toward max_stops
     lunches = [s for s in r["stops"] if s["kind"] == "lunch"]
     assert len(lunches) <= 1
     for n, (stop, leg) in enumerate(zip(r["stops"], r["legs"])):
         arrive, begin, depart = m(stop["arrive"]), m(stop["visit_start"]), m(stop["depart"])
-        assert arrive == t + leg["minutes"]["high"]
+        after_free_lunch = n > 0 and all(s["id"] is None for s in r["stops"][:n])
+        if stop["id"] is not None and after_free_lunch:
+            assert arrive >= t + leg["minutes"]["high"]  # leaves the start point after lunch, maybe later
+            assert m(r["suggested_departure"]) in (m(cons["start"]), arrive - leg["minutes"]["high"])
+        else:
+            assert arrive == t + leg["minutes"]["high"]
         if stop["kind"] == "lunch":
             assert config.LUNCH_EARLIEST <= begin <= config.LUNCH_LATEST
         if stop["id"] is None:  # free lunch slot: no place, no travel, any wait
@@ -617,3 +624,16 @@ def test_food_stop_planned_too_early_moves_into_the_lunch_window():
     stop = lunch(r)
     assert stop["id"] == "dosa" and in_window(stop)
     assert [s["id"] for s in r["stops"]].count("dosa") == 1
+
+
+def test_day_whose_places_open_late_takes_lunch_first_then_leaves_later():
+    # Every place opens at 16:00: lunch near the start at 12:30, then leave in time for 16:00, no long wait.
+    late = [place(f"e{i}", hours=("16:00-21:00",), minutes=30, score=1 - i / 10) for i in range(3)]
+    r = plan(late, day(start="12:00", end="20:00"), M)
+    stop = lunch(r)
+    assert stop is not None and stop["id"] is None and stop["visit_start"] == "12:30"
+    first = r["stops"][1]
+    assert first["arrive"] == first["visit_start"] == "16:00" and first["wait_minutes"] == 0
+    # Lunch near the start point, then leave in time to reach the first place as it opens.
+    assert m(r["suggested_departure"]) == m("16:00") - r["legs"][1]["minutes"]["high"]
+    assert len(ids(r)) == 3 and not any(d["reason"] == "lunch" for d in r["dropped"])

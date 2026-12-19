@@ -227,6 +227,7 @@ def _retime(items, c, matrix):
     """
     t, prev, rows = c["start"], None, []
     for p, kind in items:
+        places_before = sum(r[0] is not None for r in rows)  # the first place may wait any time, as in the search
         if p is None:
             begin = max(t, config.LUNCH_EARLIEST)
             if begin > config.LUNCH_LATEST:
@@ -240,13 +241,13 @@ def _retime(items, c, matrix):
         wins = windows(p, c["weekday"])
         if kind == "lunch":
             d = _lunch_minutes(p)
-            placed = fit(arrive, d, [(max(s, config.LUNCH_EARLIEST), e) for s, e in wins], _max_wait(len(rows)))
+            placed = fit(arrive, d, [(max(s, config.LUNCH_EARLIEST), e) for s, e in wins], _max_wait(places_before))
             if placed is None or placed[0] > config.LUNCH_LATEST:
                 return None
             placed = (placed[0], next(w for w in wins if w[0] <= placed[0] < w[1]))
         else:
             d = p["avg_visit_minutes"]
-            placed = fit(arrive, d, wins, _max_wait(len(rows)))
+            placed = fit(arrive, d, wins, _max_wait(places_before))
             if placed is None:
                 return None
         begin, win = placed
@@ -331,12 +332,17 @@ def _stop_out(order, p, kind, arrive, begin, depart, win):
 
 
 def _assemble(rows, back, finish, c, with_score):
-    """Stops and legs from timed rows. A long wait before the first place becomes a later departure."""
+    """Stops and legs from timed rows. A long wait before the first place becomes a later departure: from the
+    start point (suggested_departure), or, after a free lunch at the start, from the lunch spot."""
     rows = list(rows)
     shift = 0
-    if rows and rows[0][0] is not None and rows[0][3] - rows[0][2] > config.MAX_WAIT_MIN:
-        shift = rows[0][3] - rows[0][2]
-        rows[0] = (*rows[0][:2], rows[0][3], *rows[0][3:])
+    first = next((k for k, r in enumerate(rows) if r[0] is not None), None)
+    if first is not None and rows[first][3] - rows[first][2] > config.MAX_WAIT_MIN:
+        # Only a free lunch can come before the first place, and it is taken at the start point, so the
+        # visitor leaves the start point later either way.
+        begin, leg = rows[first][3], rows[first][6]
+        shift = begin - leg["minutes"]["high"] - c["start"]
+        rows[first] = (*rows[first][:2], begin, *rows[first][3:])
     stops, legs, prev_name = [], [], c["start_zone"]
     for order, (p, kind, arrive, begin, depart, win, leg) in enumerate(rows, start=1):
         stop = _stop_out(order, p, kind, arrive, begin, depart, win)
