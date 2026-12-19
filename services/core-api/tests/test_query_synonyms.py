@@ -31,7 +31,7 @@ def test_required_words_are_present():
 def test_to_confirm_rows_are_listed_and_never_loaded():
     lex = load_lexicon()
     pending = [r for r in ROWS if r["status"] == "to_confirm"]
-    assert {"kal", "कल", "parents", "yaar"} <= {r["word"] for r in pending}
+    assert not {"kal", "कल", "parso", "परसों", "parents", "mom and dad", "mummy papa", "माता-पिता"} & {r["word"] for r in pending}
     for r in pending:
         key = tuple(normalize(r["word"]).replace("-", " ").split())
         assert lex.get(key, ((),))[0] != tuple(r["maps_to"].split("|")), r["word"]

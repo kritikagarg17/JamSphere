@@ -33,7 +33,7 @@ def win(*names):
 # (sentence, understood overrides, declined [(field, value)], words that must be in ignored)
 EN = [
     ("quiet places with my parents on Sunday morning, no entry fee",
-     {"max_fee": 0, "date": SUN, **win("morning")}, [], ["quiet", "parents"]),
+     {"max_fee": 0, "date": SUN, "group": ["seniors"], "senior_friendly": True, **win("morning")}, [], ["quiet"]),
     ("lakes and hills with kids", {"interests": ["lake", "hills"], "group": ["kids"], "kid_friendly": True}, [], []),
     ("temples for 4 hours", {"interests": ["temple"], "hours": 4}, [], []),
     ("museum and cafe from 10am to 2pm", {"interests": ["museum", "cafe"], "start_time": "10:00", "end_time": "14:00"}, [], []),
@@ -79,7 +79,7 @@ HI = [
     ("मुफ़्त जगहें बुज़ुर्गों के लिए", {"max_fee": 0, "group": ["seniors"], "senior_friendly": True}, [], ["लिए"]),
     ("मुफ्त", {"max_fee": 0}, [], []),
     ("पार्क, लेक और टेम्पल", {"interests": ["park", "lake", "temple"]}, [], []),
-    ("कल मंदिर चलें", {"interests": ["temple"]}, [], ["कल", "चलें"]),
+    ("कल मंदिर चलें", {"interests": ["temple"], "date": SUN}, [], ["चलें"]),
     ("तीन बच्चे और पत्नी", {"group": ["kids", "couple"], "kid_friendly": True}, [], ["तीन"]),
     ("झी\u200dल", {"interests": ["lake"]}, [], []),
     ("परिवार के साथ पिकनिक, १०० रुपये तक", {"interests": ["family", "picnic"], "max_fee": 100}, [], []),
@@ -92,7 +92,7 @@ HI = [
 
 HINGLISH = [
     ("bachchon ke saath park aur jheel", {"interests": ["park", "lake"], "group": ["kids"], "kid_friendly": True}, [], []),
-    ("mandir nahi chahiye, pahad dikhao", {"interests": ["hills"]}, [("interest", "temple")], ["dikhao"]),
+    ("mandir nahi chahiye, pahad dikhao", {"interests": ["hills"]}, [("interest", "temple")], []),
     ("4 ghante, bina ticket", {"hours": 4, "max_fee": 0}, [], []),
     ("ticket ke bina", {"max_fee": 0}, [], []),
     ("fees nahi", {"max_fee": 0}, [], []),
@@ -103,10 +103,10 @@ HINGLISH = [
      {"interests": ["lake", "sunrise"], "time_of_day": ["morning"], "start_time": "07:00", "end_time": "12:00"}, [], []),
     ("ravivar ko family ke saath picnic", {"date": SUN, "interests": ["family", "picnic"]}, [], []),
     ("mandir ya park nahi, lekin jheel haan", {"interests": ["lake"]}, [("interest", "temple"), ("interest", "park")], ["haan"]),
-    ("kal pahad chalenge", {"interests": ["hills"]}, [], ["kal", "chalenge"]),
+    ("kal pahad chalenge", {"interests": ["hills"], "date": SUN}, [], ["chalenge"]),
     ("mujhe akele trekking karni hai", {"group": ["solo"], "interests": ["adventure"]}, [], ["karni"]),
     ("muft wali jagah, dadi ke saath", {"max_fee": 0, "group": ["seniors"], "senior_friendly": True}, [], []),
-    ("mummy papa ke saath mandir", {"interests": ["temple"]}, [], ["mummy", "papa"]),
+    ("mummy papa ke saath mandir", {"interests": ["temple"], "group": ["seniors"], "senior_friendly": True}, [], []),
     ("itihas aur khana, 3 ghante", {"interests": ["heritage", "food"], "hours": 3}, [], []),
     ("biwi ke saath sunset, shaam ko", {"group": ["couple"], "interests": ["sunset"], **win("evening")}, [], []),
     ("no mandir", {}, [("interest", "temple")], []),
@@ -249,10 +249,18 @@ def test_a_declined_word_is_never_selected_even_if_also_asked_for():
     assert [d["value"] for d in r["declined"]] == ["temple"]
 
 
-@pytest.mark.parametrize("text", ["kal", "कल", "parso", "परसों", "parents", "माता पिता", "yaar", "dada", "nashta"])
-def test_to_confirm_entries_are_switched_off(text):
-    r = _run(text)
-    assert r["nothing_understood"], text
+@pytest.mark.parametrize("text,field,value", [
+    ("kal", "date", "2026-12-20"), ("कल", "date", "2026-12-20"), ("parso", "date", "2026-12-21"),
+    ("परसों", "date", "2026-12-21"), ("parents", "group", ["seniors"]), ("माता पिता", "group", ["seniors"]),
+    ("dada", "group", ["seniors"]), ("nashta", "interests", ["food"]),
+])
+def test_confirmed_entries_are_switched_on(text, field, value):
+    # Confirmed by the project owner: kal is read as tomorrow (a plan is about the future), parents as seniors.
+    assert _run(text)["understood"][field] == value, text
+
+
+def test_yaar_stays_unread():
+    assert _run("yaar")["nothing_understood"]
 
 
 def test_normalisation():

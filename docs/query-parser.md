@@ -72,7 +72,7 @@ When a sentence names several windows, the day runs from the earliest start to t
 4. **Negation.** English negation words apply to the keyword just after them (`no temples`). Hindi ones apply to the keyword just before them (`मंदिर नहीं`). Up to two other words may sit in between. If nothing is found in that direction, the other direction is tried (`mat le jao mandir`). Negation carries across and, or, aur, ya, और and या (`no temples or parks` negates both). It stops at punctuation (including ।) and at but, lekin, magar, par, लेकिन, मगर and पर.
 5. **A negated keyword is never selected.** It is listed under "You said no to" (`declined`). If the form already had that interest or group, Fill the form removes it. The planner has no interest exclusions, so nothing else is sent.
 6. **Negated fee words mean free.** `no entry fee`, `without ticket`, `बिना फ़ीस`, `फ़ीस नहीं`, `bina ticket`, `ticket ke bina` and `fees nahi` all set `max_fee` to 0. Negating `free` itself (`not free`) is shown as declined.
-7. **Dates use Asia/Kolkata.** A weekday means its next date, today included. `kal` and `parso` are switched off because they mean both yesterday and tomorrow.
+7. **Dates use Asia/Kolkata.** A weekday means its next date, today included. `kal`/`कल` is read as tomorrow and `parso`/`परसों` as the day after tomorrow.
 8. **Unknown words are reported, never guessed.** Every word that is not a filler and was not used is listed under "Words I skipped". If nothing is understood, the visitor is asked what they want.
 9. **Interests are only the planner's.** An interest word that `GET /api/interests` does not serve (no place matches it) is skipped.
 
@@ -83,20 +83,12 @@ When a sentence names several windows, the day runs from the earliest start to t
 - Times like "6 in the evening" are not read. Only a time of day right next to the number is used (`evening 6`, `shaam 6 baje`).
 - No spelling tolerance: `templs` and `mandr` are skipped. Add common spellings to the CSV instead.
 - Chips show the visitor's words after normalisation (lowercase, no nukta).
-- `parents`, `mummy papa` and `माता-पिता` are not read as seniors until confirmed.
+- "kal" can mean yesterday or tomorrow and is read as tomorrow because a plan is always about the future.
+- "parents" is read as seniors, which can be wrong for young parents, and visitors can fix it in the chips.
 
 ## Words waiting for confirmation (status=to_confirm)
 
-These rows are off until a Hindi speaker confirms them:
-
-- `kal`, `कल`, `parso`, `parson`, `परसों`: yesterday or tomorrow.
-- `parents`, `mom and dad`, `mum and dad`, `माता पिता`, `माता-पिता`, `माँ बाप`, `mummy papa`, `mumma papa`, `maa baap`, `mata pita`, `मम्मी पापा`, `पेरेंट्स`: should these mean seniors?
-- `dada`, `दादा` (also elder brother in Bengali) and `nana`, `नाना` (नाना also means "various").
-- `son`, `daughter`: they may be adults.
-- `yaar`, `yaaron`: also a filler word.
-- `hotel`, `होटल`: an eatery or a stay?
-- `nashta`, `नाश्ता`: food?
-- `बाग`, `तालाब`, `talab`, `भोर`, `रोमांच`.
+None right now. The project owner reviewed the list and switched on `kal`, `कल`, `parso`, `परसों`, the parents words (`parents`, `mom and dad`, `mummy papa`, `माता-पिता` and others), `dada`, `nana`, `nashta`, `तालाब`, `बाग`, `भोर`, `रोमांच`. They removed `son`, `daughter`, `yaar`, `yaaron`, `hotel` and `होटल`. A new uncertain word goes in with `status=to_confirm` and is listed here.
 
 ## Files
 
