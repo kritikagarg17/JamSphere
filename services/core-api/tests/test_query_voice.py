@@ -59,12 +59,11 @@ def test_same_day_three_ways_reads_the_same():
     assert en == hi == mixed
 
 
-def test_unconfirmed_devanagari_english_words_are_skipped_not_guessed():
-    # इवनिंग, फोर, आवर्स, विद are waiting for confirmation (status=to_confirm): until then they are listed as
-    # skipped words and nothing is guessed from them, while the rest of the sentence still reads.
+def test_devanagari_english_words_for_time_and_hours_are_read():
     u, _, ignored = understood("लेक विद फ्रेंड्स इवनिंग फोर आवर्स")
-    assert u == {"interests": ["lake"], "group": ["friends"]}
-    assert {"विद", "इवनिंग", "फोर", "आवर्स"} <= set(ignored)
+    assert u == {"interests": ["lake"], "group": ["friends"], "time_of_day": ["evening"],
+                 "start_time": "16:00", "end_time": "20:00", "hours": 4}
+    assert not {"विद", "इवनिंग", "फोर", "आवर्स"} & set(ignored)
 
 
 def test_empty_transcript_reads_nothing():

@@ -92,17 +92,9 @@ The "Speak instead" button on Describe your day uses the browser's own speech re
 
 ## Words waiting for confirmation (status=to_confirm)
 
-Earlier review: the project owner switched on `kal`, `कल`, `parso`, `परसों`, the parents words (`parents`, `mom and dad`, `mummy papa`, `माता-पिता` and others), `dada`, `nana`, `nashta`, `तालाब`, `बाग`, `भोर`, `रोमांच`, and removed `son`, `daughter`, `yaar`, `yaaron`, `hotel` and `होटल`. A new uncertain word goes in with `status=to_confirm` and is listed here.
+The project owner switched on `kal`, `कल`, `parso`, `परसों`, the parents words (`parents`, `mom and dad`, `mummy papa`, `माता-पिता` and others), `dada`, `nana`, `nashta`, `तालाब`, `बाग`, `भोर`, `रोमांच`, and removed `son`, `daughter`, `yaar`, `yaaron`, `hotel` and `होटल`. A new uncertain word goes in with `status=to_confirm` and is listed here.
 
-Waiting now (from voice search: hi-IN transcripts spell English words in Devanagari). Until switched on they show under Words I skipped:
-
-| word | would map to |
-|---|---|
-| `इवनिंग` | `time:evening` |
-| `फोर` | `num:4` |
-| `आवर्स` | `unit:hours` |
-| `आवर` | `unit:hours` |
-| `विद` | `filler` |
+None waiting now. From voice search, the owner switched on `इवनिंग`, `फोर`, `आवर्स`, `आवर` and `विद` (English words in Devanagari from `hi-IN` transcripts).
 
 ## Files
 
