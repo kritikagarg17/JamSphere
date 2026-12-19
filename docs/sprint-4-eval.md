@@ -192,8 +192,10 @@ Word matching alone, measured here with no network (`python scripts/eval_semanti
 
 | Half | Recall | Wrong-note rate | False-answer rate | English recall | Hindi recall | Hinglish recall |
 |---|---|---|---|---|---|---|
-| frozen (234 + 79 none) | 67.1% | 0.9% | 1.3% (1 of 79) | 80.8% | 55.0% | 56.7% |
-| dev (234 + 80 none) | 65.8% | 0.4% | 5.0% (4 of 80) | 75.9% | 52.0% | 60.5% |
+| frozen (234 + 79 none) | 68.4% | 0.9% | 1.3% (1 of 79) | 79.8% | 60.0% | 58.9% |
+| dev (234 + 80 none) | 66.2% | 0.4% | 5.0% (4 of 80) | 75.9% | 52.0% | 61.8% |
+
+After the hour words fix (`chat_terms.csv` only: घंटा/घंटे/घंटों, ghanta/ghante/ghanton, मिनट/minute/mint, दिन/din, कितने टाइम, kitna waqt and similar map to `take hour`; लगेंगे, lagenge, lag jata are stop words; किलोमीटर and km map to `km`). Before it, on the same code: frozen 67.1% recall (English 79.8%, Hindi 57.5%, Hinglish 56.7%), dev 65.8%, false answers unchanged. It gained 3 frozen and 1 dev answers, lost none, and the tuned, fresh 1 and fresh 2 sets still get every answer.
 
 Before the two safety rules below, the frozen half was 67.9% recall and 7.6% false answers (6 of 79), the dev half 66.2% and 5.0%.
 
