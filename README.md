@@ -31,7 +31,7 @@ core-api (Flask)  ---- timeout + fallback ---->  ai-service (FastAPI)
  places, optimizer,                               recommender, LLM explanations,
  reports, admin, DB                               RAG chat
 ```
-`core-api` works without `ai-service`. If the AI service is down, planning still returns a valid itinerary, only without personalised explanations. Ranking uses the TF-IDF recommender in ai-service and falls back to the keyword baseline (`docs/ranking.md`).
+`core-api` works without `ai-service`. If the AI service is down, planning still returns a valid itinerary. Every stop's "Why this stop" reason is then written from the place data, which is also the default. Optional AI wording is off unless `LLM_ENABLED` is true (`docs/ai-layer.md`). Ranking uses the TF-IDF recommender in ai-service and falls back to the keyword baseline (`docs/ranking.md`).
 
 ## Quick start
 ```bash

@@ -32,6 +32,9 @@ services:
       # Shared secret sent to ai-service; the same value as on jamsphere-ai-service (docs/deploy.md).
       - key: AI_SERVICE_TOKEN
         sync: false
+      # AI-assisted "Why this stop" wording: true or false, the same as on jamsphere-ai-service (docs/ai-layer.md).
+      - key: LLM_ENABLED
+        sync: false
 
   - type: web
     name: jamsphere-ai-service
@@ -50,4 +53,15 @@ services:
         value: "1"
       # Required: /recommend refuses every request without it. The same value as on jamsphere-core-api.
       - key: AI_SERVICE_TOKEN
+        sync: false
+      # AI-assisted "Why this stop" wording (docs/ai-layer.md). Unset or false: off, no provider call.
+      - key: LLM_ENABLED
+        sync: false
+      - key: LLM_PROVIDER
+        sync: false
+      - key: LLM_DAILY_CAP
+        sync: false
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
         sync: false
