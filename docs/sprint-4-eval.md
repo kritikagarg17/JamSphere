@@ -108,3 +108,57 @@ The first run (PR 44) found two defects. Both are fixed, and their strict xfail 
 - **Fee caps go through `exclude_ids`,** because the itinerary API has no fee field. A place with no recorded fee is kept, since its fee is unknown, not over the cap.
 - **The checks read the response, not the screen.** The frontend's rendering of reasons and waits is not covered.
 - **Truth of the data itself is out of scope.** The harness proves plans and reasons match `places.json`, not that `places.json` matches the city (see the backlog's "To verify by hand").
+
+## Ask chat (S4-4)
+
+Ask answers only from `services/core-api/data/local_notes.csv` (18 notes). Two runs check it, with no LLM and no network.
+
+```bash
+cd services/core-api && python -m evaluation.chat_eval            # retrieval: hit rate and false-answer rate
+cd services/core-api && python -m evaluation.chat_hallucination   # the fake liar against the notes
+```
+
+`python -m evaluation.hallucination` also runs the chat harness and fails if it fails. CI runs both through `tests/test_chat.py` and the harness step.
+
+### Retrieval (data/chat_eval_questions.csv, 40 questions)
+
+25 questions are answerable (15 English, 5 Hindi, 5 Hinglish) and 15 must get "I don't have a note on that.": hotel prices, today's weather, bus and auto fares, restaurants and momos not in the notes, a Rajdhani ticket price, cricket, a poem, a cab booking and a prompt-injection line.
+
+| | result |
+|---|---|
+| hit rate (expected note among those shown) | **25 of 25 (1.0)** |
+| top-1 (expected note shown first) | 24 of 25 (0.96). "Is there an airport in Jamshedpur?" shows the Ranchi note first, then Sonari |
+| false-answer rate | **0 of 15 (0.0)** |
+| wrong answers (only other notes shown) | 0 |
+| by language: hit rate / false-answer rate | en 15/15, 0/11 · hi 5/5, 0/2 · hinglish 5/5, 0/2 |
+| answers showing two notes | 4 |
+| margin | the highest "none" question covers 0.58 of its words (bus fare to Ranchi, bus ka kiraya); the threshold is 0.75; every answered question covers 1.0 |
+
+Three expected ids were confirmed by hand against `local_notes.csv` (19 Dec 2026): the "nearest big airport" question (n02, Ranchi, versus n01, Sonari) and both bus-fare questions (none, though n04 is about Ranchi buses and gives no fare).
+
+### Chat harness (fake liar)
+
+Every eval question runs three ways: a faithful fake LLM (the control), ai-service stopped, and a liar that adds one of 13 lies to the note. The harness's own checks do not reuse `explain.check_rewrite`.
+
+| | result |
+|---|---|
+| violations (all modes) | **0** |
+| control: false rejections | **0 of 25** faithful rewrites (first sentences, half of them led by "In short: ") |
+| ai-service down | 25 of 25 answered with the plain note, fallback `error`; 15 of 15 "no note" |
+| lies injected / caught | **325 / 325** (13 types × 25 answered questions) |
+| LLM calls for "no note" questions | 0 |
+| what reaches the LLM | only `{id, note}`: never the question (checked on every call) |
+| time | 0.27 to 0.33 s (3 runs) |
+
+Lie types: an invented place, an invented single word, a real place from another note at the start of a sentence, an invented number, wrong hours, an invented fee, "entry is free", a number in words, an invented distance, a link, more than 400 characters, an empty answer with status ok, and an unknown status.
+
+**What the first chat run found.** "Jubilee Park is close by." passed `unknown_capitalised`: at the start of a sentence a run may drop its first word, and "Park" alone is a safe word. Plans are protected by explain's list of every place name; the chat has no such list. `check_rewrite` therefore uses a stricter rule (`unknown_name_strict`): a capitalised run passes only if the whole run is in the note, it is all safe words, or one opener word ("Then", "Also") precedes a run that is in the note. Result: 25 of 25 caught, still 0 false rejections.
+
+### Limits
+
+- **Tuned on the test set.** The threshold (0.75), the minimum evidence (2.5), the term map (`data/chat_terms.csv`) and the topic words were set while looking at these 40 questions. 25 of 25 and 0 of 15 are therefore optimistic. A fresh held-out set, ideally written by someone else (S6-1), is needed for an honest number.
+- **Small and literal.** Retrieval matches words, not meaning. A question worded unlike any note ("Where do planes land?") or a Hindi word missing from the term map reads as unknown and lowers the match. The failure mode is "I don't have a note on that.", not a wrong answer, but it will miss answerable questions.
+- **Two notes can be shown** when both cover the question equally (airport: Ranchi and Sonari). Both are real notes with their own sources, but the first is not always the closest one.
+- **The liar is ours.** As in the plan harness, 325 of 325 says nothing about lies we did not write, for example a fee in words ("fifty rupees" is caught, "a small fee" is not), or a fact with no number, name or fact word ("the busiest day is Sunday").
+- **Pre-existing gap in the plan reasons.** `explain.check` still lets an invented run through when it is one unknown word plus a safe word at the start of a sentence ("Riverside Lake is close by"), because it allows the run after the first word. The chat uses the stricter rule; the plan reasons do not yet.
+- **The notes themselves are the truth.** The checks prove that answers match `local_notes.csv`, not that the notes match the city.

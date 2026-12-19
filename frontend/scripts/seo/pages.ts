@@ -175,6 +175,15 @@ export function planPage(): Snapshot {
   }
 }
 
+export function askPage(): Snapshot {
+  const intro = 'Short answers from notes we checked ourselves, each with its source. If we have no note on it, we say so.'
+  return {
+    name: 'Ask about Jamshedpur',
+    description: `Ask about getting to Jamshedpur, the best season, Founder's Day and emergency numbers. ${intro}`,
+    body: h1('Ask about Jamshedpur') + lead(intro) + `<p>Ask runs in your browser. Turn on JavaScript to ask, or ${link('/discover', 'browse every place')} first.</p>`,
+  }
+}
+
 export function storyPage(chapters: Chapter[]): Snapshot {
   const intro = 'Short chapters on how the city came to be, each with the source it comes from.'
   const items = chapters

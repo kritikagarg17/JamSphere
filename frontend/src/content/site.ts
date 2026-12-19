@@ -260,6 +260,14 @@ export const PRIVACY: ContentPage = {
       ],
     },
     {
+      id: 'privacy-ask',
+      heading: 'Ask about Jamshedpur',
+      blocks: [
+        { kind: 'p', parts: ['A question you type on Ask is sent to our server, matched against our own short notes, and answered. It is not stored, not logged and not tied to you, and the answer is not kept either. Nothing about it stays on this device.'] },
+        { kind: 'p', parts: ['When the AI option is on, only the matching note (our own text) is sent to Cloudflare Workers AI to be worded more plainly. Your question is never sent to the AI provider. We check that wording against the note, and show the note as written if anything was added.'] },
+      ],
+    },
+    {
       id: 'privacy-voice',
       heading: 'Voice input',
       blocks: [

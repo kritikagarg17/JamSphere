@@ -1,4 +1,4 @@
-import { Bookmark, BookOpen, Compass, House, Route } from 'lucide-react'
+import { Bookmark, BookOpen, Compass, House, MessageCircleQuestion, Route } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
@@ -14,6 +14,7 @@ const DESKTOP_NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/discover', label: 'Discover' },
   { to: '/plan', label: 'Plan my day' },
+  { to: '/ask', label: 'Ask' },
   { to: '/story', label: 'Story' },
 ]
 
@@ -21,6 +22,7 @@ const TABS = [
   { to: '/', label: 'Home', Icon: House, end: true },
   { to: '/discover', label: 'Discover', Icon: Compass },
   { to: '/plan', label: 'Plan', Icon: Route },
+  { to: '/ask', label: 'Ask', Icon: MessageCircleQuestion },
   { to: '/story', label: 'Story', Icon: BookOpen },
 ]
 
@@ -167,7 +169,7 @@ export function Shell() {
 
       <NavEntrance className="fixed inset-x-0 bottom-0 z-30 md:hidden print:hidden">
         <nav aria-label="Tabs" className="paper-card border-t border-sepia/15 pb-[env(safe-area-inset-bottom)] shadow-lift">
-          <ul className="grid grid-cols-4">
+          <ul className="grid grid-cols-5">
             {TABS.map(({ to, label, Icon, end }) => (
               <li key={to}>
                 <NavLink

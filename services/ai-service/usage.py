@@ -53,5 +53,5 @@ class DailyCap:
             return self._used
 
 
-# One counter for the whole process: explanations now, the chat later.
+# One counter for the whole process: "Why this stop" explanations and Ask chat wording share it.
 llm_calls = DailyCap()

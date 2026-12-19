@@ -26,10 +26,12 @@ class Rule:
 
 
 # POST /api/itinerary runs the optimizer and may call ai-service: a tighter limit than reads.
-# POST /api/parse-query takes free text from visitors: the tightest limit, so it cannot be used to probe or flood.
+# POST /api/parse-query takes free text from visitors: a tight limit, so it cannot be used to probe or flood.
+# POST /api/ask takes free text too and may call the LLM: the tightest limit of all.
 DEFAULT_RULES = (
     ("POST", "/api/itinerary", Rule("itinerary", 20, 60)),
     ("POST", "/api/parse-query", Rule("parse_query", 10, 60)),
+    ("POST", "/api/ask", Rule("ask", 6, 60)),
     (None, "/", Rule("default", 120, 60)),
 )
 

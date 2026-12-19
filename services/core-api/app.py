@@ -7,6 +7,7 @@ import requests
 from flask import Flask, g, jsonify, request
 from werkzeug.exceptions import HTTPException
 
+from chat import chat_bp, init_chat
 from cors import init_cors
 from interests import interests_bp
 from itinerary import itinerary_bp
@@ -33,7 +34,8 @@ def _safe_path(path):
 
 
 def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, place_media=None, story_chapters=None,
-               story_media=None, cors_origins=None, rate_limiter=None, trusted_proxy_hops=None):
+               story_media=None, cors_origins=None, rate_limiter=None, trusted_proxy_hops=None,
+               chat_notes=None, chat_rewriter=None):
     app = Flask(__name__)
 
     # One log line per request: method, path (no query string), status, duration. No body, headers or IP.
@@ -98,6 +100,8 @@ def create_app(place_repository=None, travel_matrix=None, area_zone_map=None, pl
     app.register_blueprint(story_bp)
     app.register_blueprint(interests_bp)
     app.register_blueprint(query_bp)
+    init_chat(app, notes=chat_notes, rewriter=chat_rewriter)
+    app.register_blueprint(chat_bp)
 
     @app.after_request
     def security_headers(response):

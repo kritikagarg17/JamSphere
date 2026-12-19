@@ -1,0 +1,258 @@
+import { CircleAlert, CloudOff, ExternalLink, Send } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { Card } from '../components/Card'
+import { ICON } from '../components/icons'
+import { SketchPlaceholder } from '../components/SketchPlaceholder'
+import { ASK_EXAMPLES, ASK_MAX_CHARS } from '../content/ask'
+import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type AskNote, type AskResponse } from '../lib/api'
+import { useReducedMotion } from '../lib/motion'
+import { Page } from './Page'
+
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'loading'; question: string }
+  | { kind: 'done'; question: string; data: AskResponse }
+  | { kind: 'failed'; question: string; message: string }
+
+export const ASK_FAILED = 'The JamSphere server is not answering, so Ask cannot look through the notes right now. Try again in a minute.'
+export const ASK_BUSY = 'That is a lot of questions in one minute. Wait a moment, then ask again.'
+
+function failure(e: unknown): string {
+  if (e instanceof ApiError) {
+    if (e.code === UNREACHABLE) return ASK_FAILED
+    if (e.status === 429) return ASK_BUSY
+    if (e.status === 400) return e.message
+  }
+  return ASK_FAILED
+}
+
+/** "en.wikipedia.org" from a link, for a short readable label. */
+function host(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+function NoteMeta({ note }: { note: AskNote }) {
+  return (
+    <div className="flex flex-col gap-2 border-t border-sepia/15 pt-3">
+      <p className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">{note.checked}</p>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Sources">
+        {note.sources.map((src) => (
+          <li key={src}>
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center gap-1 text-sm text-leaf-deep underline decoration-leaf/40 underline-offset-4 hover:decoration-leaf"
+            >
+              {host(src)}
+              <ExternalLink {...ICON} size={14} />
+              <span className="sr-only"> (source, opens in a new tab)</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {note.caution && (
+        <p className="flex items-start gap-2 rounded-xl bg-leaf-soft px-3 py-2 text-sm text-ink">
+          <CircleAlert {...ICON} size={18} className="mt-0.5 shrink-0 text-leaf-deep" />
+          {note.caution}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Answer({ status }: { status: Status }) {
+  if (status.kind === 'idle')
+    return (
+      <div className="flex flex-col items-center gap-3 py-4 text-center">
+        <SketchPlaceholder variant="roundabout" className="w-full max-w-[15rem]" />
+        <p className="max-w-xs text-sepia">Ask about getting here, the seasons, Founder’s Day, a few main sights or who to call in an emergency.</p>
+      </div>
+    )
+  if (status.kind === 'loading')
+    return (
+      <div className="flex flex-col items-center gap-3 py-4 text-center">
+        <SketchPlaceholder variant="steelworks" className="w-full max-w-[15rem]" />
+        <p className="font-mono text-sm text-sepia">Looking through our notes…</p>
+      </div>
+    )
+  const asked = (
+    <p className="font-mono text-sm text-sepia">
+      <span className="sr-only">You asked: </span>“{status.question}”
+    </p>
+  )
+  if (status.kind === 'failed')
+    return (
+      <div className="flex flex-col gap-3">
+        {asked}
+        <p role="alert" className="flex gap-2 rounded-2xl border border-signal/30 bg-white p-4 text-ink">
+          <CloudOff {...ICON} className="mt-0.5 shrink-0 text-signal" />
+          {status.message}
+        </p>
+      </div>
+    )
+  const { data } = status
+  if (data.status === 'no_note')
+    return (
+      <div className="flex flex-col gap-3">
+        {asked}
+        <p className="font-display text-2xl font-bold tracking-tight text-leaf-deep">{data.answer}</p>
+        <p className="text-sepia">
+          We answer only from notes we have checked, so we would rather say so than guess. Try one of the questions here, or{' '}
+          <Link to="/plan" className="text-leaf-deep underline underline-offset-4">plan your day</Link>.
+        </p>
+      </div>
+    )
+  const [top, ...more] = data.notes
+  return (
+    <div className="flex flex-col gap-4">
+      {asked}
+      <div className="flex flex-col gap-3">
+        <p className="text-[1.05rem] leading-relaxed text-ink">{data.answer}</p>
+        <p className="font-mono text-xs text-sepia">
+          {data.ai.used ? 'AI-assisted wording of our note, checked against it' : 'From our notes, as written'}
+        </p>
+        {data.ai.used && (
+          <details className="rounded-xl border border-sepia/15 bg-white px-3 py-2 text-sm">
+            <summary className="min-h-11 cursor-pointer content-center font-medium text-ink">Our note as written</summary>
+            <p className="pb-2 text-ink">{top.text}</p>
+          </details>
+        )}
+        <NoteMeta note={top} />
+      </div>
+      {more.map((note) => (
+        <div key={note.id} className="flex flex-col gap-3 rounded-2xl border border-sepia/15 bg-white p-4">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">Also in our notes</p>
+          <p className="text-ink">{note.text}</p>
+          <NoteMeta note={note} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Ask about Jamshedpur: answers only from our checked notes (services/core-api/data/local_notes.csv). */
+export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }) {
+  const [question, setQuestion] = useState('')
+  const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  const inputId = useId()
+  const hintId = useId()
+  const ctl = useRef<AbortController | null>(null)
+
+  const answerRef = useRef<HTMLElement | null>(null)
+  const reduce = useReducedMotion()
+
+  useEffect(() => () => ctl.current?.abort(), [])
+  // On a phone the answer sits below the examples: bring it into view once it arrives.
+  useEffect(() => {
+    if (status.kind !== 'done' && status.kind !== 'failed') return
+    const el = answerRef.current
+    if (!el || typeof el.scrollIntoView !== 'function') return
+    const r = el.getBoundingClientRect()
+    if (r.top < 0 || r.top > window.innerHeight * 0.6) el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
+  }, [status.kind, reduce])
+
+  async function ask(text: string) {
+    const q = text.trim().replace(/\s+/g, ' ')
+    if (!q || status.kind === 'loading') return
+    ctl.current?.abort()
+    const c = new AbortController()
+    ctl.current = c
+    setStatus({ kind: 'loading', question: q })
+    try {
+      const data = await client.ask(q, c.signal)
+      if (!c.signal.aborted) setStatus({ kind: 'done', question: q, data })
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError' || c.signal.aborted) return
+      setStatus({ kind: 'failed', question: q, message: failure(e) })
+    }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    void ask(question)
+  }
+
+  const left = ASK_MAX_CHARS - question.length
+  const busy = status.kind === 'loading'
+  return (
+    <Page lines={['Ask about', 'Jamshedpur']} lead="Short answers from notes we checked ourselves, each with its source. If we have no note on it, we say so.">
+      <div className="grid grid-cols-1 gap-5 pb-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start">
+        <Card className="flex min-w-0 flex-col gap-5">
+          <form onSubmit={onSubmit} className="flex flex-col gap-3">
+            <label htmlFor={inputId} className="font-semibold text-ink">
+              Your question
+            </label>
+            <div className="flex gap-2">
+              <input
+                id={inputId}
+                type="text"
+                value={question}
+                maxLength={ASK_MAX_CHARS}
+                onChange={(e) => setQuestion(e.target.value)}
+                aria-describedby={hintId}
+                autoComplete="off"
+                enterKeyHint="send"
+                placeholder="When is the best time to visit?"
+                className="min-h-12 min-w-0 flex-1 rounded-full border border-sepia/30 bg-white px-4 text-ink placeholder:text-sepia/80"
+              />
+              <button
+                type="submit"
+                disabled={busy || !question.trim()}
+                className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-leaf px-5 font-semibold text-white hover:bg-leaf-deep disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Send {...ICON} size={18} />
+                Ask
+              </button>
+            </div>
+            <p id={hintId} className="font-mono text-xs text-sepia">
+              English, Hindi or Hinglish, up to {ASK_MAX_CHARS} characters. Not stored.
+            </p>
+            {left <= 40 && (
+              <p aria-live="polite" className="font-mono text-xs text-sepia">
+                {left} characters left
+              </p>
+            )}
+          </form>
+          <div className="flex flex-col gap-2">
+            <h2 className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">Try one of these</h2>
+            <ul className="flex flex-wrap gap-2">
+              {ASK_EXAMPLES.map((ex) => (
+                <li key={ex.question} className="max-w-full">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setQuestion(ex.question)
+                      void ask(ex.question)
+                    }}
+                    className="min-h-11 max-w-full rounded-full border border-leaf/30 bg-leaf-soft px-3 py-2 text-left text-sm font-medium text-leaf-deep hover:border-leaf disabled:opacity-60"
+                  >
+                    {ex.question}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="text-sm text-sepia">
+            Answers come only from our notes, never from the open web. Your question is not stored or logged.{' '}
+            <Link to="/privacy" className="text-leaf-deep underline underline-offset-4">Privacy</Link>
+          </p>
+        </Card>
+        <Card as="section" ref={answerRef} aria-labelledby={`${inputId}-answer`} aria-busy={busy} className="min-h-64 min-w-0 scroll-mt-4">
+          <h2 id={`${inputId}-answer`} className="sr-only">
+            Answer
+          </h2>
+          <div aria-live="polite">
+            <Answer status={status} />
+          </div>
+        </Card>
+      </div>
+    </Page>
+  )
+}

@@ -110,6 +110,7 @@ const NAV = [
   ['/', 'Home'],
   ['/discover', 'Discover'],
   ['/plan', 'Plan my day'],
+  ['/ask', 'Ask'],
   ['/story', 'Story'],
 ] as const
 
