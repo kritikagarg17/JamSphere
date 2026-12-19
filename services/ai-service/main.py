@@ -12,6 +12,8 @@ from explain import ExplainRequest, ExplainResponse
 from explain import explain as explain_stops
 from explain import config as explain_config
 from recommender import RecommendRequest, RecommendResponse, rank
+from chat import RewriteRequest, RewriteResponse
+from chat import rewrite as rewrite_note
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("ai-service")
@@ -34,7 +36,7 @@ def token_ok(sent):
 
 class TokenMiddleware:
     """Refuses requests to PROTECTED paths without the service token (401), before the body is parsed."""
-    PROTECTED = ("/recommend", "/explain")
+    PROTECTED = ("/recommend", "/explain", "/chat/rewrite")
 
     def __init__(self, app):
         self.app = app
@@ -98,3 +100,9 @@ def recommend(req: RecommendRequest):
 def explain(req: ExplainRequest):
     """Friendlier wording for template reasons, one LLM call per plan. Only core-api may call it."""
     return explain_stops(req)
+
+
+@app.post("/chat/rewrite", response_model=RewriteResponse)
+def chat_rewrite(req: RewriteRequest):
+    """Plainer wording of one Ask note (never the visitor's question). Only core-api may call it."""
+    return rewrite_note(req)

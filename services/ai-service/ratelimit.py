@@ -36,6 +36,8 @@ DEFAULT_RULES = (
     ("POST", "/recommend", Rule("recommend", 300, 60)),
     # One call per plan; the daily LLM cap (usage.py) limits paid calls, this limits request floods.
     ("POST", "/explain", Rule("explain", 120, 60)),
+    # One call per Ask answer; core-api's own /api/ask limit is per visitor and much tighter.
+    ("POST", "/chat/rewrite", Rule("chat_rewrite", 60, 60)),
     (None, "/", Rule("default", 120, 60)),
 )
 
