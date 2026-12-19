@@ -49,6 +49,12 @@ cd services/ai-service && python -m pip install -r requirements-dev.txt && pytho
 cd frontend && npm ci && npm test
 ```
 
+Hallucination harness: 100 seeded plans, each run with ai-service up, stopped, and with a fake LLM that lies. Results and limits are in `docs/sprint-4-eval.md`.
+
+```bash
+cd services/core-api && python -m evaluation.hallucination --json eval.json
+```
+
 ## Deploy
 Free setup: frontend on Cloudflare Pages, core-api and ai-service as two Render free web services from `render.yaml`. Step by step, the production MapTiler key, a pre-launch checklist and rollback: [`docs/deploy.md`](docs/deploy.md). Config is environment variables only (`.env.example`): core-api reads `AI_SERVICE_URL`, `AI_TIMEOUT_S` (4 s), `CORS_ORIGINS` (exact origins, no wildcard; empty means the local Vite servers) and `PORT`.
 
