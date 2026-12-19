@@ -134,6 +134,15 @@ def test_hindi_and_hinglish_find_the_same_note(ask_one):
         assert "n01" in [n["id"] for n in ask_one(q)["notes"]], q
 
 
+@pytest.mark.parametrize("question", ["Founder's Day kb hota hai", "Founder's Day kab hota hai"])
+def test_hinglish_short_forms_of_question_words(ask_one, question):
+    assert [n["id"] for n in ask_one(question)["notes"]][:1] == ["n07"]
+
+
+def test_short_question_words_add_no_answer_on_their_own(ask_one):
+    assert ask_one("weather today kya hai")["status"] == "no_note"
+
+
 def test_at_most_two_notes_are_shown(ask_one):
     out = ask_one("Is there an airport in Jamshedpur?")
     assert [n["id"] for n in out["notes"]] == ["n02", "n01"]
