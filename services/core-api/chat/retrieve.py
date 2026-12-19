@@ -28,6 +28,9 @@ def _stems(words):
 # ("what time is it"). A price, fare or
 # "free" question gets a note only if that note itself has a fee word. Question words map to these English words
 # in data/chat_terms.csv.
+# "browse": browsing and listing questions (places to visit, things to do, tourist spots, places in an area). The
+# notes hold no list of places; only phrases map to it in data/chat_terms.csv, never "visit" or "place" alone.
+_BROWSE = _stems("browse")
 _ALWAYS_BLOCK = _stems("weather hotel taxi book clocktime howmany cityfact metro restaurant depth")
 _TODAY = _stems("today")
 _SEASON = _stems("monsoon hot winter degree season")
@@ -168,6 +171,8 @@ class Retriever:
     def intent_block(concepts):
         """The strict intent that stops every note from answering (hotel, taxi, live weather...), or None."""
         words = {t for c in concepts for t in c}
+        if words & _BROWSE:
+            return "browse"
         if words & _ALWAYS_BLOCK:
             return "no_note_topic"
         if words & _TODAY and words & _SEASON:

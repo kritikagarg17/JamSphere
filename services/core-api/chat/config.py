@@ -35,6 +35,10 @@ REWRITE_TIMEOUT_S = 3.0     # hard total limit on the ai-service /chat/rewrite c
 REWRITE_PATH = "/chat/rewrite"
 
 NO_NOTE = "I don't have a note on that."
+# Browsing and listing questions ("places in Bistupur", "things to do"): the notes hold no list of places, so the
+# reply points to the two pages that do. The frontend renders only these two paths as links (pages/Ask.tsx).
+NO_NOTE_BROWSE = "I don't have a note on that. Discover and Plan my day list places."
+BROWSE_LINKS = ({"label": "Discover", "to": "/discover"}, {"label": "Plan my day", "to": "/plan"})
 CAUTION = "This can change, please confirm before you go."
 # The only fallback codes the API exposes for the AI wording. Provider error text never reaches a response.
 FALLBACK_CODES = ("disabled", "cap", "timeout", "error", "rejected")

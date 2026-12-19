@@ -68,11 +68,17 @@ def answer(question, terms, retriever, rewriter, rule=None, semantic=None, label
     no_note: "answer" is exactly config.NO_NOTE and there are no notes. "near" lists up to config.NEAR_MAX notes
     that came close ("Closest topics we have notes on"), each with its label and its own verbatim short answer:
     it is not an answer to the question. Empty when a strict intent (hotel, taxi, live weather...) applies.
+    A browsing or listing question ("places in Bistupur", "things to do") gets config.NO_NOTE_BROWSE instead and
+    "links": the Discover and Plan my day pages (config.BROWSE_LINKS). Only this reply has "links".
     """
     rule = rule or config.Rule()
     text = clean_question(question)
     concepts = terms(text)
-    if question_block(text) or retriever.intent_block(concepts):
+    block = question_block(text) or retriever.intent_block(concepts)
+    if block == "browse":  # a fixed reply with two fixed links; nothing here goes through the rewriter
+        return {**_no_note(retrieval=_retrieval("words", "not_needed")), "answer": config.NO_NOTE_BROWSE,
+                "links": [dict(link) for link in config.BROWSE_LINKS]}
+    if block:
         return _no_note(retrieval=_retrieval("words", "not_needed"))
     focus = focus_words(text)  # "Can I swim...?": the note must mention swimming itself
     found = [(n, s) for n, s in retriever.top(concepts, rule) if not lacks_focus(n, focus)]

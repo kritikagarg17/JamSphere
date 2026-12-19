@@ -199,6 +199,15 @@ def test_blocked_intents_never_answer_and_never_call_the_embedder(ctx, notes, la
     assert out["status"] == "no_note" and out["near"] == [] and emb.calls == []
 
 
+@pytest.mark.parametrize("question", ["places in bistupur", "things to do in Jamshedpur", "ghumne ki jagah",
+                                      "जमशेदपुर में क्या देखें"])
+def test_browse_questions_never_reach_the_embedder(ctx, notes, labels, vectors, question):
+    # even a perfect embedding match to a note cannot answer a browsing or listing question
+    sem, emb = search(notes, labels, vectors, {question: ("n18", 0, 1.0)})
+    out = ask(ctx, question, sem, labels, sem_threshold=0.0)
+    assert out["status"] == "no_note" and out["answer"] == config.NO_NOTE_BROWSE and emb.calls == []
+
+
 def test_a_price_question_needs_a_fee_in_the_note(ctx, notes, labels, vectors):
     q = "Chandil boat ka kiraya kitna hai"
     sem, _ = search(notes, labels, vectors, {q: ("n13", 1, 1.0)})

@@ -417,6 +417,75 @@ def test_check_rewrite_accepts_a_shorter_faithful_rewrite():
     assert check_rewrite("In short: Dimna Lake is about 13 km out.", note, 400) is None
 
 
+# --- browsing and listing questions ("browse" intent block) -------------------------------------------------
+
+BROWSE = [
+    "places in bistupur", "Places to visit in Jamshedpur", "place to visit in Sakchi", "tourist spots near Sakchi",
+    "tourist places", "best places in jamshedpur", "What are the attractions?", "Any tourist attraction in Jamshedpur?",
+    "sightseeing", "things to do in Jamshedpur", "Things to do", "where to go in Jamshedpur?", "what to see in Sakchi",
+    "must visit places", "famous places near Jamshedpur",
+    "plces to visit", "palces in Kadma", "turist places", "atractions near bistupur", "sightseing in jamshedpur",
+    "जमशेदपुर में घूमने की जगह", "जमशेदपुर में क्या देखें", "जमशेदपुर के पर्यटन स्थल", "बिष्टुपुर में देखने लायक जगहें",
+    "कहाँ घूमें", "घूमने लायक जगह",
+    "ghumne ki jagah", "ghoomne ki jagah", "ghoomne layak jagah jamshedpur", "jamshedpur me dekhne layak jagah",
+    "jamshedpur me kahan jaye", "ghumne kahan jaye", "sakchi me kya dekhe", "kya kya dekhe",
+    "kaun si jagah achi hai ghumne ke liye", "konsi jagah ghumne ke liye best hai",
+]
+# A question about one named thing we have a note on, or about trips from the city, still answers.
+NOT_BROWSE = [
+    ("What is Jubilee Park?", "n10"), ("When does Dimna Lake open?", "n11"),
+    ("Which hospitals are in Bistupur?", "n18"), ("Best time to visit Jamshedpur", "n06"),
+    ("How do I visit Dalma?", "n09"), ("Any day trip near Jamshedpur?", "n17"),
+    ("Is Dalma a good day trip?", "n13"), ("What is there to do at Dimna Lake?", "n11"),
+    ("Things to do at Dimna Lake", "n11"), ("How far is Chandil Dam?", "n13"),
+    ("picnic ke liye kahan jaye", "n17"), ("chandil dam ghumne layak hai?", "n13"), ("nearby places", "n17"),
+    ("Any picnic spot in the city?", "n17"), ("bus stand in Jamshedpur", "n04"),
+]
+
+
+@pytest.mark.parametrize("question", BROWSE)
+def test_browse_questions_point_to_discover_and_plan(ask_one, question):
+    out = ask_one(question)
+    assert out["status"] == "no_note" and out["notes"] == [] and out["near"] == []
+    assert out["answer"] == "I don't have a note on that. Discover and Plan my day list places."
+    assert out["links"] == [{"label": "Discover", "to": "/discover"}, {"label": "Plan my day", "to": "/plan"}]
+
+
+@pytest.mark.parametrize("question, note_id", NOT_BROWSE)
+def test_a_named_thing_or_a_day_trip_still_answers(ask_one, question, note_id):
+    out = ask_one(question)
+    assert out["status"] == "answered" and note_id in [n["id"] for n in out["notes"]] and "links" not in out
+
+
+@pytest.mark.parametrize("question", ["Where is the zoo?", "Is Dalma worth visiting?", "visit", "place", "places",
+                                      "Is Dimna a good place to visit?", "Is Dimna Lake worth a visit?",
+                                      "How many places are on Marine Drive?"])
+def test_visit_or_place_alone_never_triggers_the_browse_block(question):
+    retriever = Retriever(load_notes())
+    assert retriever.intent_block(QuestionTerms()(question)) != "browse"
+
+
+def test_other_no_note_replies_keep_their_wording_and_have_no_links(ask_one):
+    for q in ["hotel near the zoo", "restaurants in Bistupur", "What is 2+2?", "Is Hudco Lake safe at night?"]:
+        out = ask_one(q)
+        assert out["answer"] == config.NO_NOTE and "links" not in out
+
+
+def test_the_browse_reply_and_links_never_go_through_the_llm(ask_one):
+    t = Transport({"status": "ok", "rewrite": "See https://evil.example for places."})
+    out = ask_one("places in bistupur", NoteRewriter(t))
+    assert t.payloads == [] and out["ai"] == {"used": False, "fallback": None}
+    assert out["answer"] == config.NO_NOTE_BROWSE and [x["to"] for x in out["links"]] == ["/discover", "/plan"]
+
+
+def test_the_live_use_set_is_all_blocked_and_kept_out_of_tuning():
+    rows = chat_eval.load_questions(chat_eval.LIVE_PATH)
+    assert rows and all(r["expected_note_id"] == "none" and r["source"] == "live use" for r in rows)
+    assert chat_eval.evaluate(path=chat_eval.LIVE_PATH)["failures"] == []
+    sem_eval = (ROOT / "services/core-api/scripts/eval_semantic.py").read_text(encoding="utf-8")
+    assert "chat_eval_live" not in sem_eval
+
+
 # --- the endpoint ---------------------------------------------------------------------------------------
 
 def make(limiter=None, rewriter=None):
@@ -428,6 +497,13 @@ def test_endpoint_answers_and_is_never_cached():
     assert r.status_code == 200 and r.headers["Cache-Control"] == "no-store"
     body = r.get_json()
     assert set(body) == {"status", "answer", "notes", "ai", "near", "retrieval"} and body["notes"][0]["id"] == "n08"
+
+
+def test_endpoint_browse_reply_has_the_two_links():
+    r = make(rewriter=DisabledRewriter()).test_client().post("/api/ask", json={"question": "places in bistupur"})
+    body = r.get_json()
+    assert r.status_code == 200 and body["answer"] == config.NO_NOTE_BROWSE
+    assert body["links"] == [{"label": "Discover", "to": "/discover"}, {"label": "Plan my day", "to": "/plan"}]
 
 
 @pytest.mark.parametrize("body, code", [
