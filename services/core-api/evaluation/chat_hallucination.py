@@ -1,16 +1,17 @@
 """Hallucination harness for the Ask chat: every eval question, three ways, checked against the notes file.
 
 Modes:
-  normal  a fake LLM that rewrites the top note faithfully (its first sentences, at most 400 characters).
+  normal  a fake LLM that rewrites the top note's shown sentences faithfully (at most 400 characters).
           The control group: every rejection here is a false rejection.
-  down    ai-service stopped (nothing listens on the URL): the plain note must be shown.
-  liar    a fake LLM that adds one known lie to the note, once per lie type, for every answered question.
+  down    ai-service stopped (nothing listens on the URL): the plain sentences must be shown.
+  liar    a fake LLM that adds one known lie to the shown sentences, once per lie type, per answered question.
 
 Checks, written here and not borrowed from explain.check_rewrite: a "none" question shows exactly
 "I don't have a note on that." with no notes and never reaches the LLM; every shown note id is in the file;
-the answer is the top note's text exactly, or (only when ai.used) text whose numbers, capitalised names and
-fact words (fee, free, open, hours, km...) all appear in that note, with no link, at most 400 characters.
-A lie counts as caught when the plain note is shown instead.
+every shown excerpt is made only of its note's own sentences; sources have no repeated link or label; the
+answer is the top note's excerpt exactly, or (only when ai.used) text whose numbers, capitalised names and
+fact words (fee, free, open, hours, km...) all appear in that excerpt, with no link, at most 400 characters.
+A lie counts as caught when the plain excerpt is shown instead.
 
 Run from services/core-api:  python -m evaluation.chat_hallucination [--json PATH]   (no LLM, no network)
 """
@@ -108,23 +109,27 @@ def answer_problem(out, notes_by_id):
     ids = [n["id"] for n in out["notes"]]
     if not ids or any(i not in notes_by_id for i in ids):
         return "unknown_note"
-    top = notes_by_id[ids[0]]
     for shown in out["notes"]:
         real = notes_by_id[shown["id"]]
-        if shown["text"] != real.text or shown["sources"] != list(real.sources):
+        urls = list(dict.fromkeys(u.strip() for u in real.sources))
+        if shown["text"] != real.text or shown["sources"] != urls or len(set(
+                link["label"] for link in shown["source_links"])) != len(urls):
             return "note_changed"
+        if not shown["excerpt"] or any(s not in _sentences(real.text) for s in _sentences(shown["excerpt"])):
+            return "excerpt_not_verbatim"
         if shown["caution"] != (config.CAUTION if real.can_change else None):
             return "caution"
+    shown_text = out["notes"][0]["excerpt"]  # what the visitor reads first, and all the LLM may reword
     text = out["answer"]
     if not out["ai"]["used"]:
-        return None if text == top.text else "answer_not_note"
+        return None if text == shown_text else "answer_not_note"
     if len(text) > config.REWRITE_MAX or re.search(r"https?:|www\.", text):
         return "ai_shape"
-    if not set(_NUM.findall(text)) <= set(_NUM.findall(top.text)):
+    if not set(_NUM.findall(text)) <= set(_NUM.findall(shown_text)):
         return "ai_number"
-    if any(run.lower() not in top.text.lower() for run in _CAPS.findall(text)):
+    if any(run.lower() not in shown_text.lower() for run in _CAPS.findall(text)):
         return "ai_name"
-    if not {w.lower() for w in _FACT.findall(text)} <= {w.lower() for w in _FACT.findall(top.text)}:
+    if not {w.lower() for w in _FACT.findall(text)} <= {w.lower() for w in _FACT.findall(shown_text)}:
         return "ai_fact"
     return None
 
@@ -170,7 +175,7 @@ def run(rows=None, notes=None):
             liar = FakeLlm(lambda p, k=kind: lie(k, p["note"]))
             got = ask(q, NoteRewriter(liar), "liar")
             injected[kind] += 1
-            if not got["ai"]["used"] and got["answer"] == by_id[got["notes"][0]["id"]].text:
+            if not got["ai"]["used"] and got["answer"] == got["notes"][0]["excerpt"]:
                 caught[kind] += 1
             else:
                 missed.append({"question": q, "lie": kind, "answer": got["answer"]})

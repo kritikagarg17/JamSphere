@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test.use({ viewport: { width: 375, height: 812 } })
 
-test('ask by keyboard: the note as written, its sources and the checked date', async ({ page }) => {
+test('ask by keyboard: the best sentence as written, its sources and the checked date', async ({ page }) => {
   await page.goto('/ask')
   const input = page.getByLabel('Your question')
   await input.focus()
@@ -13,9 +13,9 @@ test('ask by keyboard: the note as written, its sources and the checked date', a
   expect(body.status).toBe('answered')
   expect(body.notes[0].id).toBe('n05')
   const live = page.locator('[aria-live="polite"]').filter({ hasText: 'checked 19 Dec 2026' })
-  await expect(live).toContainText(body.notes[0].text)
+  await expect(live).toContainText(body.notes[0].excerpt)
   await expect(live).toContainText('This can change, please confirm before you go.')
-  await expect(live.getByRole('link', { name: /rome2rio\.com/ })).toHaveAttribute('href', 'https://www.rome2rio.com/s/Howrah/Jamshedpur')
+  await expect(live.getByRole('link', { name: /rome2rio\.com · Jamshedpur/ })).toHaveAttribute('href', 'https://www.rome2rio.com/s/Howrah/Jamshedpur')
 })
 
 test('a question with no note gets exactly that answer, in Hindi too', async ({ page }) => {
@@ -32,3 +32,21 @@ test('Ask is in the tab bar on a phone', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Tabs' }).getByRole('link', { name: 'Ask' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Ask about')
 })
+
+for (const [question, sentence] of [
+  ['Kitne platform hain Tatanagar station par?', 'has 6 platforms'],
+  ['Does the Mumbai Howrah Duronto stop at Tatanagar?', 'Mumbai-Howrah Duronto'],
+  ['Is the zoo closed on Mondays?', 'closed on Mondays'],
+] as const) {
+  test(`short answer: ${question}`, async ({ page }) => {
+    await page.goto('/ask')
+    await page.getByLabel('Your question').fill(question)
+    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    const live = page.locator('[aria-live="polite"]').filter({ hasText: 'checked 19 Dec 2026' })
+    await expect(live.locator('p').filter({ hasText: sentence }).first()).toBeVisible()
+    const toggle = live.getByRole('button', { name: 'Show full note' }).first()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await toggle.press('Enter')
+    await expect(live.getByRole('button', { name: 'Hide full note' }).first()).toHaveAttribute('aria-expanded', 'true')
+  })
+}

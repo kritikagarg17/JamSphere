@@ -1,4 +1,4 @@
-import { CircleAlert, CloudOff, ExternalLink, Send } from 'lucide-react'
+import { ChevronDown, CircleAlert, CloudOff, ExternalLink, Send } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Card } from '../components/Card'
@@ -27,13 +27,34 @@ function failure(e: unknown): string {
   return ASK_FAILED
 }
 
-/** "en.wikipedia.org" from a link, for a short readable label. */
-function host(url: string) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, '')
-  } catch {
-    return url
-  }
+/** Links with a readable label each; older API answers without source_links fall back to "Source n". */
+function links(note: AskNote) {
+  if (note.source_links?.length) return note.source_links
+  return [...new Set(note.sources)].map((url, i) => ({ url, label: `Source ${i + 1}` }))
+}
+
+/** "Show full note": the whole note as written, one tap away from the short answer. */
+function FullNote({ note, always = false }: { note: AskNote; always?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  if (!always && (note.excerpt || note.text) === note.text) return null
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((v) => !v)}
+        className="inline-flex min-h-11 w-fit items-center gap-1 rounded-xl text-sm font-medium text-leaf-deep underline decoration-leaf/40 underline-offset-4 hover:decoration-leaf focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
+      >
+        {open ? 'Hide full note' : 'Show full note'}
+        <ChevronDown {...ICON} size={16} className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
+      </button>
+      <p id={id} hidden={!open} className="rounded-xl border border-sepia/15 bg-white px-3 py-2 text-sm leading-relaxed text-ink">
+        {note.text}
+      </p>
+    </div>
+  )
 }
 
 function NoteMeta({ note }: { note: AskNote }) {
@@ -41,15 +62,15 @@ function NoteMeta({ note }: { note: AskNote }) {
     <div className="flex flex-col gap-2 border-t border-sepia/15 pt-3">
       <p className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">{note.checked}</p>
       <ul className="flex flex-wrap gap-x-4 gap-y-1" aria-label="Sources">
-        {note.sources.map((src) => (
-          <li key={src}>
+        {links(note).map((src) => (
+          <li key={src.url}>
             <a
-              href={src}
+              href={src.url}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex min-h-11 items-center gap-1 text-sm text-leaf-deep underline decoration-leaf/40 underline-offset-4 hover:decoration-leaf"
             >
-              {host(src)}
+              {src.label}
               <ExternalLink {...ICON} size={14} />
               <span className="sr-only"> (source, opens in a new tab)</span>
             </a>
@@ -117,19 +138,15 @@ function Answer({ status }: { status: Status }) {
         <p className="font-mono text-xs text-sepia">
           {data.ai.used ? 'AI-assisted wording of our note, checked against it' : 'From our notes, as written'}
         </p>
-        {data.ai.used && (
-          <details className="rounded-xl border border-sepia/15 bg-white px-3 py-2 text-sm">
-            <summary className="min-h-11 cursor-pointer content-center font-medium text-ink">Our note as written</summary>
-            <p className="pb-2 text-ink">{top.text}</p>
-          </details>
-        )}
         <NoteMeta note={top} />
+        <FullNote note={top} always={data.ai.used} />
       </div>
       {more.map((note) => (
         <div key={note.id} className="flex flex-col gap-3 rounded-2xl border border-sepia/15 bg-white p-4">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">Also in our notes</p>
-          <p className="text-ink">{note.text}</p>
+          <p className="text-ink">{note.excerpt || note.text}</p>
           <NoteMeta note={note} />
+          <FullNote note={note} />
         </div>
       ))}
     </div>
