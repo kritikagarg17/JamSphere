@@ -75,7 +75,8 @@ class LlmExplainer:
         rewrites, code = self._call(payload)
         if rewrites is None:
             return Explanations(out.reasons, code)
-        plan_names = [s.get("name") or "" for s in ctx.stops] + [ctx.start_zone]
+        plan_names = [s.get("name") or "" for s in ctx.stops] + [s.get("zone") or "" for s in ctx.stops] \
+            + [ctx.start_zone]
         all_names = [p.get("name") or "" for p in ctx.places.values()]
         rejected = 0
         reasons = {}
