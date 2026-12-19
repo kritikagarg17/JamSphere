@@ -58,6 +58,16 @@ jobs:
           pip-audit -r requirements-dev.txt -f json -o audit.json --progress-spinner off || true
           python ../../scripts/audit_gate.py audit.json
 
+  report-digest:
+    # Apps Script for the weekly report digest (docs/reports.md), tested in node with fakes of the Google services.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test scripts/google/weekly_report_digest.test.mjs
+
   frontend:
     runs-on: ubuntu-latest
     steps:

@@ -24,3 +24,6 @@ services/core-api/eval.json
 
 # Ask eval: cached question vectors (scripts/eval_semantic.py)
 services/core-api/.cache/
+
+# Visitor reports exported from the feedback form (docs/reports.md). Real reports are never committed.
+reports-private/
