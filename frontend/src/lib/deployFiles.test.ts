@@ -18,7 +18,7 @@ describe('Cloudflare Pages files', () => {
     expect(rules(text)[0]).toBe('/*')
     expect(text).toMatch(/^\s+X-Content-Type-Options: nosniff$/m)
     expect(text).toMatch(/^\s+Referrer-Policy: strict-origin-when-cross-origin$/m)
-    expect(text).toMatch(/^\s+Permissions-Policy: geolocation=\(self\), camera=\(\), microphone=\(\), payment=\(\), usb=\(\), serial=\(\), bluetooth=\(\), midi=\(\)$/m)
+    expect(text).toMatch(/^\s+Permissions-Policy: geolocation=\(self\), camera=\(\), microphone=\(self\), payment=\(\), usb=\(\), serial=\(\), bluetooth=\(\), midi=\(\)$/m)
     expect(text).toMatch(/^\s+Strict-Transport-Security: max-age=31536000$/m)
   })
 
