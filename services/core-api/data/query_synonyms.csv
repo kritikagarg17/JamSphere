@@ -1,4 +1,4 @@
-word,language,maps_to,status
+﻿word,language,maps_to,status
 heritage,en,interest:heritage,active
 history,en,interest:heritage,active
 historic,en,interest:heritage,active
@@ -22,8 +22,8 @@ dinner,en,interest:food,active
 khana,hinglish,interest:food,active
 khaana,hinglish,interest:food,active
 फूड,hinglish,interest:food,active
-nashta,hinglish,interest:food,to_confirm
-नाश्ता,hi,interest:food,to_confirm
+nashta,hinglish,interest:food,active
+नाश्ता,hi,interest:food,active
 nature,en,interest:nature,active
 greenery,en,interest:nature,active
 forest,en,interest:nature,active
@@ -49,7 +49,7 @@ hiking,en,interest:adventure,active
 एडवेंचर,hinglish,interest:adventure,active
 ट्रेकिंग,hinglish,interest:adventure,active
 ट्रेक,hinglish,interest:adventure,active
-रोमांच,hi,interest:adventure,to_confirm
+रोमांच,hi,interest:adventure,active
 temple,en,interest:temple,active
 temples,en,interest:temple,active
 shrine,en,interest:temple,active
@@ -76,7 +76,7 @@ udyan,hinglish,interest:park,active
 पार्क,hinglish,interest:park,active
 पार्क्स,hinglish,interest:park,active
 गार्डन,hinglish,interest:park,active
-बाग,hi,interest:park,to_confirm
+बाग,hi,interest:park,active
 lake,en,interest:lake,active
 lakes,en,interest:lake,active
 झील,hi,interest:lake,active
@@ -87,8 +87,8 @@ jhil,hinglish,interest:lake,active
 sarovar,hinglish,interest:lake,active
 लेक,hinglish,interest:lake,active
 लेक्स,hinglish,interest:lake,active
-तालाब,hi,interest:lake,to_confirm
-talab,hinglish,interest:lake,to_confirm
+तालाब,hi,interest:lake,active
+talab,hinglish,interest:lake,active
 hill,en,interest:hills,active
 hills,en,interest:hills,active
 hilltop,en,interest:hills,active
@@ -138,8 +138,6 @@ dhaba,hinglish,interest:food|category:food,active
 dhabas,hinglish,interest:food|category:food,active
 रेस्टोरेंट,hinglish,interest:food|category:food,active
 ढाबा,hinglish,interest:food|category:food,active
-hotel,hinglish,interest:food|category:food,to_confirm
-होटल,hinglish,interest:food|category:food,to_confirm
 kids,en,group:kids,active
 kid,en,group:kids,active
 children,en,group:kids,active
@@ -157,8 +155,6 @@ bachcha,hinglish,group:kids,active
 bachchon,hinglish,group:kids,active
 bacchon,hinglish,group:kids,active
 किड्स,hinglish,group:kids,active
-son,en,group:kids,to_confirm
-daughter,en,group:kids,to_confirm
 seniors,en,group:seniors,active
 senior citizens,en,group:seniors,active
 elderly,en,group:seniors,active
@@ -175,22 +171,22 @@ buzurg,hinglish,group:seniors,active
 bujurg,hinglish,group:seniors,active
 dadi,hinglish,group:seniors,active
 nani,hinglish,group:seniors,active
-दादा,hi,group:seniors,to_confirm
-नाना,hi,group:seniors,to_confirm
-dada,hinglish,group:seniors,to_confirm
-nana,hinglish,group:seniors,to_confirm
-parents,en,group:seniors,to_confirm
-mom and dad,en,group:seniors,to_confirm
-mum and dad,en,group:seniors,to_confirm
-माता पिता,hi,group:seniors,to_confirm
-माता-पिता,hi,group:seniors,to_confirm
-माँ बाप,hi,group:seniors,to_confirm
-mummy papa,hinglish,group:seniors,to_confirm
-mumma papa,hinglish,group:seniors,to_confirm
-maa baap,hinglish,group:seniors,to_confirm
-mata pita,hinglish,group:seniors,to_confirm
-मम्मी पापा,hinglish,group:seniors,to_confirm
-पेरेंट्स,hinglish,group:seniors,to_confirm
+दादा,hi,group:seniors,active
+नाना,hi,group:seniors,active
+dada,hinglish,group:seniors,active
+nana,hinglish,group:seniors,active
+parents,en,group:seniors,active
+mom and dad,en,group:seniors,active
+mum and dad,en,group:seniors,active
+माता पिता,hi,group:seniors,active
+माता-पिता,hi,group:seniors,active
+माँ बाप,hi,group:seniors,active
+mummy papa,hinglish,group:seniors,active
+mumma papa,hinglish,group:seniors,active
+maa baap,hinglish,group:seniors,active
+mata pita,hinglish,group:seniors,active
+मम्मी पापा,hinglish,group:seniors,active
+पेरेंट्स,hinglish,group:seniors,active
 couple,en,group:couple,active
 wife,en,group:couple,active
 husband,en,group:couple,active
@@ -216,8 +212,6 @@ doston,hinglish,group:friends,active
 dosto,hinglish,group:friends,active
 mitra,hinglish,group:friends,active
 फ्रेंड्स,hinglish,group:friends,active
-yaar,hinglish,group:friends,to_confirm
-yaaron,hinglish,group:friends,to_confirm
 solo,en,group:solo,active
 alone,en,group:solo,active
 by myself,en,group:solo,active
@@ -234,7 +228,7 @@ dawn,en,time:early_morning,active
 सुबह सुबह,hi,time:early_morning,active
 सुबह-सुबह,hi,time:early_morning,active
 subah subah,hinglish,time:early_morning,active
-भोर,hi,time:early_morning,to_confirm
+भोर,hi,time:early_morning,active
 morning,en,time:morning,active
 सुबह,hi,time:morning,active
 सवेरे,hi,time:morning,active
@@ -272,11 +266,11 @@ today,en,date:today,active
 आज,hi,date:today,active
 aaj,hinglish,date:today,active
 tomorrow,en,date:tomorrow,active
-कल,hi,date:tomorrow,to_confirm
-kal,hinglish,date:tomorrow,to_confirm
-परसों,hi,date:day_after_tomorrow,to_confirm
-parso,hinglish,date:day_after_tomorrow,to_confirm
-parson,hinglish,date:day_after_tomorrow,to_confirm
+कल,hi,date:tomorrow,active
+kal,hinglish,date:tomorrow,active
+परसों,hi,date:day_after_tomorrow,active
+parso,hinglish,date:day_after_tomorrow,active
+parson,hinglish,date:day_after_tomorrow,active
 monday,en,day:0,active
 सोमवार,hi,day:0,active
 somvar,hinglish,day:0,active
@@ -438,7 +432,6 @@ also,en,join,active
 एवं,hi,join,active
 aur,hinglish,join,active
 ya,hinglish,join,active
-ar,hinglish,join,active
 but,en,break,active
 however,en,break,active
 though,en,break,active
@@ -560,3 +553,53 @@ hain,hinglish,filler,active
 chahiye,hinglish,filler,active
 wale,hinglish,filler,active
 wali,hinglish,filler,active
+खाना पीना,hi,interest:food,active
+khana peena,hinglish,interest:food,active
+nasta,hinglish,interest:food,active
+bhojan,hinglish,interest:food,active
+jangal,hinglish,interest:nature,active
+jungle,hinglish,interest:nature,active
+baag,hinglish,interest:park,active
+parvat,hinglish,interest:hills,active
+pahadon,hinglish,interest:hills,active
+पहाड़ों,hi,interest:hills,active
+devalay,hinglish,interest:temple,active
+dhabe,hinglish,interest:food|category:food,active
+ढाबे,hi,interest:food|category:food,active
+bachchi,hinglish,group:kids,active
+bachhi,hinglish,group:kids,active
+buzurgon,hinglish,group:seniors,active
+bujurgon,hinglish,group:seniors,active
+दादा-दादी,hi,group:seniors,active
+नाना-नानी,hi,group:seniors,active
+dada dadi,hinglish,group:seniors,active
+nana nani,hinglish,group:seniors,active
+बीवी,hi,group:couple,active
+हस्बैंड,hinglish,group:couple,active
+bhor,hinglish,time:early_morning,active
+तड़के,hi,time:early_morning,active
+tadke,hinglish,time:early_morning,active
+सवेरा,hi,time:morning,active
+savera,hinglish,time:morning,active
+brihaspatiwar,hinglish,day:3,active
+मुफ्त,hi,fee:0,active
+निशुल्क,hi,fee:0,active
+फीस,hi,fee_word,active
+घंटों,hi,unit:hours,active
+ghanto,hinglish,unit:hours,active
+दिनों,hi,unit:days,active
+dino,hinglish,unit:days,active
+रुपयों,hi,unit:inr,active
+rupiye,hinglish,unit:inr,active
+पांच,hi,num:5,active
+chhod ke,hinglish,neg:backward,active
+chod ke,hinglish,neg:backward,active
+jamshedpur,hinglish,filler,active
+हमे,hi,filler,active
+hume,hinglish,filler,active
+मुझको,hi,filler,active
+mujhko,hinglish,filler,active
+दिखाओ,hi,filler,active
+dikhao,hinglish,filler,active
+बताओ,hi,filler,active
+batao,hinglish,filler,active
