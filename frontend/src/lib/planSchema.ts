@@ -1,4 +1,4 @@
-import type { Access, Group, ItineraryRequest, ItineraryResponse, Leg, Range, Stop, Verification, Weekday } from './api'
+import type { Access, Group, ItineraryRequest, ItineraryResponse, Leg, Range, Stop, Verification, Weekday, Why } from './api'
 import { GROUPS } from './planForm'
 import { HHMM, INTEREST, isDate, isObj, num, type Obj, PLACE_ID, str } from './safeJson'
 import { FREE_LUNCH_NAME, isPlaceStop } from './stops'
@@ -85,6 +85,15 @@ function cleanFreeLunch(x: Obj): Stop | null {
   }
 }
 
+const WHY_SOURCES = new Set(['template', 'ai'])
+
+/** A stored reason, or undefined (plans saved before reasons existed have none, and that is fine). */
+function cleanWhy(x: unknown): Why | undefined {
+  if (!isObj(x) || typeof x.source !== 'string' || !WHY_SOURCES.has(x.source)) return undefined
+  const text = str(x.text, TEXT)
+  return text ? { text, source: x.source as Why['source'] } : undefined
+}
+
 function cleanStop(x: unknown): Stop | null {
   if (!isObj(x)) return null
   if (x.kind !== undefined && (typeof x.kind !== 'string' || !KINDS.has(x.kind))) return null
@@ -122,6 +131,7 @@ function cleanStop(x: unknown): Stop | null {
     verified_source: nstr(x.verified_source),
     lat: num(x.lat, -90, 90),
     lng: num(x.lng, -180, 180),
+    ...(cleanWhy(x.why) ? { why: cleanWhy(x.why) } : {}),
   }
 }
 
@@ -199,5 +209,6 @@ export function cleanResponse(x: unknown): ItineraryResponse | null {
     note: str(x.note, TEXT) ?? '',
     notes,
     verification_mix: mix,
+    why_fallback: nstr(x.why_fallback, 20),
   }
 }

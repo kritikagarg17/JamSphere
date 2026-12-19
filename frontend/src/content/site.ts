@@ -155,6 +155,12 @@ export const ABOUT: ContentPage = {
         ],
       },
       {
+        question: 'Where does “Why this stop” come from?',
+        answer: [
+          'By default our own code writes it from the place data and your choices: the interests it matches, its opening hours for your slot, the fee, the travel time from the stop before, and whether we have checked the place. Those reasons say Written from our place data. When the optional AI wording is on, the stops’ own data is sent to the AI provider to reword the reason; no visitor text is sent for explanations. Those say AI-assisted, and any AI line that names another place or changes a time, fee or number is thrown away and our own reason is shown instead.',
+        ],
+      },
+      {
         question: 'Why is the first load slow?',
         answer: [
           'The servers run on free hosting that sleeps when nobody is using it. The first request wakes them, which can take a minute or two. After that they answer normally.',
@@ -243,6 +249,14 @@ export const PRIVACY: ContentPage = {
             'Like every website, the servers see your IP address. They use it only to limit how many requests one address can send each minute. It is kept in memory for that, and is not logged or stored.',
           ],
         },
+      ],
+    },
+    {
+      id: 'privacy-why',
+      heading: 'Why this stop',
+      blocks: [
+        { kind: 'p', parts: ['Each stop in a plan has a short reason. By default it is written by our own code from our place data, labelled Written from our place data, and nothing leaves our servers to make it.'] },
+        { kind: 'p', parts: ['We can turn on an AI option that rewords those reasons in friendlier language. When it is on, the stops’ own data (each place’s name and the reason we wrote from our data) is sent to the AI provider, Cloudflare Workers AI. No visitor text is sent for explanations: not what you typed or said in Describe your day, not your IP address. Those reasons are labelled AI-assisted, and we check them against our data before showing them.'] },
       ],
     },
     {

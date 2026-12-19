@@ -8,6 +8,9 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ratelimit import LimitMiddleware
+from explain import ExplainRequest, ExplainResponse
+from explain import explain as explain_stops
+from explain import config as explain_config
 from recommender import RecommendRequest, RecommendResponse, rank
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -31,7 +34,7 @@ def token_ok(sent):
 
 class TokenMiddleware:
     """Refuses requests to PROTECTED paths without the service token (401), before the body is parsed."""
-    PROTECTED = ("/recommend",)
+    PROTECTED = ("/recommend", "/explain")
 
     def __init__(self, app):
         self.app = app
@@ -47,6 +50,8 @@ class TokenMiddleware:
         return await self.app(scope, receive, send)
 
 
+if explain_config.llm_enabled():
+    log.info("LLM explanations on (provider %s)", explain_config.provider_name())
 if not os.getenv("AI_SERVICE_TOKEN"):
     log.warning("AI_SERVICE_TOKEN is not set: /recommend refuses every request")
 
@@ -87,3 +92,9 @@ def health():
 def recommend(req: RecommendRequest):
     """Rank the given candidates. Stateless: reads no database or files. Only core-api may call it (TokenMiddleware)."""
     return {"results": rank(req)}
+
+
+@app.post("/explain", response_model=ExplainResponse)
+def explain(req: ExplainRequest):
+    """Friendlier wording for template reasons, one LLM call per plan. Only core-api may call it."""
+    return explain_stops(req)

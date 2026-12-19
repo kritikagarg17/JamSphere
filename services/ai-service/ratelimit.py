@@ -34,6 +34,8 @@ class Rule:
 # reached core-api falls back to its baseline ranking, so visitors still get a plan.
 DEFAULT_RULES = (
     ("POST", "/recommend", Rule("recommend", 300, 60)),
+    # One call per plan; the daily LLM cap (usage.py) limits paid calls, this limits request floods.
+    ("POST", "/explain", Rule("explain", 120, 60)),
     (None, "/", Rule("default", 120, 60)),
 )
 
