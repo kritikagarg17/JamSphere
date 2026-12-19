@@ -2,6 +2,7 @@ import { ChevronDown, CircleAlert, CloudOff, ExternalLink, Send } from 'lucide-r
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Card } from '../components/Card'
+import { ASK_REPORT_HINT, ReportLink } from '../components/ReportLink'
 import { ICON } from '../components/icons'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
 import { ASK_EXAMPLES, ASK_MAX_CHARS } from '../content/ask'
@@ -84,6 +85,21 @@ function NoteMeta({ note }: { note: AskNote }) {
         </p>
       )}
     </div>
+  )
+}
+
+export const ASK_REPORT_LABEL = 'Report a wrong or missing answer'
+
+/** Under every answer: report it through the feedback form, with the question filled in (only in the link). */
+function AskReport({ question }: { question: string }) {
+  return (
+    <ReportLink
+      type="Wrong answer from Ask"
+      context={question}
+      label={ASK_REPORT_LABEL}
+      hint={ASK_REPORT_HINT}
+      className="border-t border-sepia/15 pt-3"
+    />
   )
 }
 
@@ -174,6 +190,7 @@ function Answer({ status }: { status: Status }) {
           <Link to="/plan" className="text-leaf-deep underline underline-offset-4">plan your day</Link>.
         </p>
         {data.near && data.near.length > 0 && <NearTopics near={data.near} />}
+        <AskReport question={status.question} />
       </div>
     )
   const [top, ...more] = data.notes
@@ -196,6 +213,7 @@ function Answer({ status }: { status: Status }) {
           <FullNote note={note} />
         </div>
       ))}
+      <AskReport question={status.question} />
     </div>
   )
 }

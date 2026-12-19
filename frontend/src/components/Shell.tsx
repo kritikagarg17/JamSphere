@@ -6,6 +6,7 @@ import { ApiBanner } from './ApiBanner'
 import { FOOTER_LINKS } from '../content/site'
 import { ICON } from './icons'
 import { Logo } from './Logo'
+import { ReportLink } from './ReportLink'
 import { EASE_EXPO, LINE_STAGGER, useFontsReady, useReducedMotion } from '../lib/motion'
 import { SearchSlot } from './SearchSlot'
 import { useSlashFocus } from '../lib/useSlashFocus'
@@ -96,8 +97,11 @@ function RouteFade({ children }: { children: ReactNode }) {
   )
 }
 
+export const FEEDBACK_LABEL = 'Send feedback'
+
 export function Shell() {
   useSlashFocus()
+  const { pathname } = useLocation()
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -162,6 +166,16 @@ export function Shell() {
                   </Link>
                 </li>
               ))}
+              <li>
+                {/* Only the page path is filled in here, never anything the visitor typed. */}
+                <ReportLink
+                  variant="footer"
+                  type="General feedback"
+                  context={pathname}
+                  label={FEEDBACK_LABEL}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 underline decoration-sepia/40 underline-offset-4 hover:text-leaf-deep"
+                />
+              </li>
             </ul>
           </nav>
         </div>
