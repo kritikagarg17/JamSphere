@@ -73,7 +73,8 @@ function LunchTag() {
 
 /**
  * The free lunch slot: no food place on the list fits, so the time is kept free. It names no venue and has
- * no pin, number, travel, fee or verification, because it is not a place.
+ * no pin, number, travel, fee or verification, because it is not a place. When the stop before (or the day's
+ * start) ends before 12:30, the gap is shown as free time, from when that stop and its travel end.
  */
 function FreeLunchCard({ stop, near }: { stop: Stop; near: string }) {
   return (
@@ -93,6 +94,11 @@ function FreeLunchCard({ stop, near }: { stop: Stop; near: string }) {
         <p className="mt-1 text-sm text-ink">
           {formatMinutes(stop.visit_minutes)} kept free to eat near {near}. No food place on your list fits this hour, so we have not picked one.
         </p>
+        {stop.wait_minutes > 0 && (
+          <p className="mt-2 font-mono text-xs text-ink">
+            Free time <time>{stop.arrive}</time>–<time>{stop.visit_start}</time> ({formatMinutes(stop.wait_minutes)}) before lunch.
+          </p>
+        )}
       </article>
     </li>
   )
