@@ -98,6 +98,16 @@ const toStory = (r: Record<string, string>): Story => ({
   source_note: orNull(r.source_note),
 })
 
+/**
+ * The site photos as GET /api/site-photos returns them (valid SITE_PHOTO_IDS rows in CSV order, each with its id).
+ * vite.config builds them into the app, so Home shows its hero and its credit on first render.
+ */
+export function loadSitePhotos(dir = DATA_DIR): (Photo & { id: string })[] {
+  return parseCsv(read(dir, 'place_media.csv'))
+    .filter((r) => mediaOk(r) && SITE_PHOTO_IDS.has(r.place_id))
+    .map((r) => ({ id: r.place_id, ...toPhoto(r) }))
+}
+
 export function loadSiteData(dir = DATA_DIR): SiteData {
   let raw: unknown
   try {

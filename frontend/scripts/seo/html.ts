@@ -63,6 +63,8 @@ export interface Head {
   /** Absolute canonical URL; omitted on noindex views. */
   canonical: string | null
   noindex: boolean
+  /** Same-origin image to preload with high priority (Home's hero). */
+  preloadImage?: string
 }
 
 export function headTags(head: Head, siteUrl: string): string {
@@ -70,6 +72,7 @@ export function headTags(head: Head, siteUrl: string): string {
   const tags = [
     head.noindex ? '<meta name="robots" content="noindex, nofollow" />' : '<meta name="robots" content="index, follow" />',
     head.canonical && `<link rel="canonical" href="${esc(head.canonical)}" />`,
+    head.preloadImage && `<link rel="preload" as="image" href="${esc(head.preloadImage)}" fetchpriority="high" />`,
     '<meta property="og:type" content="website" />',
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
     '<meta property="og:locale" content="en_IN" />',

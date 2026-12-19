@@ -36,6 +36,6 @@ describe('frontend env files', () => {
     made.push(file)
     const build = (mode: string) => (config as (e: { mode: string; command: 'build' }) => { define: Record<string, string> })({ mode, command: 'build' })
     expect(build('envcheck').define['import.meta.env.VITE_MAP_LOGO_URL']).toBe(JSON.stringify('https://example.test/logo.svg'))
-    expect(build('test').define).toEqual({})
+    expect(Object.keys(build('test').define).filter((k) => k.startsWith('import.meta.env'))).toEqual([])
   })
 })

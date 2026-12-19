@@ -16,13 +16,19 @@ const root = join(import.meta.dirname, '..', process.argv[4] ?? 'dist')
 /** Pages pattern ("/*", "/saved/*", "/share") to a RegExp over the whole path. */
 const pattern = (p: string) => new RegExp(`^${p.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`)
 
-/** _headers blocks: [path pattern, [name, value][]]. */
-function pagesHeaders(): [RegExp, [string, string][]][] {
-  const out: [RegExp, [string, string][]][] = []
+/** _headers blocks: [path pattern, [name, value][]]; a null value removes the header. */
+function pagesHeaders(): [RegExp, [string, string | null][]][] {
+  const out: [RegExp, [string, string | null][]][] = []
   for (const line of readFileSync(join(root, '_headers'), 'utf8').split('\n')) {
     if (!line.trim() || line.trim().startsWith('#')) continue
     if (!/^\s/.test(line)) {
       out.push([pattern(line.trim()), []])
+      continue
+    }
+    // "! Name" detaches a header an earlier rule set (Cloudflare Pages); kept as a null value.
+    const detach = line.trim().match(/^!\s+(\S+)$/)
+    if (detach) {
+      out.at(-1)?.[1].push([detach[1], null])
       continue
     }
     const i = line.indexOf(':')
@@ -65,7 +71,10 @@ createServer((req, res) => {
     req.pipe(upstream)
     return
   }
-  for (const [re, headers] of HEADERS) if (re.test(url.pathname)) for (const [k, v] of headers) res.setHeader(k, v)
+  for (const [re, headers] of HEADERS) if (re.test(url.pathname)) for (const [k, v] of headers) {
+    if (v === null) res.removeHeader(k)
+    else res.setHeader(k, v)
+  }
   if (url.pathname.endsWith('.html')) {
     res.writeHead(308, { Location: url.pathname.replace(/(index)?\.html$/, '') || '/' }).end()
     return

@@ -1,9 +1,22 @@
-import type { Chapter, Photo, Place } from './api'
+import type { Chapter, Photo, Place, SitePhoto } from './api'
 import { CATEGORIES } from './categories'
 
 /** Site photo ids shown on Home, from place_media.csv (SITE_PHOTO_IDS in core-api). */
 export const HERO_ID = 'jamshedpur-hero'
 export const CITY_VIEW_ID = 'jamshedpur-city-view'
+
+/** The site photos read from place_media.csv at build time (vite.config, loadSitePhotos), the same rows the API serves. */
+export const BUILD_SITE_PHOTOS: SitePhoto[] = typeof __SITE_PHOTOS__ === 'undefined' ? [] : __SITE_PHOTOS__
+
+/**
+ * The site photos to show now. The API's answer always wins once it arrives, so a photo it removed or changed (its
+ * credit or licence) is never kept. Until then, and if the API fails, the build-time photos. null: nothing known yet.
+ */
+export function sitePhotosNow(api: { photos: SitePhoto[] } | Error | null, initial: SitePhoto[] | null): SitePhoto[] | null {
+  if (api && !(api instanceof Error)) return api.photos
+  if (initial) return initial
+  return api instanceof Error ? [] : null
+}
 
 /** Place count per category, from the places the API returned. Order: the known categories, then any others. */
 export function moodCounts(places: Place[]): { id: string; count: number }[] {

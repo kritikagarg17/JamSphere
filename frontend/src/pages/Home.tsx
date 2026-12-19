@@ -15,7 +15,7 @@ import { TypewriterFact, TypewriterFacts } from '../components/TypewriterFact'
 import { VerificationBadge } from '../components/VerificationBadge'
 import { api as defaultApi, type ApiClient, type Chapter, type Place, type SitePhoto, type Verification } from '../lib/api'
 import { categoryLabel } from '../lib/categories'
-import { CITY_VIEW_ID, HERO_ID, moodCounts, moodLink, teaserPhoto } from '../lib/home'
+import { BUILD_SITE_PHOTOS, CITY_VIEW_ID, HERO_ID, moodCounts, moodLink, sitePhotosNow, teaserPhoto } from '../lib/home'
 import { mediaSize, photoSrc } from '../lib/media'
 import { excerpt, sketchFor } from '../story/excerpt'
 
@@ -49,14 +49,31 @@ const ok = <T,>(v: T | Error | null): T | null => (v === null || v instanceof Er
  */
 const BANNER = 'relative -mx-4 aspect-[7/2] overflow-hidden bg-steel-soft md:mx-0 md:rounded-[1.75rem] md:shadow-soft'
 
+/**
+ * The credit line under the banner on phones. It always takes two lines' height (what the credit wraps to on a
+ * phone), with or without a photo, so the card below never moves when the photo, its credit or the fallback swaps.
+ */
+const CREDIT = 'z-20 font-mono text-[0.7rem] leading-snug max-md:min-h-[2lh]'
+const CreditSpace = () => <div aria-hidden="true" className={`${CREDIT} md:hidden`} />
+
 function HeroBanner({ photo, failed }: { photo: SitePhoto | null; failed: boolean }) {
-  if (!photo && !failed) return <Skeleton className={`${BANNER} !rounded-none md:!rounded-[1.75rem]`} label="Loading the photo" />
+  if (!photo && !failed) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        <Skeleton className={`${BANNER} !rounded-none md:!rounded-[1.75rem]`} label="Loading the photo" />
+        <CreditSpace />
+      </div>
+    )
+  }
   if (!photo) {
     return (
-      <figure className={`${BANNER} flex items-end gap-4 border-y border-leaf/15 !bg-leaf-soft px-4 md:border md:px-8`} data-testid="home-sketch">
-        <SketchPlaceholder variant="steelworks" className="h-full min-w-0 flex-1" />
-        <figcaption className="max-w-[12rem] pb-3 font-mono text-xs text-ink md:pb-6 md:text-sm">No photo yet: the steel works, drawn in pen.</figcaption>
-      </figure>
+      <div className="flex flex-col gap-1.5">
+        <figure className={`${BANNER} flex items-end gap-4 border-y border-leaf/15 !bg-leaf-soft px-4 md:border md:px-8`} data-testid="home-sketch">
+          <SketchPlaceholder variant="steelworks" className="h-full min-w-0 flex-1" />
+          <figcaption className="max-w-[12rem] pb-3 font-mono text-xs text-ink md:pb-6 md:text-sm">No photo yet: the steel works, drawn in pen.</figcaption>
+        </figure>
+        <CreditSpace />
+      </div>
     )
   }
   return (
@@ -74,7 +91,7 @@ function HeroBanner({ photo, failed }: { photo: SitePhoto | null; failed: boolea
         </div>
       </div>
       {/* Credit and licence always visible: under the banner on phones, on its top edge from md up. */}
-      <figcaption className="z-20 font-mono text-[0.7rem] leading-snug text-sepia md:absolute md:left-4 md:top-4 md:max-w-[calc(100%-2rem)] md:rounded-2xl md:bg-card/95 md:px-3 md:py-1 md:text-ink">
+      <figcaption className={`${CREDIT} text-sepia md:absolute md:left-4 md:top-4 md:max-w-[calc(100%-2rem)] md:rounded-2xl md:bg-card/95 md:px-3 md:py-1 md:text-ink`}>
         {photo.caption && <span className="max-md:sr-only">{photo.caption} · </span>}
         <span data-testid="hero-credit">
           <PhotoCredit photo={photo} />
@@ -104,7 +121,7 @@ function Polaroid({ photo }: { photo: SitePhoto }) {
  */
 function Hero({ hero, cityView, photosFailed }: { hero: SitePhoto | null; cityView: SitePhoto | null; photosFailed: boolean }) {
   return (
-    <section aria-label="Welcome" className="relative flex flex-col gap-3 md:gap-0">
+    <section aria-label="Welcome" data-testid="home-welcome" className="relative flex flex-col gap-3 md:gap-0">
       <HeroBanner photo={hero} failed={photosFailed} />
       <Card className="relative z-10 grid gap-5 !p-5 md:mx-6 md:-mt-10 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-8 md:!p-9 lg:mx-10">
         <div className="flex flex-col gap-4 md:col-start-2 md:row-start-1">
@@ -358,15 +375,20 @@ function LabelGuide({ places }: { places: Place[] | null }) {
 
 /* ---- page -------------------------------------------------------------------------------- */
 
-export function Home({ client = defaultApi }: { client?: HomeClient }) {
+/**
+ * initialPhotos: the site photos built into the app from place_media.csv (see vite.config), shown on first render
+ * with their credit so the hero needs no API round trip. The API's answer replaces them when it arrives; if the
+ * API fails they stay. null: wait for the API, as before.
+ */
+export function Home({ client = defaultApi, initialPhotos = BUILD_SITE_PHOTOS }: { client?: HomeClient; initialPhotos?: SitePhoto[] | null }) {
   const photos = useOnce((c, s) => c.sitePhotos(s), client)
   const placesRes = useOnce((c, s) => c.allPlaces({}, s), client)
   const storyRes = useOnce((c, s) => c.story(s), client)
 
-  const sitePhotos = ok(photos)?.photos ?? []
-  const hero = sitePhotos.find((p) => p.id === HERO_ID) ?? null
-  const cityView = sitePhotos.find((p) => p.id === CITY_VIEW_ID) ?? null
-  const photosDone = photos !== null
+  const sitePhotos = sitePhotosNow(photos, initialPhotos)
+  const hero = sitePhotos?.find((p) => p.id === HERO_ID) ?? null
+  const cityView = sitePhotos?.find((p) => p.id === CITY_VIEW_ID) ?? null
+  const photosDone = sitePhotos !== null
   const places = ok(placesRes)
   const chapters = ok(storyRes)?.chapters
   // undefined while loading, null when there is no chapter to show.

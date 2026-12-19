@@ -12,3 +12,13 @@
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://api.maptiler.com https://tile.openstreetmap.org; font-src 'self'; connect-src 'self' https://jamsphere-core-api.onrender.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+# Caching. HTML and every unhashed file (/media, favicon, robots.txt) revalidate on each visit, as Pages does by
+# default. /assets holds only Vite's output, whose file names carry a content hash: cached for a year, never
+# revalidated. The detach (!) keeps /assets from also getting the /* value; rules apply in file order.
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

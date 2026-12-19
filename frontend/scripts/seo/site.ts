@@ -41,6 +41,7 @@ export function buildSite(opts: { template: string; data: SiteData; siteUrl: str
       canonical: index && url ? absolute(siteUrl, url) : null,
       noindex: !index,
       jsonLd: snap.jsonLd?.(siteUrl) ?? [],
+      preloadImage: snap.preloadImage,
     }
     return { head, html: fillTemplate(template, head, frame(snap.body), siteUrl) }
   }
