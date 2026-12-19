@@ -3,6 +3,14 @@ import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-rout
 import type { ReactNode } from 'react'
 import { routes } from '../routes'
 
+// Tests render pages straight away: load every lazy page once here (routes.test.tsx covers the lazy path itself).
+await Promise.all(
+  (routes[0].children ?? []).map(async (route) => {
+    if (typeof route.lazy !== 'function') return
+    Object.assign(route, await route.lazy(), { lazy: undefined })
+  }),
+)
+
 /** Render the full app at a path. */
 export function renderApp(path = '/') {
   const router = createMemoryRouter(routes, { initialEntries: [path] })

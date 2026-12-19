@@ -104,9 +104,11 @@ export async function settle(page: Page) {
 /** Fills the Plan My Day form with a realistic family request and submits it. */
 export async function planADay(page: Page) {
   // Phones: the form lives in a bottom sheet behind Edit plan.
+  // The Plan page is a lazy chunk: wait until it is on screen before choosing, or isVisible() answers too early.
   const edit = page.getByRole('button', { name: 'Edit plan' })
-  if (await edit.isVisible()) await edit.click()
   const form = page.getByRole('form', { name: 'Plan your day' })
+  await expect(edit.or(form).first()).toBeVisible()
+  if (await edit.isVisible()) await edit.click()
   await form.getByRole('button', { name: 'Kids' }).click()
   await form.getByRole('button', { name: 'Nature' }).click()
   await form.getByRole('button', { name: 'Heritage' }).click()

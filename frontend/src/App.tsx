@@ -1,8 +1,6 @@
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { routes } from './routes'
 
-const router = createBrowserRouter(routes)
-
-export function App() {
+export function App({ router = createBrowserRouter(routes) }: { router?: ReturnType<typeof createBrowserRouter> }) {
   return <RouterProvider router={router} />
 }
