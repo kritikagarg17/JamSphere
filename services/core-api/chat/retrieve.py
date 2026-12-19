@@ -6,13 +6,29 @@ l2 norm); each note is indexed with its topic's words and its own text.
 A question is a list of concepts (one per word or phrase, each with its English alternatives, see terms.py).
 A note's score is its coverage: the idf-weighted share of the question's concepts it contains. A concept no
 note has keeps the highest idf, so "hotel price" covers little of any note, while "zoo entry" covers all of
-the zoo note. Ties are broken by the TF-IDF cosine. A note answers only if its coverage reaches the
-threshold and the idf it covers reaches MIN_EVIDENCE, so one common word ("time") is never enough.
+the zoo note. Ties are broken by the TF-IDF cosine. Retriever.top has the full "no note" rule.
 """
 import math
-from collections import Counter
+from collections import Counter, namedtuple
 
-from .terms import english_tokens
+from .terms import english_tokens, norm_word
+
+Match = namedtuple("Match", "note coverage evidence cosine matched")
+
+
+def _stems(words):
+    return frozenset(norm_word(w) for w in words.split())
+
+
+# Strict intents. The notes have no hotels, taxis, bookings or live weather, so a question about them never gets a
+# note, however well its other words match ("clocktime" is the live clock: "what time is it"). A price, fare or
+# "free" question gets a note only if that note itself has a fee word. Question words map to these English words
+# in data/chat_terms.csv.
+_ALWAYS_BLOCK = _stems("weather hotel taxi book clocktime")
+_TODAY = _stems("today")
+_SEASON = _stems("monsoon hot winter degree season")
+_PRICE = _stems("price fare free")
+_PRICE_EVIDENCE = _stems("rs fee fees price free cost ticketed")
 
 # Words for each topic, added to its notes' text so a question about the topic can find them. Vocabulary only.
 TOPIC_WORDS = {
@@ -25,9 +41,7 @@ TOPIC_WORDS = {
     "safety": "safety help emergency",
     "about_the_city": "history about city",
 }
-# Indexed words that carry no meaning in a note; never part of a match.
-DOC_STOP = frozenset("a an the and or of to in on at by for from with is are was were it its as be has have "
-                     "this that these those so such about than but if not no do does".split())
+DOC_STOP = frozenset()  # stop words are dropped by english_tokens, before stemming
 
 
 def _unit(vec):
@@ -54,30 +68,61 @@ class Retriever:
         return max(self.idf.get(t, self.unknown_idf) for t in concept)
 
     def scores(self, concepts):
-        """[(note, coverage, evidence, cosine)] for every note, best first, ties in file order."""
-        concepts = [c for c in (tuple(t for t in c if t not in DOC_STOP) for c in concepts) if c]
+        """[Match] for every note, best first (coverage, then cosine), ties in file order."""
+        concepts = [c for c in concepts if c]
         if not concepts:
-            return [(note, 0.0, 0.0, 0.0) for note in self.notes]
+            return [Match(note, 0.0, 0.0, 0.0, 0) for note in self.notes]
         total = sum(self._weight(c) for c in concepts)
         q = _unit({t: self.idf.get(t, self.unknown_idf) for c in concepts for t in c})
         out = []
         for note, vec in zip(self.notes, self.vectors):
-            evidence = sum(self._weight(c) for c in concepts if any(t in vec for t in c))
+            # A matched concept counts with the idf of the word the note actually has, so a broad alias
+            # ("what time" -> time, timing, open) cannot borrow a rare word's weight through a common one.
+            hits = [c for c in concepts if any(t in vec for t in c)]
+            evidence = sum(max(self.idf[t] for t in c if t in vec) for c in hits)
             cosine = sum(w * vec.get(t, 0.0) for t, w in q.items())
-            out.append((note, evidence / total, evidence, cosine))
-        return sorted(out, key=lambda r: (-r[1], -r[3]))
+            out.append(Match(note, evidence / total, evidence, cosine, len(hits)))
+        return sorted(out, key=lambda m: (-m.coverage, -m.cosine))
 
-    def top(self, concepts, threshold, min_evidence, max_notes, second_ratio):
-        """[(note, coverage)] that answer, best first: the best note if it clears threshold and min_evidence,
-        then up to max_notes - 1 more with the same coverage and at least second_ratio of its cosine."""
+    def unknown_words(self, concepts):
+        """The question's concepts that no note has a word for (swim, night, population...)."""
+        return [c for c in concepts if c and not any(t in self.idf for t in c)]
+
+    def blocked(self, concepts, note):
+        """The strict intent that stops this note from answering, or None (see STRICT)."""
+        words = {t for c in concepts for t in c}
+        if words & _ALWAYS_BLOCK:
+            return "no_note_topic"
+        if words & _TODAY and words & _SEASON:
+            return "live_weather"
+        if words & _PRICE and not (_PRICE_EVIDENCE & set(self.vectors[self.notes.index(note)])):
+            return "no_price_in_note"
+        return None
+
+    def top(self, concepts, rule):
+        """[(note, coverage)] that answer, best first, or [] for "I don't have a note on that.".
+
+        The best note answers when no strict intent blocks it and either
+          strong:   it covers at least rule.threshold of the question and rule.min_evidence idf, or
+          partial:  it covers at least rule.floor, matches at least rule.min_terms of the question's words,
+                    and leads the next note by rule.margin of coverage.
+        A second note is shown when it covers as much and has at least rule.second_ratio of its cosine.
+        """
         ranked = self.scores(concepts)
         if not ranked:
             return []
-        note, cov, ev, cos = ranked[0]
-        if cov < threshold or ev < min_evidence:
+        best = ranked[0]
+        if best.matched == 0 or self.blocked(concepts, best.note):
             return []
-        out = [(note, cov)]
-        for n2, cov2, _ev2, cos2 in ranked[1:max_notes]:
-            if cov2 >= cov and cos2 >= cos * second_ratio:
-                out.append((n2, cov2))
+        nxt = ranked[1] if len(ranked) > 1 else Match(None, 0.0, 0.0, 0.0, 0)
+        lead = best.coverage - nxt.coverage >= rule.margin
+        strong = best.coverage >= rule.threshold and best.evidence >= rule.min_evidence
+        partial = (best.coverage >= rule.floor and best.matched >= rule.min_terms and lead
+                   and not self.unknown_words(concepts))
+        if not (strong or partial):
+            return []
+        out = [(best.note, best.coverage)]
+        for m in ranked[1:rule.max_notes]:
+            if m.coverage >= best.coverage and m.cosine >= best.cosine * rule.second_ratio:
+                out.append((m.note, m.coverage))
         return out

@@ -15,6 +15,7 @@ from app import create_app  # noqa: E402
 from chat import (NoteRewriter, NotesError, QuestionTerms, Retriever, TermsError, answer, config,  # noqa: E402
                   load_notes, load_terms)
 from chat.rewrite import DisabledRewriter  # noqa: E402
+from chat.terms import english_tokens, norm_word  # noqa: E402
 from evaluation import chat_eval, chat_hallucination  # noqa: E402
 from explain import check_rewrite  # noqa: E402
 from places.repository import InMemoryPlaceRepository  # noqa: E402
@@ -144,8 +145,66 @@ def test_short_question_words_add_no_answer_on_their_own(ask_one):
 
 
 def test_at_most_two_notes_are_shown(ask_one):
-    out = ask_one("Is there an airport in Jamshedpur?")
-    assert [n["id"] for n in out["notes"]] == ["n02", "n01"]
+    assert [n["id"] for n in ask_one("Dalma trek")["notes"]] == ["n13", "n12"]
+
+
+# --- recall and the no-note rule (chat/retrieve.py) -------------------------------------------------------
+
+
+@pytest.mark.parametrize("word, stem", [
+    ("elephants", "elephant"), ("seeing", "see"), ("named", "nam"), ("name", "nam"), ("timings", "tim"),
+    ("fees", "fee"), ("buses", "bus"), ("cities", "city"), ("stopped", "stop"), ("bus", "bus"), ("glass", "glass"),
+])
+def test_stemmer(word, stem):
+    assert norm_word(word) == stem
+
+
+def test_stop_words_are_dropped_before_stemming():
+    assert english_tokens("Is the zoo open on Mondays?") == ["zoo", "open", "monday"]
+
+
+@pytest.mark.parametrize("row", chat_eval.load_questions(chat_eval.FRESH_PATH), ids=lambda r: r["question"])
+def test_every_fresh_question(ask_one, row):
+    accepted = set(row["expected_note_id"].split("|"))
+    out = ask_one(row["question"])
+    shown = {n["id"] for n in out["notes"]}
+    if "none" in accepted:
+        assert out["status"] == "no_note" or shown <= accepted
+        assert not re.search(r"Rs\.? ?\d|₹", out["answer"]), "a none question never states a fee"
+    else:
+        assert shown & accepted
+
+
+@pytest.mark.parametrize("question", [
+    "Hudco Lake picnic price", "Is Dimna Lake free?",  # n17 has no fee; n11 only a partial match
+    "Dimna Lake weather", "Hotel near Jubilee Park", "Taxi to Dalma Wildlife Sanctuary",
+    "Book a ticket for the zoo", "Aaj Dimna Lake mein barish hogi?", "What time is it?", "Abhi kitne baje hain?",
+])
+def test_strict_intents_never_get_a_note(ask_one, question):
+    assert ask_one(question)["status"] == "no_note"
+
+
+def test_a_price_question_gets_a_note_that_has_a_fee(ask_one):
+    assert "n08" in [n["id"] for n in ask_one("Zoo entry fee kitni hai?")["notes"]]
+
+
+@pytest.mark.parametrize("question", ["Can I swim in Dimna Lake?", "Is Dimna Lake open at night?"])
+def test_a_word_no_note_has_needs_a_strong_match(ask_one, question):
+    assert ask_one(question)["status"] == "no_note"
+
+
+def test_partial_match_needs_two_terms_and_a_lead():
+    notes = load_notes()
+    r, t = Retriever(notes), QuestionTerms()
+    concepts = t("Is Dalma good for seeing elephants?")
+    assert [n.id for n, _ in r.top(concepts, config.Rule())] == ["n09"]
+    assert r.top(concepts, config.Rule(min_terms=9, threshold=1.01)) == []
+    assert r.top(concepts, config.Rule(margin=1.0, threshold=1.01)) == []
+
+
+def test_rule_refuses_an_unknown_setting():
+    with pytest.raises(TypeError):
+        config.Rule(treshold=0.5)
 
 
 def test_every_example_question_on_the_ask_page_gets_an_answer(ask_one):
@@ -299,6 +358,12 @@ def test_eval_set_shape_and_numbers():
     assert s["questions"] == 40 and s["answerable"] == 25 and s["none"] == 15
     assert set(s["by_language"]) == {"en", "hi", "hinglish"}
     assert s["hit_rate"] >= 0.9 and s["false_answer_rate"] == 0.0 and s["wrong_answers"] == 0
+
+
+def test_fresh_set_shape_and_no_false_answers():
+    s = chat_eval.evaluate(path=chat_eval.FRESH_PATH)
+    assert s["questions"] == 15 and s["answerable"] == 10 and s["none"] == 5
+    assert s["false_answer_rate"] == 0.0 and s["wrong_answers"] == 0
 
 
 def test_chat_harness_catches_every_lie_and_rejects_no_faithful_rewrite():

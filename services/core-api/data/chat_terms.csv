@@ -44,36 +44,35 @@ far,en,km
 distance,en,km
 how far,en,km
 timings,en,time timing open
-timing,en,time timing open
+timing,hinglish,time timing open
 hours,en,time timing open
 fee,en,fee entry
 fees,en,fee entry
-ticket,en,entry ticket
-tickets,en,entry ticket
+ticket,hinglish,fee entry
+tickets,en,fee entry
 entry fee,en,fee entry
 flight,en,airport flight
 flights,en,airport flight
 fly,en,airport flight
 plane,en,airport flight
-trains,en,train
-railway station,en,railway station
-rail,en,railway train
-calcutta,en,kolkata
+trains,en,railway station train
+railway station,en,railway station train
+rail,hinglish,railway station train
+calcutta,hinglish,kolkata
 bus stand,en,bus
 buses,en,bus
-emergency,en,emergency
+emergency,hinglish,emergency
 ambulance,en,ambulance emergency
 police,en,police emergency
 doctor,en,hospital
 hospitals,en,hospital
-founders day,en,founder day
 founder's day,en,founder day
 illumination,en,illumination light
 lights,en,illumination light
-lighting,en,illumination light
-festival,en,founder day illumination
-climate,en,season
-season,en,season
+lighting,hinglish,illumination light
+festival,en,event festival
+climate,en,season month
+season,en,season month
 summer,en,hot
 rain,en,monsoon
 rains,en,monsoon
@@ -83,7 +82,7 @@ founded,en,founder
 founder,en,founder
 history,en,history
 elephants,en,elephant
-wildlife,en,wildlife sanctuary
+wildlife,en,sanctuary wildlife
 boat,en,boating
 boats,en,boating
 neighbourhoods,en,area
@@ -91,7 +90,6 @@ neighborhoods,en,area
 areas,en,area
 क्या,hi,stop
 कैसे,hi,stop
-कहाँ,hi,stop
 कहां,hi,stop
 कौन,hi,stop
 कौनसा,hi,stop
@@ -138,17 +136,17 @@ areas,en,area
 एयरपोर्ट,hi,airport flight
 फ्लाइट,hi,airport flight
 उड़ान,hi,airport flight
-स्टेशन,hi,railway station
-रेलवे स्टेशन,hi,railway station
-रेलवे,hi,railway station
-ट्रेन,hi,train
-रेल,hi,railway train
+स्टेशन,hi,railway station train
+रेलवे स्टेशन,hi,railway station train
+रेलवे,hi,railway station train
+ट्रेन,hi,railway station train
+रेल,hi,railway station train
 बस,hi,bus
 बस अड्डा,hi,bus
 बस स्टैंड,hi,bus
 कोलकाता,hi,kolkata
 हावड़ा,hi,howrah
-रांची,hi,ranchi
+राँची,hi,ranchi
 भुवनेश्वर,hi,bhubaneswar
 दिल्ली,hi,delhi
 दूरी,hi,km
@@ -164,14 +162,14 @@ areas,en,area
 मानसून,hi,monsoon
 चिड़ियाघर,hi,zoo zoological
 चिड़िया घर,hi,zoo zoological
-टिकट,hi,entry ticket
-प्रवेश,hi,entry
-खुला,hi,open
-खुलता,hi,open
+टिकट,hi,fee entry
+प्रवेश,hi,fee entry
+खुला,hi,time timing open
+खुलता,hi,time timing open
 बंद,hi,closed
 सोमवार,hi,monday
 हाथी,hi,elephant
-अभयारण्य,hi,sanctuary
+अभयारण्य,hi,sanctuary wildlife
 बांध,hi,dam
 डैम,hi,dam
 नाव,hi,boating
@@ -188,7 +186,7 @@ areas,en,area
 संस्थापक,hi,founder
 रोशनी,hi,illumination light
 इतिहास,hi,history
-नाम,hi,named
+नाम,hi,name renamed founder
 इलाके,hi,area
 इलाका,hi,area
 जुबली पार्क,hi,jubilee park
@@ -251,7 +249,6 @@ pahunchna,hinglish,reach
 hawai adda,hinglish,airport flight
 hawai adde,hinglish,airport flight
 hawai jahaz,hinglish,airport flight
-rail,hinglish,railway train
 bus adda,hinglish,bus
 doori,hinglish,km
 duri,hinglish,km
@@ -262,7 +259,7 @@ sabse accha samay,hinglish,best time
 sabse acha samay,hinglish,best time
 sabse accha time,hinglish,best time
 sabse acha time,hinglish,best time
-garmi,hinglish,hot
+garmi,en,hot
 sardi,hinglish,winter
 sardiyon,hinglish,winter
 thand,hinglish,winter
@@ -270,8 +267,8 @@ barish,hinglish,monsoon
 baarish,hinglish,monsoon
 chidiyaghar,hinglish,zoo zoological
 chidiya ghar,hinglish,zoo zoological
-khula,hinglish,open
-khulta,hinglish,open
+khula,hinglish,time timing open
+khulta,hinglish,time timing open
 band,hinglish,closed
 somvar,hinglish,monday
 haathi,hinglish,elephant
@@ -285,7 +282,7 @@ number,hinglish,number
 sthapna diwas,hinglish,founder day
 sthapna divas,hinglish,founder day
 roshni,hinglish,illumination light
-naam,hinglish,named
+naam,hinglish,name renamed founder
 ilaka,hinglish,area
 ilake,hinglish,area
 get to,en,reach
@@ -301,7 +298,7 @@ near,en,stop
 close,en,stop
 celebrate,en,celebrate celebration
 celebrated,en,celebrate celebration
-celebration,en,celebrate celebration
+celebration,en,event festival
 मिलाएं,hi,stop
 मिलाऊं,hi,stop
 करें,hi,stop
@@ -310,8 +307,8 @@ celebration,en,celebrate celebration
 दिखता,hi,stop
 dikhte,hinglish,stop
 dikhta,hinglish,stop
-dial,en,stop
-call,en,stop
+dial,en,number
+call,en,number
 milaye,hinglish,stop
 karein,hinglish,stop
 kb,hinglish,time date month
@@ -322,3 +319,878 @@ kyu,hinglish,stop
 hai,hinglish,stop
 h,hinglish,stop
 he,hinglish,stop
+whom,en,stop
+whose,en,stop
+is,en,stop
+are,en,stop
+am,en,stop
+be,en,stop
+been,en,stop
+being,en,stop
+done,en,stop
+would,en,stop
+shall,en,stop
+may,en,stop
+might,en,stop
+must,en,stop
+i,en,stop
+im,en,stop
+me,hinglish,stop
+my,en,stop
+mine,en,stop
+we,en,stop
+us,en,stop
+our,en,stop
+she,en,stop
+it,en,stop
+its,en,stop
+they,en,stop
+them,en,stop
+their,en,stop
+this,en,stop
+that,en,stop
+these,en,stop
+those,en,stop
+here,en,stop
+a,en,stop
+an,en,stop
+the,en,stop
+but,en,stop
+so,en,stop
+then,en,stop
+than,en,stop
+of,en,stop
+in,en,stop
+on,en,stop
+for,en,stop
+with,en,stop
+into,en,stop
+onto,en,stop
+over,en,stop
+up,en,stop
+down,en,stop
+out,en,stop
+off,en,stop
+got,en,stop
+go,en,stop
+going,en,stop
+went,en,stop
+come,en,stop
+coming,en,stop
+want,en,stop
+wanna,en,stop
+like,en,stop
+please,en,stop
+pls,en,stop
+plz,en,stop
+let,en,stop
+any,en,stop
+some,en,stop
+more,en,stop
+very,en,stop
+really,en,stop
+nice,en,stop
+better,en,stop
+ok,en,stop
+okay,en,stop
+also,en,stop
+just,en,stop
+still,en,stop
+even,en,stop
+anything,en,stop
+something,en,stop
+someone,en,stop
+somewhere,en,stop
+thing,en,stop
+things,en,stop
+way,en,stop
+ways,en,stop
+kind,en,stop
+sort,en,stop
+tell me,en,stop
+i want to,en,stop
+is there,en,stop
+are there,en,stop
+get off,en,stop
+get down,en,stop
+get off at,en,stop
+seeing,en,stop
+see,en,stop
+look,en,stop
+looking,en,stop
+find,en,stop
+show,en,stop
+give,en,stop
+use,en,stop
+try,en,stop
+worth,en,stop
+recommend,en,stop
+suggest,en,stop
+ever,en,stop
+actually,en,stop
+exactly,en,stop
+usually,en,stop
+generally,en,stop
+hi,hinglish,stop
+hello,en,stop
+hey,en,stop
+thanks,en,stop
+thank you,en,stop
+whether,en,stop
+able,en,stop
+possible,en,stop
+allowed,en,stop
+okay to,en,stop
+क्यों,hi,stop
+किस,hi,stop
+किसको,hi,stop
+किसका,hi,stop
+किसकी,hi,stop
+है,hi,stop
+हैं,hi,stop
+थी,hi,stop
+थे,hi,stop
+होते,hi,stop
+होगा,hi,stop
+होगी,hi,stop
+होंगे,hi,stop
+रहा,hi,stop
+रही,hi,stop
+रहे,hi,stop
+रहता,hi,stop
+रहती,hi,stop
+गया,hi,stop
+गई,hi,stop
+गए,hi,stop
+जा,hi,stop
+जाता,hi,stop
+जाती,hi,stop
+जाना,hi,stop
+आ,hi,stop
+सकती,hi,stop
+सकें,hi,stop
+चाहिए,hi,stop
+मैं,hi,stop
+मुझे,hi,stop
+मेरा,hi,stop
+मेरी,hi,stop
+मेरे,hi,stop
+हम,hi,stop
+हमें,hi,stop
+हमारा,hi,stop
+आप,hi,stop
+आपको,hi,stop
+आपका,hi,stop
+तुम,hi,stop
+तुम्हें,hi,stop
+वह,hi,stop
+वे,hi,stop
+इस,hi,stop
+उस,hi,stop
+इसका,hi,stop
+उसका,hi,stop
+का,hi,stop
+की,hi,stop
+के,hi,stop
+को,hi,stop
+में,hi,stop
+या,hi,stop
+भी,hi,stop
+ही,hi,stop
+तो,hi,stop
+कुछ,hi,stop
+सब,hi,stop
+बहुत,hi,stop
+अच्छी,hi,stop
+अच्छे,hi,stop
+जरा,hi,stop
+बता,hi,stop
+बताना,hi,stop
+दो,hi,stop
+दीजिए,hi,stop
+कृपया,hi,stop
+प्लीज,hi,stop
+एक,hi,stop
+ना,hi,stop
+न,hi,stop
+जी,hi,stop
+हां,hi,stop
+लगता,hi,stop
+लगती,hi,stop
+लगेगा,hi,stop
+दिखती,hi,stop
+देखने,hi,stop
+देखना,hi,stop
+घूमना,hi,stop
+सुनाओ,hi,stop
+उतरना,hi,stop
+उतरें,hi,stop
+उतरूं,hi,stop
+करना,hi,stop
+करते,hi,stop
+करती,hi,stop
+kyon,hinglish,stop
+kidhar,hinglish,stop
+kon,hinglish,stop
+konsa,hinglish,stop
+kis,hinglish,stop
+kisko,hinglish,stop
+kiska,hinglish,stop
+kiski,hinglish,stop
+hain,hinglish,stop
+thi,hinglish,stop
+hote,hinglish,stop
+hoga,hinglish,stop
+hogi,hinglish,stop
+honge,hinglish,stop
+raha,hinglish,stop
+rahi,hinglish,stop
+rahe,hinglish,stop
+rehta,hinglish,stop
+rehti,hinglish,stop
+rahta,hinglish,stop
+rahti,hinglish,stop
+gaya,hinglish,stop
+gayi,hinglish,stop
+gaye,hinglish,stop
+ja,hinglish,stop
+jata,hinglish,stop
+jati,hinglish,stop
+jana,hinglish,stop
+jaana,hinglish,stop
+jane,hinglish,stop
+aana,hinglish,stop
+aa,hinglish,stop
+sakti,hinglish,stop
+chahiye,hinglish,stop
+main,hinglish,stop
+mai,hinglish,stop
+mujhe,hinglish,stop
+mujhko,hinglish,stop
+mera,hinglish,stop
+meri,hinglish,stop
+mere,hinglish,stop
+hum,hinglish,stop
+hame,hinglish,stop
+humein,hinglish,stop
+hamara,hinglish,stop
+aap,hinglish,stop
+apko,hinglish,stop
+aapko,hinglish,stop
+aapka,hinglish,stop
+tum,hinglish,stop
+tumhe,hinglish,stop
+woh,hinglish,stop
+ka,hinglish,stop
+ki,hinglish,stop
+ke,hinglish,stop
+ko,hinglish,stop
+mein,hinglish,stop
+pe,hinglish,stop
+ya,hinglish,stop
+bhi,hinglish,stop
+toh,hinglish,stop
+kuch,hinglish,stop
+sab,hinglish,stop
+bahut,hinglish,stop
+bohot,hinglish,stop
+achchha,hinglish,stop
+achhi,hinglish,stop
+zara,hinglish,stop
+jara,hinglish,stop
+batao,hinglish,stop
+bata,hinglish,stop
+batana,hinglish,stop
+dijiye,hinglish,stop
+ek,hinglish,stop
+na,hinglish,stop
+nahi,hinglish,stop
+ji,hinglish,stop
+haan,hinglish,stop
+han,hinglish,stop
+yaar,hinglish,stop
+bhai,hinglish,stop
+bhaiya,hinglish,stop
+lagta,hinglish,stop
+lagti,hinglish,stop
+lagega,hinglish,stop
+dikhti,hinglish,stop
+dekhne,hinglish,stop
+dekhna,hinglish,stop
+ghumna,hinglish,stop
+sunao,hinglish,stop
+utarna,hinglish,stop
+utre,hinglish,stop
+utrein,hinglish,stop
+karna,hinglish,stop
+karte,hinglish,stop
+karti,hinglish,stop
+wala,hinglish,stop
+wali,hinglish,stop
+wale,hinglish,stop
+abhi bhi,hinglish,stop
+come to,en,reach
+getting to,en,reach
+go to,en,reach
+route,en,reach
+routes,en,reach
+connectivity,en,reach
+transport,en,reach
+commute,en,reach
+पहुंचूं,hi,reach
+आएं,hi,reach
+आऊं,hi,reach
+आना,hi,reach
+pahunchu,hinglish,reach
+aaye,hinglish,reach
+aayein,hinglish,reach
+aaun,hinglish,reach
+aana hai,hinglish,reach
+airport,en,airport flight
+airports,en,airport flight
+flying,en,airport flight
+planes,en,airport flight
+aeroplane,en,airport flight
+airplane,en,airport flight
+air,en,airport flight
+by air,en,airport flight
+airline,en,airport flight
+airlines,en,airport flight
+fly into,en,airport flight
+fly to,en,airport flight
+विमान,hi,airport flight
+हवाई जहाज,hi,airport flight
+havai adda,hinglish,airport flight
+hawai jahaj,hinglish,airport flight
+flight se,hinglish,airport flight
+plane se,hinglish,airport flight
+train,en,railway station train
+railway,en,railway station train
+railways,en,railway station train
+station,en,railway station train
+stations,en,railway station train
+train station,en,railway station train
+junction,en,railway station train
+by train,en,railway station train
+irctc,en,railway station train
+रेलगाड़ी,hi,railway station train
+relgadi,hinglish,railway station train
+train se,hinglish,railway station train
+tren,hinglish,railway station train
+bus,en,bus
+bus station,en,bus
+by bus,en,bus
+coach,en,bus
+volvo,en,bus
+bus se,hinglish,bus
+road,en,road drive
+drive,en,road drive
+driving,en,road drive
+by road,en,road drive
+car,en,road drive
+by car,en,road drive
+सड़क,hi,road drive
+गाड़ी,hi,road drive
+sadak,hinglish,road drive
+gaadi,hinglish,road drive
+gadi,hinglish,road drive
+kilometre,en,km
+kilometres,en,km
+kilometer,en,km
+kilometers,en,km
+kms,en,km
+कितनी दूर,hi,km
+kitni door,hinglish,km
+kitna door,hinglish,km
+how long,en,take hour
+how much time,en,take hour
+how many hours,en,take hour
+duration,en,take hour
+journey time,en,take hour
+travel time,en,take hour
+कितना समय,hi,take hour
+कितनी देर,hi,take hour
+कितना टाइम,hi,take hour
+समय लगता,hi,take hour
+टाइम लगता,hi,take hour
+kitna time,hinglish,take hour
+kitna samay,hinglish,take hour
+kitni der,hinglish,take hour
+time lagta,hinglish,take hour
+samay lagta,hinglish,take hour
+time lagega,hinglish,take hour
+der lagti,hinglish,take hour
+कलकत्ता,hi,kolkata
+kolkatta,hinglish,kolkata
+kalkatta,hinglish,kolkata
+bhubaneshwar,hinglish,bhubaneswar
+bbsr,hinglish,bhubaneswar
+मुंबई,hi,mumbai
+best time,en,best time
+right time,en,best time
+ideal time,en,best time
+good time,en,best time
+best season,en,best time
+best month,en,best time
+best months,en,best time
+सही समय,hi,best time
+अच्छा समय,hi,best time
+sahi samay,hinglish,best time
+sahi time,hinglish,best time
+accha time,hinglish,best time
+acha time,hinglish,best time
+seasons,en,season month
+month,en,season month
+months,en,season month
+time of year,en,season month
+मौसम का समय,hi,season month
+महीना,hi,season month
+महीने,hi,season month
+mahina,hinglish,season month
+mahine,hinglish,season month
+heat,en,hot
+hot,en,hot
+summers,en,hot
+humid,en,hot
+गरमी,hi,hot
+winters,en,winter
+cold,en,winter
+chilly,en,winter
+जाड़ा,hi,winter
+thandi,hinglish,winter
+jaada,hinglish,winter
+monsoon,en,monsoon
+rainfall,en,monsoon
+बरसात,hi,monsoon
+वर्षा,hi,monsoon
+barsat,hinglish,monsoon
+barsaat,hinglish,monsoon
+varsha,hinglish,monsoon
+temperature,en,degree
+degrees,en,degree
+celsius,en,degree
+तापमान,hi,degree
+tapman,hinglish,degree
+taapmaan,hinglish,degree
+founder day,en,founder day
+jamsetji,en,founder day
+jamsetji tata,en,founder day
+birth anniversary,en,founder day
+संस्थापक दिवस,hi,founder day
+जमशेदजी,hi,founder day
+jamshedji,hinglish,founder day
+light show,en,illumination light
+lit up,en,illumination light
+decoration,en,illumination light
+decorations,en,illumination light
+लाइटिंग,hi,illumination light
+सजावट,hi,illumination light
+sajawat,hinglish,illumination light
+festivals,en,event festival
+event,en,event festival
+events,en,event festival
+fair,en,event festival
+mela,en,event festival
+celebrations,en,event festival
+त्योहार,hi,event festival
+मेला,hi,event festival
+उत्सव,hi,event festival
+tyohar,hinglish,event festival
+tyohaar,hinglish,event festival
+utsav,hinglish,event festival
+zoological,en,zoo zoological
+zoological park,en,zoo zoological
+zoo park,en,zoo zoological
+जू,hi,zoo zoological
+chidiyakhana,hinglish,zoo zoological
+chidiya khana,hinglish,zoo zoological
+animal,en,animal
+animals,en,animal
+wildlife viewing,en,animal
+जानवर,hi,animal
+जानवरों,hi,animal
+janwar,hinglish,animal
+jaanwar,hinglish,animal
+elephant,en,elephant
+हाथियों,hi,elephant
+haathiyon,hinglish,elephant
+sanctuary,en,sanctuary wildlife
+forest,en,sanctuary wildlife
+jungle,hinglish,sanctuary wildlife
+national park,en,sanctuary wildlife
+safari,en,sanctuary wildlife
+जंगल,hi,sanctuary wildlife
+वन,hi,sanctuary wildlife
+jangal,hinglish,sanctuary wildlife
+abhayaranya,hinglish,sanctuary wildlife
+fountain,en,fountain laser show
+fountains,en,fountain laser show
+laser show,en,fountain laser show
+musical fountain,en,fountain laser show
+laser,en,fountain laser show
+फव्वारा,hi,fountain laser show
+फव्वारे,hi,fountain laser show
+fawwara,hinglish,fountain laser show
+fuwara,hinglish,fountain laser show
+acre,en,acre
+acres,en,acre
+how big,en,acre
+size,en,acre
+boating,hinglish,boating
+boat ride,en,boating
+kayak,en,boating
+नौकायन,hi,boating
+बोटिंग,hi,boating
+nauka,hinglish,boating
+drinking water,en,water
+water,en,water
+पानी,hi,water
+paani,hinglish,water
+pani,hinglish,water
+opening hours,en,time timing open
+opening time,en,time timing open
+open,en,time timing open
+opens,en,time timing open
+closing time,en,time timing open
+what time,en,time timing open
+खुलती,hi,time timing open
+बजे,hi,time timing open
+कब तक खुला,hi,time timing open
+समय सारणी,hi,time timing open
+khulti,hinglish,time timing open
+baje,hinglish,time timing open
+kitne baje,hinglish,time timing open
+kab tak khula,hinglish,time timing open
+kab khulta,hinglish,time timing open
+closed,en,closed
+close day,en,closed
+shut,en,closed
+holiday,en,closed
+holidays,en,closed
+छुट्टी,hi,closed
+chutti,hinglish,closed
+bandh rehta,hinglish,closed
+entry,hinglish,fee entry
+entrance,en,fee entry
+admission,en,fee entry
+charge,en,fee entry
+charges,en,fee entry
+एंट्री,hi,fee entry
+शुल्क,hi,fee entry
+shulk,hinglish,fee entry
+camera,en,camera
+photography,en,camera
+photo,en,camera
+photos,en,camera
+parking,en,parking
+park the car,en,parking
+park my car,en,parking
+temple,en,temple
+temples,en,temple
+mandir,hinglish,temple
+shrine,en,temple
+मंदिर,hi,temple
+मंदिरों,hi,temple
+देवालय,hi,temple
+mandiron,hinglish,temple
+mandirs,hinglish,temple
+darshan,hinglish,temple
+shiva,en,shiva
+shiv,en,shiva
+mahadev,en,shiva
+lord shiva,en,shiva
+shivratri,en,shiva
+shivaratri,en,shiva
+शिव,hi,shiva
+महादेव,hi,shiva
+शिवरात्रि,hi,shiva
+shiv ji,hinglish,shiva
+bholenath,hinglish,shiva
+hill,en,hill
+hills,en,hill
+hilltop,en,hill
+peak,en,hill
+trek,en,hill
+trekking,en,hill
+hike,en,hill
+hiking,en,hill
+पहाड़,hi,hill
+पहाड़ी,hi,hill
+ट्रेक,hi,hill
+pahad,hinglish,hill
+pahar,hinglish,hill
+pahadi,hinglish,hill
+pahari,hinglish,hill
+dam,en,dam
+dams,en,dam
+reservoir,en,dam
+barrage,en,dam
+baandh,hinglish,dam
+day trip,en,trip nearby
+outing,en,trip nearby
+excursion,en,trip nearby
+nearby,en,trip nearby
+around jamshedpur,en,trip nearby
+outside the city,en,trip nearby
+weekend trip,en,trip nearby
+aas paas,hinglish,trip nearby
+aaspaas,hinglish,trip nearby
+ghoomne ki jagah,hinglish,trip nearby
+आसपास,hi,trip nearby
+आस पास,hi,trip nearby
+fish,en,fish
+fishes,en,fish
+seafood,en,fish
+मछली,hi,fish
+machhli,hinglish,fish
+machli,hinglish,fish
+picnic,en,picnic
+picnics,en,picnic
+picnic spot,en,picnic
+emergencies,en,emergency
+helpline,hinglish,emergency
+help,en,emergency
+sos,en,emergency
+goes wrong,en,emergency
+something goes wrong,en,emergency
+in trouble,en,emergency
+accident,en,emergency
+danger,en,emergency
+unsafe,en,emergency
+lost,en,emergency
+मदद,hi,emergency
+हेल्पलाइन,hi,emergency
+मुसीबत,hi,emergency
+दुर्घटना,hi,emergency
+madad,hinglish,emergency
+musibat,hinglish,emergency
+bachao,hinglish,emergency
+cop,en,police emergency
+cops,en,police emergency
+pulis,hinglish,police emergency
+एंबुलेंस,hi,ambulance emergency
+fire,en,fire emergency
+fire brigade,en,fire emergency
+आग,hi,fire emergency
+aag,hinglish,fire emergency
+phone number,en,number
+contact number,en,number
+helpline number,en,number
+नम्बर,hi,number
+nambar,hinglish,number
+hospital,en,hospital
+doctors,en,hospital
+clinic,en,hospital
+medical,en,hospital
+medical help,en,hospital
+दवाखाना,hi,hospital
+daktar,hinglish,hospital
+davakhana,hinglish,hospital
+historical,en,history
+past,en,history
+origin,en,history
+origins,en,history
+itihas,hinglish,history
+itihaas,hinglish,history
+named,en,name renamed founder
+name,en,name renamed founder
+called,en,name renamed founder
+who named,en,name renamed founder
+name origin,en,name renamed founder
+किसने रखा,hi,name renamed founder
+नाम किसने रखा,hi,name renamed founder
+kisne rakha,hinglish,name renamed founder
+naam kisne rakha,hinglish,name renamed founder
+naam kaise pada,hinglish,name renamed founder
+built,en,founder
+who built,en,founder
+set up,en,founder
+established,en,founder
+started,en,founder
+किसने बनाया,hi,founder
+बनाया,hi,founder
+बसाया,hi,founder
+kisne banaya,hinglish,founder
+banaya,hinglish,founder
+basaya,hinglish,founder
+kab bana,hinglish,founder
+steel,en,steel
+steel plant,en,steel
+steel city,en,steel
+tata steel,en,steel
+स्टील,hi,steel
+इस्पात,hi,steel
+area,hinglish,area
+locality,en,area
+localities,en,area
+neighbourhood,en,area
+neighborhood,en,area
+part of the city,en,area
+मोहल्ला,hi,area
+mohalla,hinglish,area
+price,en,price
+prices,en,price
+cost,en,price
+costs,en,price
+how much does,en,price
+how much is,en,price
+rate,hinglish,price
+rates,en,price
+cheap,en,price
+expensive,en,price
+budget,en,price
+money,en,price
+rupees,en,price
+rs,en,price
+inr,en,price
+कीमत,hi,price
+दाम,hi,price
+खर्च,hi,price
+रुपये,hi,price
+पैसे,hi,price
+kimat,hinglish,price
+keemat,hinglish,price
+daam,hinglish,price
+kharcha,hinglish,price
+kharch,hinglish,price
+paise,hinglish,price
+paisa,hinglish,price
+rupaye,hinglish,price
+fare,en,fare
+fares,en,fare
+ticket price,en,fare
+ticket cost,en,fare
+किराया,hi,fare
+भाड़ा,hi,fare
+kiraya,hinglish,fare
+bhada,hinglish,fare
+bhaada,hinglish,fare
+free,hinglish,free
+free entry,en,free
+no charge,en,free
+मुफ्त,hi,free
+फ्री,hi,free
+muft,hinglish,free
+weather,en,weather
+forecast,en,weather
+weather today,en,weather
+humidity,en,weather
+मौसम,hi,weather
+mausam,hinglish,weather
+mausum,hinglish,weather
+today,en,today
+tonight,en,today
+tomorrow,en,today
+now,en,today
+right now,en,today
+currently,en,today
+this week,en,today
+this weekend,en,today
+live,en,today
+आज,hi,today
+कल,hi,today
+अभी,hi,today
+इस हफ्ते,hi,today
+aaj,hinglish,today
+kal,hinglish,today
+abhi,hinglish,today
+is hafte,hinglish,today
+hotel,hinglish,hotel
+hotels,en,hotel
+stay,en,hotel
+lodge,en,hotel
+hostel,en,hotel
+homestay,en,hotel
+guest house,en,hotel
+room,en,hotel
+rooms,en,hotel
+accommodation,en,hotel
+resort,en,hotel
+airbnb,en,hotel
+होटल,hi,hotel
+ठहरना,hi,hotel
+रुकना,hi,hotel
+कमरा,hi,hotel
+धर्मशाला,hi,hotel
+rukna,hinglish,hotel
+rukne,hinglish,hotel
+thaharna,hinglish,hotel
+kamra,hinglish,hotel
+dharamshala,hinglish,hotel
+taxi,hinglish,taxi
+taxis,en,taxi
+cab,en,taxi
+cabs,en,taxi
+auto,hinglish,taxi
+autos,en,taxi
+rickshaw,hinglish,taxi
+ola,en,taxi
+uber,en,taxi
+rapido,en,taxi
+e-rickshaw,en,taxi
+toto,hinglish,taxi
+टैक्सी,hi,taxi
+ऑटो,hi,taxi
+रिक्शा,hi,taxi
+book,en,book
+booking,hinglish,book
+reserve,en,book
+reservation,en,book
+tickets online,en,book
+buy tickets,en,book
+बुक,hi,book
+बुकिंग,hi,book
+book karna,hinglish,book
+restaurant,en,restaurant
+restaurants,en,restaurant
+eat,en,restaurant
+food,en,restaurant
+dinner,en,restaurant
+lunch,en,restaurant
+breakfast,en,restaurant
+biryani,en,restaurant
+momos,en,restaurant
+cafe,en,restaurant
+street food,en,restaurant
+khana,hinglish,restaurant
+khaana,hinglish,restaurant
+nashta,hinglish,restaurant
+because,en,stop
+because of,en,stop
+due to,en,stop
+since,en,stop
+as,en,stop
+avoid,en,stop
+skip,en,stop
+not go,en,stop
+stay away,en,stop
+worst,en,stop
+क्योंकि,hi,stop
+की वजह से,hi,stop
+वजह,hi,stop
+बचें,hi,stop
+न जाएं,hi,stop
+kyunki,hinglish,stop
+kyuki,hinglish,stop
+wajah,hinglish,stop
+wajah se,hinglish,stop
+ki wajah se,hinglish,stop
+bache,hinglish,stop
+bachna,hinglish,stop
+na jaye,hinglish,stop
+nahi jana,hinglish,stop
+enter,en,fee entry
+entering,en,fee entry
+get in,en,fee entry
+go inside,en,fee entry
+what time is it,en,clocktime
+what is the time,en,clocktime
+current time,en,clocktime
+time now,en,clocktime
+abhi kitne baje hain,hinglish,clocktime
+kitne baje hain,hinglish,clocktime
+time kya hua,hinglish,clocktime
+time kya hai,hinglish,clocktime
+अभी कितने बजे हैं,hi,clocktime
+कितने बजे हैं,hi,clocktime
+समय क्या हुआ है,hi,clocktime
