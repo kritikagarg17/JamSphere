@@ -17,6 +17,7 @@ describe('routes and shell', () => {
     ['/', 'Build your day'],
     ['/discover', 'Discover'],
     ['/plan', 'Plan my day'],
+    ['/ask', 'Ask about'],
     ['/story', 'A city planned'],
     ['/saved', 'My plans'],
     ['/no-such-page', 'This road ends'],
@@ -34,13 +35,13 @@ describe('routes and shell', () => {
     expect(document.getElementById('main')).not.toBeNull()
 
     const main = screen.getByRole('navigation', { name: 'Main' })
-    expect(within(main).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Discover', 'Plan my day', 'Story'])
+    expect(within(main).getAllByRole('link').map((a) => a.textContent)).toEqual(['Home', 'Discover', 'Plan my day', 'Ask', 'Story'])
     expect(screen.getByRole('link', { name: 'My plans' })).toHaveAttribute('href', '/saved')
     expect(within(main).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
 
     const tabs = screen.getByRole('navigation', { name: 'Tabs' })
     const tabLinks = within(tabs).getAllByRole('link')
-    expect(tabLinks.map((a) => a.textContent)).toEqual(['Home', 'Discover', 'Plan', 'Story'])
+    expect(tabLinks.map((a) => a.textContent)).toEqual(['Home', 'Discover', 'Plan', 'Ask', 'Story'])
     tabLinks.forEach((a) => expect(a.className).toContain('min-h-14'))
     expect(screen.getByRole('search')).toBeInTheDocument()
   })

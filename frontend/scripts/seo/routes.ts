@@ -27,6 +27,7 @@ export const ROUTES: RouteDef[] = [
   { path: '/discover', index: true, pages: (d) => [{ url: '/discover', ...P.discoverPage(d.places) }] },
   { path: '/places/:id', index: true, pages: (d) => d.places.map((p) => ({ url: `/places/${p.id}`, ...P.placePage(p) })) },
   { path: '/plan', index: true, pages: () => [{ url: '/plan', ...P.planPage() }] },
+  { path: '/ask', index: true, pages: () => [{ url: '/ask', ...P.askPage() }] },
   { path: '/story', index: true, pages: (d) => [{ url: '/story', ...P.storyPage(d.chapters) }] },
   { path: '/story/:chapterId', index: true, pages: (d) => d.chapters.map((c) => ({ url: `/story/${c.chapter_id}`, ...P.chapterPage(c) })) },
   { path: '/about', index: true, pages: () => [{ url: '/about', ...P.aboutPage() }] },

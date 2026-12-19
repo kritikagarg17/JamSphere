@@ -256,6 +256,29 @@ export interface Interest {
 }
 
 /** GET /api/interests gives up after this long; the planner then keeps its built-in chips. */
+/** One note from data/local_notes.csv, exactly as written, with its sources and the day it was checked. */
+export interface AskNote {
+  id: string
+  topic: string
+  text: string
+  sources: string[]
+  date_checked: string
+  /** For example "checked 19 Dec 2026". */
+  checked: string
+  can_change: boolean
+  /** "This can change, please confirm before you go." when can_change, else null. */
+  caution: string | null
+  score: number
+}
+
+export interface AskResponse {
+  status: 'answered' | 'no_note'
+  /** The top note's text as written, its checked AI wording when ai.used, or "I don't have a note on that." */
+  answer: string
+  notes: AskNote[]
+  ai: { used: boolean; fallback: string | null }
+}
+
 export const INTERESTS_TIMEOUT_MS = 4_000
 
 export const UNREACHABLE = 'core_api_unreachable'
@@ -513,6 +536,14 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ text }),
+        signal,
+      }),
+    /** The question is sent once per tap and never stored (see /privacy). */
+    ask: (question: string, signal?: AbortSignal) =>
+      request<AskResponse>('/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ question }),
         signal,
       }),
     itinerary: (body: ItineraryRequest, signal?: AbortSignal) =>

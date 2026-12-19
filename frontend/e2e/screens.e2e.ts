@@ -43,6 +43,20 @@ for (const vp of WIDTHS) {
       await expectNoSeriousA11y(page, info)
     })
 
+    test('ask with an answer', async ({ page }, info) => {
+      const errors: string[] = []
+      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+      await page.goto('/ask')
+      await page.getByRole('button', { name: 'What are the zoo timings?' }).click()
+      await expect(page.getByText('checked 19 Dec 2026').first()).toBeVisible()
+      await settle(page)
+      await shot(page, 'ask', vp.width)
+      await expectNoHorizontalScroll(page)
+      await expectTapTargets(page)
+      await expectNoSeriousA11y(page, info)
+      expect(errors, 'console errors').toEqual([])
+    })
+
     test('my plans and a shared plan', async ({ page }, info) => {
       await page.goto('/plan')
       await planADay(page)

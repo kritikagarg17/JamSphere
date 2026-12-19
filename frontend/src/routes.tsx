@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 import { Shell } from './components/Shell'
 import { About } from './pages/About'
+import { Ask } from './pages/Ask'
 import { Discover } from './pages/Discover'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
@@ -21,6 +22,7 @@ export const routes: RouteObject[] = [
       { path: 'discover', Component: Discover },
       { path: 'places/:id', Component: PlaceDetail },
       { path: 'plan', Component: Plan },
+      { path: 'ask', Component: Ask },
       { path: 'story', Component: Story },
       { path: 'story/:chapterId', Component: StoryChapter },
       { path: 'saved', Component: Saved },
