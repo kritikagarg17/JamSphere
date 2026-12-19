@@ -39,10 +39,10 @@ Legend: **YOU** = only the developer can do it. **CC** = Claude Code builds it.
 - [x] S3-6 (CC) Jamshedpur Story gallery ([#27](https://github.com/kritikagarg17/jamsphere/pull/27), [#28](https://github.com/kritikagarg17/jamsphere/pull/28), [#29](https://github.com/kritikagarg17/jamsphere/pull/29))
 - [x] S3-7 (CC) Search and place stories data ([#11](https://github.com/kritikagarg17/jamsphere/pull/11), [#15](https://github.com/kritikagarg17/jamsphere/pull/15), [#16](https://github.com/kritikagarg17/jamsphere/pull/16), [#17](https://github.com/kritikagarg17/jamsphere/pull/17), [#18](https://github.com/kritikagarg17/jamsphere/pull/18))
 - [x] S3-8 (CC) Home v2: postcard hero, mood stamps, moving navigation ([#30](https://github.com/kritikagarg17/jamsphere/pull/30), [#31](https://github.com/kritikagarg17/jamsphere/pull/31))
-- Planner: (CC) Food stop: when the day is longer than 6 hours, reserve a 45-minute food stop that starts between 12:30 and 14:00 (a food place from the ranked list if one fits, otherwise a marked free slot), with optimizer tests. **Carried to Sprint 4.**
-- API: (CC) `GET /api/interests` returning the interest words the ranker understands, each with how many places match, so the planner chips come from data instead of the hardcoded list in `frontend/src/lib/planForm.ts`. **Carried to Sprint 4.**
+- [x] Planner: (CC) Food stop: when the day is longer than 6 hours, reserve a 45-minute food stop that starts between 12:30 and 14:00 (a food place from the ranked list if one fits, otherwise a marked free slot), with optimizer tests. ([#39](https://github.com/kritikagarg17/jamsphere/pull/39))
+- [x] API: (CC) `GET /api/interests` returning the interest words the ranker understands, each with how many places match, so the planner chips come from data instead of the hardcoded list in `frontend/src/lib/planForm.ts`.
 **Done when:** it looks distinct at 375px and 1280px, and a stranger can plan a day without help.
-**Status: done**, except the two carried items. 11 brief deviations stay open. See `docs/sprint-3-review.md` and `docs/screenshots/`.
+**Status: done.** 11 brief deviations stay open. See `docs/sprint-3-review.md` and `docs/screenshots/`.
 
 ## Sprint 4: AI layer
 - S4-1 (CC) ai-service: LLM explanations grounded on the shortlisted places

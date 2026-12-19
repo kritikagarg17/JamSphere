@@ -3,7 +3,7 @@ import { useId, type ReactNode, type RefObject } from 'react'
 import type { Zone } from '../../lib/api'
 import { formatDateLong } from '../../lib/format'
 import { LOCATE_MESSAGES, SECURE_NOTE, type LocateState } from '../../lib/useMyLocation'
-import { GROUPS, INTERESTS, MAX_STOPS, type Field, type FieldErrors, type PlanForm as Form } from '../../lib/planForm'
+import { GROUPS, interestChips, MAX_STOPS, type Field, type InterestChip, type FieldErrors, type PlanForm as Form } from '../../lib/planForm'
 import { ICON } from '../icons'
 
 type Props = {
@@ -11,6 +11,8 @@ type Props = {
   onChange: (next: Form) => void
   zones: Zone[] | null
   zonesFailed: boolean
+  /** Interest chips in display order; the built-in list when left out. */
+  interests?: InterestChip[]
   errors: FieldErrors
   summary: string[]
   summaryRef?: RefObject<HTMLDivElement | null>
@@ -88,7 +90,7 @@ function toggle<T>(list: T[], item: T): T[] {
 }
 
 /** The planner form, drawn on a leaf panel (the rail on desktop, the bottom sheet on mobile). */
-export function PlanForm({ form, onChange, zones, zonesFailed, errors, summary, summaryRef, busy, onSubmit, location }: Props) {
+export function PlanForm({ form, onChange, zones, zonesFailed, interests, errors, summary, summaryRef, busy, onSubmit, location }: Props) {
   const uid = useId()
   const secureId = useId()
   const id = (f: Field) => `${uid}-${f}`
@@ -226,7 +228,7 @@ export function PlanForm({ form, onChange, zones, zonesFailed, errors, summary, 
           <Label icon={<Heart {...ICON} />}>What you enjoy</Label>
         </legend>
         <div className="flex flex-wrap gap-2">
-          {INTERESTS.map((i) => (
+          {(interests ?? interestChips(null)).map((i) => (
             <ToggleChip key={i.id} selected={form.interests.includes(i.id)} onToggle={() => set({ interests: toggle(form.interests, i.id) })}>
               {i.label}
             </ToggleChip>

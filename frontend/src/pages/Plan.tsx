@@ -12,11 +12,12 @@ import { PlanMap } from '../components/map/lazy'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
 import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type ItineraryRequest, type ItineraryResponse, type LatLng, type Zone } from '../lib/api'
 import { formatDate } from '../lib/format'
-import { DEFAULT_ZONE, defaultForm, mapApiError, toRequest, TRIP_IDEAS, validate, type FieldErrors, type PlanForm as Form } from '../lib/planForm'
+import { DEFAULT_ZONE, defaultForm, interestChips, mapApiError, toRequest, TRIP_IDEAS, validate, type FieldErrors, type PlanForm as Form } from '../lib/planForm'
 import { useReducedMotion } from '../lib/motion'
 import { clearPlanSession, FROM_PLAN, readPlanSession, writePlanSession } from '../lib/planSession'
 import { defaultName } from '../lib/savedPlans'
 import { useMediaQuery } from '../lib/useMediaQuery'
+import { useInterests } from '../lib/useInterests'
 import { useMyLocation } from '../lib/useMyLocation'
 import { Page } from './Page'
 
@@ -160,13 +161,14 @@ function Results({
   )
 }
 
-export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'zones' | 'itinerary'>; now?: Date }) {
+export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'zones' | 'itinerary'> & Partial<Pick<ApiClient, 'interests'>>; now?: Date }) {
   const wide = useMediaQuery('(min-width: 1024px)')
   const reduce = useReducedMotion()
   // Read once: the form and latest plan this tab had when the visitor left /plan.
   const [restored] = useState(readPlanSession)
   const [form, setForm] = useState<Form>(() => restored?.form ?? defaultForm(now))
   const [zones, setZones] = useState<Zone[] | null>(null)
+  const interestsAnswer = useInterests(client)
   // The position stays in memory on this page; only the chosen zone goes into the form and the request.
   // The trip idea the form was last filled from; any edit to the form clears it.
   const [ideaId, setIdeaId] = useState<string | null>(() => restored?.idea ?? null)
@@ -314,6 +316,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       onChange={editForm}
       zones={zones}
       zonesFailed={zonesFailed}
+      interests={interestChips(interestsAnswer, form.interests)}
       errors={errors}
       summary={summary}
       summaryRef={summaryRef}

@@ -1,4 +1,4 @@
-import type { Group, ItineraryRequest } from './api'
+import type { Group, Interest, ItineraryRequest } from './api'
 import { istToday } from './hours'
 
 /** The groups POST /api/itinerary accepts (ranking.GROUPS in core-api). */
@@ -11,8 +11,9 @@ export const GROUPS: { id: Group; label: string }[] = [
 ]
 
 /**
- * Interest chips. Hardcoded until GET /api/interests exists (see docs/backlog.md).
- * planForm.test.ts fails if any chip matches fewer than 3 places in places.json.
+ * Interest chips, in the order they show. The list itself lives in core-api ranking/interests.py and is served by
+ * GET /api/interests; this copy is the fallback when that call fails, and sets the chip order. plan.test.tsx fails
+ * if the two differ, or if any chip matches fewer than 3 places in places.json.
  */
 export const INTERESTS: { id: string; label: string }[] = [
   { id: 'heritage', label: 'Heritage' },
@@ -30,6 +31,19 @@ export const INTERESTS: { id: string; label: string }[] = [
   { id: 'sunrise', label: 'Sunrise' },
   { id: 'sunset', label: 'Sunset' },
 ]
+
+export type InterestChip = { id: string; label: string; places: number | null }
+
+/**
+ * The chips to show. Without a usable answer (failed, timed out or empty), every fallback chip shows, with no count.
+ * With one, the fallback order stays and nothing is added: words the API leaves out (no place matches) are dropped,
+ * except one the visitor has already selected, so a selection never disappears from the form.
+ */
+export function interestChips(answer: Interest[] | null, selected: string[] = []): InterestChip[] {
+  if (!answer?.length) return INTERESTS.map((i) => ({ ...i, places: null }))
+  const counts = new Map(answer.filter((i) => i.places > 0).map((i) => [i.id, i.places]))
+  return INTERESTS.filter((i) => counts.has(i.id) || selected.includes(i.id)).map((i) => ({ ...i, places: counts.get(i.id) ?? null }))
+}
 
 export const MAX_STOPS = { min: 1, max: 8, default: 6 }
 export const DEFAULT_ZONE = 'Tatanagar Station'

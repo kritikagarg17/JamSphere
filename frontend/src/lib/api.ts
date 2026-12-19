@@ -216,6 +216,16 @@ export interface ItineraryResponse {
   verification_mix: Record<Verification, number>
 }
 
+/** One planner interest word from GET /api/interests. places: how many places it matches. */
+export interface Interest {
+  id: string
+  label: string
+  places: number
+}
+
+/** GET /api/interests gives up after this long; the planner then keeps its built-in chips. */
+export const INTERESTS_TIMEOUT_MS = 4_000
+
 export const UNREACHABLE = 'core_api_unreachable'
 
 export class ApiError extends Error {
@@ -416,6 +426,33 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
     }
   }
 
+  /**
+   * One try with its own timeout that never touches the reachability or waking stores, so it can never
+   * show a banner. For optional data the page works without.
+   */
+  async function quiet<T>(path: string, timeoutMs: number, outer?: AbortSignal): Promise<T> {
+    const ctl = new AbortController()
+    const forward = () => ctl.abort()
+    outer?.addEventListener('abort', forward, { once: true })
+    if (outer?.aborted) ctl.abort()
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      ctl.abort()
+    }, timeoutMs)
+    try {
+      const result = await attempt<T>(path, undefined, ctl.signal)
+      if (result.ok) return result.value
+      throw result.error
+    } catch (err) {
+      if (timedOut && !outer?.aborted) throw unreachable(0)
+      throw err
+    } finally {
+      clearTimeout(timer)
+      outer?.removeEventListener('abort', forward)
+    }
+  }
+
   return {
     health: (signal?: AbortSignal) => request<{ status: string; service: string }>('/health', { signal }),
     places: (filters: PlaceFilters = {}, signal?: AbortSignal) =>
@@ -433,6 +470,9 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
     zones: (signal?: AbortSignal) => request<{ count: number; zones: Zone[] }>('/api/zones', { signal }),
     travel: (fromZone: string, toZone: string, signal?: AbortSignal) =>
       request<Travel>(withQuery('/api/travel', { from_zone: fromZone, to_zone: toZone }), { signal }),
+    /** Quiet: no retries, no waking note, no unreachable banner. Rejects after timeoutMs. */
+    interests: (signal?: AbortSignal, timeoutMs = INTERESTS_TIMEOUT_MS) =>
+      quiet<{ count: number; interests: Interest[] }>('/api/interests', timeoutMs, signal),
     sitePhotos: (signal?: AbortSignal) => request<{ count: number; photos: SitePhoto[] }>('/api/site-photos', { signal }),
     story: (signal?: AbortSignal) => request<{ count: number; chapters: Chapter[] }>('/api/story', { signal }),
     chapter: (id: string, signal?: AbortSignal) => request<Chapter>(`/api/story/${encodeURIComponent(id)}`, { signal }),
