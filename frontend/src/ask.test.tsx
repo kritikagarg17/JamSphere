@@ -7,12 +7,15 @@ import { ApiError, UNREACHABLE, type AskResponse } from './lib/api'
 import { Ask, ASK_BUSY, ASK_FAILED } from './pages/Ask'
 
 const ZOO = 'Tata Steel Zoological Park is open Tuesday to Sunday, 9 AM to 5 PM, and is closed on Mondays.'
+const ZOO_FULL = `${ZOO} Entry is Rs 50 for adults and Rs 30 for children aged 3 to 12.`
+const ZOO_LINK = { url: 'https://tatazoo.in/plan-your-visit/', label: 'tatazoo.in · Plan your visit' }
 const answered: AskResponse = {
   status: 'answered',
   answer: ZOO,
   notes: [
     {
-      id: 'n08', topic: 'main_sites', text: ZOO, sources: ['https://tatazoo.in/plan-your-visit/'], date_checked: '2026-12-19',
+      id: 'n08', topic: 'main_sites', text: ZOO_FULL, excerpt: ZOO, sources: [ZOO_LINK.url], source_links: [ZOO_LINK],
+      date_checked: '2026-12-19',
       checked: 'checked 19 Dec 2026', can_change: true, caution: 'This can change, please confirm before you go.', score: 1,
     },
   ],
@@ -47,7 +50,7 @@ describe('Ask', () => {
     expect(region).toHaveAttribute('aria-live', 'polite')
     expect(within(region as HTMLElement).getByText('checked 19 Dec 2026')).toBeInTheDocument()
     expect(within(region as HTMLElement).getByText('This can change, please confirm before you go.')).toBeInTheDocument()
-    const link = within(region as HTMLElement).getByRole('link', { name: /tatazoo\.in/ })
+    const link = within(region as HTMLElement).getByRole('link', { name: /tatazoo\.in · Plan your visit/ })
     expect(link).toHaveAttribute('href', 'https://tatazoo.in/plan-your-visit/')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
     expect(screen.getByText('From our notes, as written')).toBeInTheDocument()
@@ -67,13 +70,48 @@ describe('Ask', () => {
     expect(screen.queryByRole('link', { name: /source/i })).toBeNull()
   })
 
+  it('shows the best sentence first and the whole note behind an accessible toggle', async () => {
+    setup(async () => answered)
+    await userEvent.type(screen.getByLabelText('Your question'), 'zoo{Enter}')
+    expect(await screen.findByText(ZOO)).toBeVisible()
+    const toggle = screen.getByRole('button', { name: 'Show full note' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    const full = document.getElementById(toggle.getAttribute('aria-controls')!)!
+    expect(full).toHaveTextContent(ZOO_FULL)
+    expect(full).not.toBeVisible()
+    await userEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Hide full note' })).toHaveAttribute('aria-expanded', 'true')
+    expect(full).toBeVisible()
+    expect(screen.getByText('checked 19 Dec 2026')).toBeVisible()
+    expect(screen.getByText('This can change, please confirm before you go.')).toBeVisible()
+  })
+
+  it('never shows the same source label twice', async () => {
+    const note = { ...answered.notes[0], source_links: undefined as never, sources: ['https://a.org/x', 'https://a.org/x', 'https://b.org/y'] }
+    setup(async () => ({ ...answered, notes: [note] }))
+    await userEvent.type(screen.getByLabelText('Your question'), 'zoo{Enter}')
+    await screen.findByText(ZOO)
+    const names = screen.getAllByRole('link').map((a) => a.textContent)
+    expect(names.filter((n) => n?.startsWith('Source'))).toEqual(['Source 1 (source, opens in a new tab)', 'Source 2 (source, opens in a new tab)'])
+  })
+
   it('AI wording is labelled and the note as written stays one tap away', async () => {
     setup(async () => ({ ...answered, answer: 'The zoo is open Tuesday to Sunday.', ai: { used: true, fallback: null } }))
     await userEvent.type(screen.getByLabelText('Your question'), 'zoo{Enter}')
     expect(await screen.findByText('The zoo is open Tuesday to Sunday.')).toBeInTheDocument()
     expect(screen.getByText('AI-assisted wording of our note, checked against it')).toBeInTheDocument()
-    expect(screen.getByText('Our note as written')).toBeInTheDocument()
-    expect(screen.getByText(ZOO)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Show full note' }))
+    expect(screen.getByText(ZOO_FULL)).toBeVisible()
+  })
+
+  it('a second close note is shown as "Also in our notes" with its own short answer', async () => {
+    const dalma = { ...answered.notes[0], id: 'n09', text: 'Dalma has elephants. It is 13 km away.', excerpt: 'Dalma has elephants.',
+      sources: ['https://x.gov.in/dalma'], source_links: [{ url: 'https://x.gov.in/dalma', label: 'x.gov.in · Dalma' }] }
+    setup(async () => ({ ...answered, notes: [answered.notes[0], dalma] }))
+    await userEvent.type(screen.getByLabelText('Your question'), 'animals{Enter}')
+    expect(await screen.findByText('Also in our notes')).toBeInTheDocument()
+    expect(screen.getByText('Dalma has elephants.')).toBeVisible()
+    expect(screen.getAllByRole('button', { name: 'Show full note' })).toHaveLength(2)
   })
 
   it.each([

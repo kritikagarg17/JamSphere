@@ -1,8 +1,8 @@
-"""Optional AI wording of the top note, off unless LLM_ENABLED is true.
+"""Optional AI wording of the top note's short answer, off unless LLM_ENABLED is true.
 
-Only the note's own text goes to ai-service (/chat/rewrite): never the visitor's question, so nothing a
-visitor types can instruct the model. The rewrite is shown only if explain.check_rewrite finds nothing added
-to the note; on any problem (disabled, cap, timeout, error, rejected) the plain note is shown.
+Only the shown sentences of the note go to ai-service (/chat/rewrite): never the visitor's question, so nothing a
+visitor types can instruct the model. The rewrite is shown only if explain.check_rewrite finds nothing added to
+those sentences; on any problem (disabled, cap, timeout, error, rejected) the plain sentences are shown.
 """
 import logging
 from concurrent.futures import ThreadPoolExecutor
@@ -41,9 +41,11 @@ class NoteRewriter:
         self.transport = transport
         self.timeout = config.REWRITE_TIMEOUT_S if timeout is None else timeout
 
-    def rewrite(self, note):
-        """(text, None) for a checked rewrite, else (None, fallback code)."""
-        future = _pool.submit(self.transport, {"id": note.id, "note": note.text}, self.timeout)
+    def rewrite(self, note, text=None):
+        """(rewrite, None) for a checked rewrite of text (the shown sentences; the whole note by default),
+        else (None, fallback code)."""
+        text = note.text if text is None else text
+        future = _pool.submit(self.transport, {"id": note.id, "note": text}, self.timeout)
         try:
             body = future.result(timeout=self.timeout)
         except FutureTimeout:
@@ -59,7 +61,7 @@ class NoteRewriter:
         status = body.get("status")
         if status != "ok":
             return None, status if status in _STATUSES else "error"
-        problem = check_rewrite(body.get("rewrite"), note.text, config.REWRITE_MAX)
+        problem = check_rewrite(body.get("rewrite"), text, config.REWRITE_MAX)
         if problem:
             log.info("chat rewrite for %s rejected (%s)", note.id, problem)
             return None, "rejected"
@@ -67,7 +69,7 @@ class NoteRewriter:
 
 
 class DisabledRewriter:
-    def rewrite(self, note):
+    def rewrite(self, note, text=None):
         return None, "disabled"
 
 

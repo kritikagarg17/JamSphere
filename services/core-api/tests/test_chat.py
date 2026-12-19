@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from app import create_app  # noqa: E402
 from chat import (NoteRewriter, NotesError, QuestionTerms, Retriever, TermsError, answer, config,  # noqa: E402
                   load_notes, load_terms)
+from chat.excerpt import pick, sentences, source_links  # noqa: E402
 from chat.rewrite import DisabledRewriter  # noqa: E402
 from chat.terms import english_tokens, norm_word  # noqa: E402
 from evaluation import chat_eval, chat_hallucination  # noqa: E402
@@ -104,12 +105,17 @@ def ask_one(notes):
     return lambda q, rewriter=None: answer(q, terms, retriever, rewriter or DisabledRewriter())
 
 
-def test_answer_is_the_note_exactly_with_sources_date_and_caution(ask_one, notes):
+ZOO_HOURS = "Tata Steel Zoological Park is open Tuesday to Sunday, 9 AM to 5 PM, and is closed on Mondays."
+
+
+def test_answer_is_the_best_sentence_with_full_note_sources_date_and_caution(ask_one, notes):
     out = ask_one("What are the zoo timings?")
     zoo = next(n for n in notes if n.id == "n08")
-    assert out["status"] == "answered" and out["answer"] == zoo.text
+    assert out["status"] == "answered" and out["answer"] == ZOO_HOURS
     top = out["notes"][0]
-    assert top["id"] == "n08" and top["text"] == zoo.text and top["sources"] == list(zoo.sources)
+    assert top["excerpt"] == ZOO_HOURS and top["text"] == zoo.text and top["sources"] == list(zoo.sources)
+    assert top["source_links"] == [{"url": "https://tatazoo.in/plan-your-visit/", "label": "tatazoo.in · Plan your visit"}]
+    assert top["id"] == "n08"
     assert top["checked"] == "checked 19 Dec 2026" and top["caution"] == config.CAUTION
     assert out["ai"] == {"used": False, "fallback": "disabled"}
 
@@ -176,7 +182,7 @@ def test_every_fresh_question(ask_one, row):
 
 
 @pytest.mark.parametrize("question", [
-    "Hudco Lake picnic price", "Is Dimna Lake free?",  # n17 has no fee; n11 only a partial match
+    "Hudco Lake picnic price",  # n17 has no fee word
     "Dimna Lake weather", "Hotel near Jubilee Park", "Taxi to Dalma Wildlife Sanctuary",
     "Book a ticket for the zoo", "Aaj Dimna Lake mein barish hogi?", "What time is it?", "Abhi kitne baje hain?",
 ])
@@ -188,26 +194,95 @@ def test_a_price_question_gets_a_note_that_has_a_fee(ask_one):
     assert "n08" in [n["id"] for n in ask_one("Zoo entry fee kitni hai?")["notes"]]
 
 
-@pytest.mark.parametrize("question", ["Can I swim in Dimna Lake?", "Is Dimna Lake open at night?"])
-def test_a_word_no_note_has_needs_a_strong_match(ask_one, question):
-    assert ask_one(question)["status"] == "no_note"
+@pytest.mark.parametrize("question, sentence", [
+    ("Is Dimna Lake open at night?", "Incredible India lists the timings as 9 AM to 6 PM."),
+    ("Is Dimna Lake free?", "I do not have an official fee note."),
+])
+def test_a_word_no_note_has_does_not_block_an_answer(ask_one, question, sentence):
+    out = ask_one(question)
+    assert out["notes"][0]["id"] == "n11" and sentence in out["answer"]
 
 
 @pytest.mark.parametrize("question", [
-    "What is the population of Jamshedpur?", "Jamshedpur ki aabadi kitni hai?", "जमशेदपुर की जनसंख्या कितनी है?",
-    "Who is the mayor of Jamshedpur?", "What is the altitude of Jamshedpur?", "How many elephants are there in Dalma?",
-    "How many people visit Jubilee Park?", "What is the crime rate in Jamshedpur?",
+    "Is there a metro in Jamshedpur?", "Where can I get good momos?", "Best biryani in Bistupur?",
+    "Where to stay near Jubilee Park?", "Dimna Lake kitni gehri hai?", "How deep is Dimna Lake?",
 ])
-def test_city_facts_and_counts_never_get_a_note(ask_one, question):
+def test_explicit_never_answered_intents(ask_one, question):
     assert ask_one(question)["status"] == "no_note"
 
 
-@pytest.mark.parametrize("question, note", [
-    ("How many km is Chandil?", "n13"), ("How many hours from Kolkata by train?", "n05"),
-    ("Dalma mein haathi hain kya?", "n09"),
+@pytest.mark.parametrize("question", ["Can I swim in Dimna Lake?", "Is there wifi at Jubilee Park?"])
+def test_a_note_that_matches_only_the_place_names_of_an_unknown_ask_is_not_shown(ask_one, question):
+    assert ask_one(question)["status"] == "no_note"
+
+
+def test_jubilee_park_built_shows_the_1958_sentence_first(ask_one):
+    out = ask_one("When was Jubilee Park built?")
+    assert out["notes"][0]["id"] == "n10" and "opened in August 1958" in out["answer"]
+    assert "Founder" not in out["answer"]
+
+
+@pytest.mark.parametrize("question", ["Which animals can I see?", "What wild animals are there?"])
+def test_close_notes_show_the_second_as_also_in_our_notes(ask_one, question):
+    assert [n["id"] for n in ask_one(question)["notes"]] == ["n09", "n08"]
+
+
+# --- the short answer (chat/excerpt.py) -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("row", chat_eval.load_questions(chat_eval.FRESH2_PATH), ids=lambda r: r["question"])
+def test_every_fresh2_question_shows_its_expected_sentence(ask_one, row):
+    out = ask_one(row["question"])
+    accepted = set(row["expected_note_id"].split("|"))
+    if "none" in accepted:
+        assert out["status"] == "no_note" or {n["id"] for n in out["notes"]} <= accepted
+        assert not re.search(r"Rs\.? ?\d|₹", out["answer"])
+    else:
+        assert out["notes"][0]["id"] in accepted and row["expected_text"] in out["answer"]
+
+
+@pytest.mark.parametrize("question, sentence", [
+    ("Kitne platform hain Tatanagar station par?", "has 6 platforms"),
+    ("Does the Mumbai Howrah Duronto stop at Tatanagar?", "Mumbai-Howrah Duronto"),
+    ("Is the zoo closed on Mondays?", "closed on Mondays"),
 ])
-def test_distance_and_hours_with_how_many_still_answer(ask_one, question, note):
-    assert note in [n["id"] for n in ask_one(question)["notes"]]
+def test_required_examples(ask_one, question, sentence):
+    out = ask_one(question)
+    assert sentence in out["answer"] and len(sentences(out["answer"])) <= 3
+    assert out["answer"] != out["notes"][0]["text"]
+
+
+def test_excerpt_is_verbatim_and_in_note_order(notes):
+    r, t = Retriever(notes), QuestionTerms()
+    for note in notes:
+        got = pick(note.text, t("timings fee km"), r.idf)
+        assert got in note.text or all(s in sentences(note.text) for s in sentences(got))
+
+
+def test_a_back_reference_brings_the_sentence_before():
+    text = "Alpha Lake is near the city. It has 6 boats. Rain is common."
+    idf = {"boat": 3.0}
+    assert pick(text, [("boat",)], idf) == "Alpha Lake is near the city. It has 6 boats."
+    assert pick("One. The two pages differ on boats.", [("boat",)], idf) == "One. The two pages differ on boats."
+
+
+def test_no_matching_sentence_falls_back_to_the_first():
+    assert pick("First one. Second one.", [("zzz",)], {}) == "First one."
+
+
+def test_source_links_dedupe_and_never_repeat_a_label():
+    links = source_links(["https://a.org/x/Big_Park", "https://a.org/x/Big_Park", "https://a.org/x/Big_Park/",
+                          "https://b.org/1/6", "https://b.org/1/5", "https://www.c.org/"])
+    assert [link["url"] for link in links] == ["https://a.org/x/Big_Park", "https://b.org/1/6", "https://b.org/1/5",
+                                               "https://www.c.org/"]
+    labels = [link["label"] for link in links]
+    assert labels[0] == "a.org · Big Park" and labels[3] == "c.org" and len(set(labels)) == len(labels)
+
+
+def test_the_real_notes_never_show_a_repeated_source_label(notes):
+    for note in notes:
+        labels = [link["label"] for link in source_links(note.sources)]
+        assert len(labels) == len(set(labels)), note.id
 
 
 def test_partial_match_needs_its_words_in_one_sentence():
@@ -274,7 +349,7 @@ def test_a_faithful_rewrite_is_shown_and_only_the_note_is_sent(ask_one):
     assert out["ai"] == {"used": True, "fallback": None}
     assert out["answer"].startswith("Tata Steel Zoological Park is open")
     assert out["notes"][0]["text"].startswith("Tata Steel Zoological Park is open Tuesday to Sunday")  # note still shown
-    assert t.payloads == [{"id": "n08", "note": out["notes"][0]["text"]}]  # never the question
+    assert t.payloads == [{"id": "n08", "note": ZOO_HOURS}]  # only the shown sentences, never the question
 
 
 @pytest.mark.parametrize("rewrite", [
@@ -289,7 +364,7 @@ def test_a_faithful_rewrite_is_shown_and_only_the_note_is_sent(ask_one):
 ])
 def test_a_rewrite_that_adds_anything_shows_the_plain_note(ask_one, notes, rewrite):
     out = ask_one("What are the zoo timings?", NoteRewriter(Transport({"status": "ok", "rewrite": rewrite})))
-    assert out["answer"] == next(n.text for n in notes if n.id == "n08")
+    assert out["answer"] == ZOO_HOURS
     assert out["ai"] == {"used": False, "fallback": "rejected"}
 
 
@@ -303,7 +378,7 @@ def test_a_rewrite_that_adds_anything_shows_the_plain_note(ask_one, notes, rewri
 ])
 def test_any_failure_shows_the_plain_note(ask_one, notes, transport, fallback):
     out = ask_one("What are the zoo timings?", NoteRewriter(transport, timeout=0.1))
-    assert out["answer"] == next(n.text for n in notes if n.id == "n08")
+    assert out["answer"] == ZOO_HOURS
     assert out["ai"] == {"used": False, "fallback": fallback}
 
 

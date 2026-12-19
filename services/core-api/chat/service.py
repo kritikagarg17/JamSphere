@@ -1,5 +1,6 @@
 """answer(question): the Ask chat's whole answer. Never stores or logs the question or the answer."""
 from . import config
+from .excerpt import pick, source_links
 
 
 class QuestionError(ValueError):
@@ -19,12 +20,15 @@ def clean_question(raw):
     return text
 
 
-def note_json(note, score):
+def note_json(note, score, excerpt):
+    links = source_links(note.sources)
     return {
         "id": note.id,
         "topic": note.topic,
         "text": note.text,
-        "sources": list(note.sources),
+        "excerpt": excerpt,
+        "sources": [link["url"] for link in links],
+        "source_links": links,
         "date_checked": note.date_checked.isoformat(),
         "checked": f"checked {note.checked_label}",
         "can_change": note.can_change,
@@ -36,18 +40,20 @@ def note_json(note, score):
 def answer(question, terms, retriever, rewriter, rule=None):
     """{"status": "answered" | "no_note", "answer", "notes", "ai"}. Raises QuestionError for a bad question.
 
-    answered: "answer" is the top note's text exactly as written, or its checked AI rewrite when ai.used.
+    answered: "answer" is the top note's excerpt (its 1 or 2 best-matching sentences, verbatim; chat.excerpt), or
+    the checked AI rewrite of that excerpt when ai.used. Each note also carries its full text.
     no_note: "answer" is exactly config.NO_NOTE and there are no notes.
     """
     text = clean_question(question)
-    found = retriever.top(terms(text), rule or config.Rule())
+    concepts = terms(text)
+    found = retriever.top(concepts, rule or config.Rule())
     if not found:
         return {"status": "no_note", "answer": config.NO_NOTE, "notes": [], "ai": {"used": False, "fallback": None}}
-    top = found[0][0]
-    rewritten, fallback = rewriter.rewrite(top)
+    excerpts = [pick(n.text, concepts, retriever.idf) for n, _ in found]
+    rewritten, fallback = rewriter.rewrite(found[0][0], excerpts[0])
     return {
         "status": "answered",
-        "answer": rewritten or top.text,
-        "notes": [note_json(n, s) for n, s in found],
+        "answer": rewritten or excerpts[0],
+        "notes": [note_json(n, s, e) for (n, s), e in zip(found, excerpts)],
         "ai": {"used": rewritten is not None, "fallback": fallback},
     }

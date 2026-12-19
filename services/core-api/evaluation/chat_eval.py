@@ -2,8 +2,10 @@
 
   data/chat_eval_questions.csv  the first 40 (question, language, expected_note_id, review): tuned on, optimistic
   data/chat_eval_fresh.csv      fresh set 1, 15 questions written by the project owner (question, language,
-                                expected_note_id): scored 6/15 before the recall fix, which was then made while
-                                looking at it, so it is optimistic too
+                                expected_note_id) plus 11 "none" rows: scored 6/15 before the recall fix, which was
+                                then made while looking at it, so it is optimistic too
+  data/chat_eval_fresh2.csv     fresh set 2, 15 questions by the project owner, with expected_text: the words the
+                                short answer must contain. Missed 4 live; now a dev set, since the fix used it
 
 expected_note_id is a note id, "none" when the right answer is "I don't have a note on that.", or several
 joined by | ("none|n10": either no note or n10 is right; any other note is a false answer).
@@ -27,21 +29,22 @@ from chat import QuestionTerms, Retriever, answer, config, load_notes
 DATA = Path(__file__).resolve().parent.parent / "data"
 QUESTIONS_PATH = DATA / "chat_eval_questions.csv"
 FRESH_PATH = DATA / "chat_eval_fresh.csv"
-SETS = {"tuned": QUESTIONS_PATH, "fresh_1": FRESH_PATH}
+FRESH2_PATH = DATA / "chat_eval_fresh2.csv"
+SETS = {"tuned": QUESTIONS_PATH, "fresh_1": FRESH_PATH, "fresh_2": FRESH2_PATH}
 COLUMNS = ["question", "language", "expected_note_id"]
 
 
 class _NoRewrite:
-    def rewrite(self, note):
+    def rewrite(self, note, text=None):
         return None, "disabled"
 
 
 def load_questions(path=QUESTIONS_PATH, note_ids=None):
     with open(path, encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
-        if reader.fieldnames not in (COLUMNS, COLUMNS + ["review"]):
-            raise ValueError(f"columns must be {', '.join(COLUMNS)} (and optionally review)")
-        rows = [{**r, "review": r.get("review") or ""} for r in reader]
+        if reader.fieldnames not in (COLUMNS, COLUMNS + ["review"], COLUMNS + ["expected_text"]):
+            raise ValueError(f"columns must be {', '.join(COLUMNS)} (and optionally review or expected_text)")
+        rows = [{**r, "review": r.get("review") or "", "expected_text": r.get("expected_text") or ""} for r in reader]
     for n, r in enumerate(rows, start=2):
         if r["language"] not in ("en", "hi", "hinglish"):
             raise ValueError(f"line {n}: language must be en, hi or hinglish")
@@ -72,6 +75,9 @@ def evaluate(rows=None, notes=None, rule=None, path=QUESTIONS_PATH):
             lang["false_answers"] += not ok
         else:
             ok = bool(accepted & set(shown))
+            if ok and r["expected_text"]:
+                # the short answer (the sentences shown first) must contain the expected words
+                ok = r["expected_text"].lower() in out.get("answer", "").lower()
             lang["answerable"] += 1
             lang["hits"] += ok
         results.append({"question": r["question"], "language": r["language"], "expected": expected, "shown": shown,

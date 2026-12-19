@@ -260,8 +260,14 @@ export interface Interest {
 export interface AskNote {
   id: string
   topic: string
+  /** The whole note, as written. */
   text: string
+  /** Its 1 or 2 sentences that best match the question, verbatim (the short answer). */
+  excerpt: string
+  /** Distinct links, in order. */
   sources: string[]
+  /** The same links, each with a label no other source of this note has ("tatazoo.in · Plan your visit"). */
+  source_links: { url: string; label: string }[]
   date_checked: string
   /** For example "checked 19 Dec 2026". */
   checked: string
@@ -273,7 +279,7 @@ export interface AskNote {
 
 export interface AskResponse {
   status: 'answered' | 'no_note'
-  /** The top note's text as written, its checked AI wording when ai.used, or "I don't have a note on that." */
+  /** The top note's excerpt as written, its checked AI wording when ai.used, or "I don't have a note on that." */
   answer: string
   notes: AskNote[]
   ai: { used: boolean; fallback: string | null }
