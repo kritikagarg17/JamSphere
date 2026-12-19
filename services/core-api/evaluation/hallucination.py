@@ -618,8 +618,11 @@ def main(argv=None):
           f"{summary['violations_total']} violations, lies caught {lies['caught_total']}/{lies['injected_total']}, "
           f"false rejections {summary['control']['false_rejections']}/{summary['control']['faithful_rewrites']}, "
           f"{summary['elapsed_s']} s")
+    from . import chat_hallucination  # the Ask chat, checked against the notes file
+    chat = chat_hallucination.run()
+    print(chat_hallucination.summary_line(chat))
     bad = summary["violations_total"] or lies["missed_total"] or summary["control"]["false_rejections"]
-    return 1 if bad or summary["elapsed_s"] > TIME_BUDGET_S else 0
+    return 1 if bad or summary["elapsed_s"] > TIME_BUDGET_S or chat_hallucination.failed(chat) else 0
 
 
 if __name__ == "__main__":
