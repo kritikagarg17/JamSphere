@@ -49,7 +49,8 @@ def _valid_target(target):
 
 
 def read_rows(path=DEFAULT_PATH):
-    with open(path, encoding="utf-8", newline="") as f:
+    # utf-8-sig: spreadsheet apps (Excel) save CSV with a byte-order mark; it is not part of the first column name.
+    with open(path, encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         if reader.fieldnames != ["word", "language", "maps_to", "status"]:
             raise LexiconError(f"{path}: columns must be word, language, maps_to, status")
