@@ -36,7 +36,10 @@ for (const w of WIDTHS) {
       })
     const before = await inCard()
     await page.waitForTimeout(600)
-    expect(await inCard()).toEqual(before)
+    // Within 0.05px: sub-pixel rounding can move a box by a few hundred-thousandths of a pixel (seen: 184.18756 vs
+    // 184.1875), which is not a shift anyone can see. Any real shift is at least a whole pixel.
+    const after = await inCard()
+    for (const key of Object.keys(before) as (keyof typeof before)[]) expect(after[key], key).toBeCloseTo(before[key], 1)
     expect(before.right).toBeLessThanOrEqual(w.width)
 
     await expectNoSeriousA11y(page, info)
