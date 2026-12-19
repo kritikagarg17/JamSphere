@@ -33,9 +33,9 @@ ai-service /explain
 
 | Variable | Service | Default | Meaning |
 |---|---|---|---|
-| `LLM_ENABLED` | core-api **and** ai-service | `false` | core-api calls `/explain` only when true. ai-service calls the provider only when true. |
+| `LLM_ENABLED` | core-api **and** ai-service | `false` | core-api calls `/explain` (and `/chat/rewrite` for Ask, `docs/ask.md`) only when true. ai-service calls the provider only when true. |
 | `LLM_PROVIDER` | ai-service | `cloudflare` | Provider name. Unknown name or missing keys: treated as disabled. |
-| `LLM_DAILY_CAP` | ai-service | `15` | Most provider calls per UTC day (one call per plan). `0` stops all calls. |
+| `LLM_DAILY_CAP` | ai-service | `15` | Most provider calls per UTC day, one count shared by plans (one call per plan) and Ask answers (one call per answer). `0` stops all calls. |
 | `CLOUDFLARE_ACCOUNT_ID` | ai-service | none | Cloudflare account id. |
 | `CLOUDFLARE_API_TOKEN` | ai-service | none | API token with only the Workers AI permission. Secret. |
 | `LLM_MODEL` | ai-service | `@cf/meta/llama-3.1-8b-instruct` | Optional: another Workers AI text model. |
@@ -63,3 +63,7 @@ Variables to add by hand in the Render dashboard (names only): `CLOUDFLARE_ACCOU
 - The validator is strict on purpose. A friendly rewrite that adds any number, or says "open" where the template did not, is rejected and the template is shown. It catches invented places, times, fees and verification claims. It cannot judge tone, and it does not catch a rewrite that leaves out a fact.
 - If ai-service is asleep, the first plan uses template reasons while ranking wakes it.
 - Tests use fake providers and a local fake ai-service only. No test calls a real API (`services/*/tests/test_explain.py`).
+
+## Ask chat wording
+
+The Ask page (`docs/ask.md`) can use the same switch, provider, 2.5 s provider timeout and daily cap. core-api sends only the matching note's id and text to `POST /chat/rewrite`, never the visitor's question, waits at most 3 s, and shows the rewrite only if `explain.check_rewrite` finds nothing added (at most 400 characters). Otherwise the note is shown as written.

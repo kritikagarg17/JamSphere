@@ -32,7 +32,7 @@ services:
       # Shared secret sent to ai-service; the same value as on jamsphere-ai-service (docs/deploy.md).
       - key: AI_SERVICE_TOKEN
         sync: false
-      # AI-assisted "Why this stop" wording. Off. To turn on, set "true" here AND on jamsphere-ai-service in one
+      # AI-assisted "Why this stop" and Ask wording. Off. To turn on, set "true" here AND on jamsphere-ai-service in one
       # reviewed commit (docs/ai-layer.md). A dashboard-only edit can be put back by the next Blueprint sync.
       - key: LLM_ENABLED
         value: "false"
@@ -55,7 +55,7 @@ services:
       # Required: /recommend refuses every request without it. The same value as on jamsphere-core-api.
       - key: AI_SERVICE_TOKEN
         sync: false
-      # AI-assisted "Why this stop" wording (docs/ai-layer.md). Off: no provider call is made.
+      # AI-assisted "Why this stop" and Ask wording (docs/ai-layer.md, docs/ask.md). Off: no provider call is made.
       - key: LLM_ENABLED
         value: "false"
       - key: LLM_PROVIDER
