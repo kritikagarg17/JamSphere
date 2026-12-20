@@ -288,6 +288,8 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - (false answer) What fish is sold at Chandil? — got n13
 <!-- semantic-eval:end -->
 
+20 Dec 2026: n08 changed (two verified location sentences). Words-only frozen eval unchanged (recall 68.4%, false-answer 1.3%); hybrid not re-measured (no keys in the container); chat harness 325 of 325 lies caught.
+
 ### Chat harness (fake liar)
 
 Every eval question runs three ways: a faithful fake LLM (the control), ai-service stopped, and a liar that adds one of 13 lies to the note. The harness's own checks do not reuse `explain.check_rewrite`.

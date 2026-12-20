@@ -137,7 +137,7 @@ def test_answer_is_the_best_sentence_with_full_note_sources_date_and_caution(ask
     assert top["excerpt"] == ZOO_HOURS and top["text"] == zoo.text and top["sources"] == list(zoo.sources)
     assert top["source_links"] == [{"url": "https://tatazoo.in/plan-your-visit/", "label": "tatazoo.in · Plan your visit"}]
     assert top["id"] == "n08"
-    assert top["checked"] == "checked 19 Dec 2026" and top["caution"] == config.CAUTION
+    assert top["checked"] == "checked 20 Dec 2026" and top["caution"] == config.CAUTION
     assert out["ai"] == {"used": False, "fallback": "disabled"}
 
 
@@ -245,8 +245,9 @@ def test_jubilee_park_built_shows_the_1958_sentence_first(ask_one):
 
 
 @pytest.mark.parametrize("question", ["Which animals can I see?", "What wild animals are there?"])
-def test_close_notes_show_the_second_as_also_in_our_notes(ask_one, question):
-    assert [n["id"] for n in ask_one(question)["notes"]] == ["n09", "n08"]
+def test_animal_questions_show_only_the_dalma_note(ask_one, question):
+    # Until 20 Dec 2026 n08 (zoo) was also shown; its added location sentences put it just under SECOND_RATIO.
+    assert [n["id"] for n in ask_one(question)["notes"]] == ["n09"]
 
 
 # --- the short answer (chat/excerpt.py) -------------------------------------------------------------------

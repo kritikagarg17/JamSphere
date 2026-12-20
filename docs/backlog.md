@@ -134,6 +134,7 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - Best Practices 96 on /plan (PageSpeed mobile) is accepted. Likely cause: map tiles at 1x on high-density screens; sharper tiles would double tile requests against the free MapTiler quota.
 - (YOU) Ask: "Where is the zoo?" gets no note. Note n08 needs a verified location line from an official source; then rerun `scripts/ask-semantic-setup.ps1`. No code change.
 - Ask: "Is Dalma worth visiting?" stays a no-note answer on purpose: it asks for an opinion, and the notes hold none.
+- Ask: after n08 gained the verified location sentences (20 Dec 2026), "Which animals can I see?" and "What wild animals are there?" no longer show n08 as "also in our notes" (0.059 against the 0.060 cut-off); not tuned, per the stopping rule.
 
 ## To verify by hand (from the PR 38 honesty scan)
 - [x] (CC) **Figures in place descriptions with no recorded source.** Unsourced figures, records and founder names removed or softened in 55 descriptions; figures with a source in `place_stories.csv` or `local_notes.csv` kept. `tests/test_description_figures.py` fails if a description gains a figure without a source.
