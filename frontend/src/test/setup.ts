@@ -30,6 +30,8 @@ afterEach(() => {
   media.wide = false
   localStorage.clear()
   sessionStorage.clear()
+  // Ask and Describe your day keep their last answer in the history entry (lib/historyEntry.ts): each test starts empty.
+  window.history.replaceState(null, '')
   reachability.reset()
   vi.restoreAllMocks()
 })
