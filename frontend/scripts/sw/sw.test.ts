@@ -104,14 +104,16 @@ describe('service worker: what it touches', () => {
   const w = load(new FakeCaches(), async () => json({}))
   const s = (url: string, init?: RequestInit) => w.strategyFor(new Request(url, init), ORIGIN)
 
-  it('caches only GETs to the five read-only API paths on the build-time API origin', () => {
+  it('caches only GETs to the six read-only API paths on the build-time API origin', () => {
     expect(s(`${API}/api/places?limit=100&offset=0`)).toBe('api')
     expect(s(`${API}/api/places/jubilee-park`)).toBe('api')
     expect(s(`${API}/api/interests`)).toBe('api')
     expect(s(`${API}/api/site-photos`)).toBe('api')
     expect(s(`${API}/api/story`)).toBe('api')
+    expect(s(`${API}/api/story/jubilee`)).toBe('api')
+    expect(s(`${ORIGIN}/api/story/jubilee`)).toBe('none')
     expect(s(`${ORIGIN}/api/story`)).toBe('none')
-    for (const path of ['/api/ask', '/api/itinerary', '/api/parse-query', '/api/zones', '/api/travel', '/api/story/jubilee', '/api/story/a/b', '/health', '/api/places/a/b'])
+    for (const path of ['/api/ask', '/api/itinerary', '/api/parse-query', '/api/zones', '/api/travel', '/api/story/a/b', '/health', '/api/places/a/b'])
       expect(s(`${API}${path}`), path).toBe('none')
   })
 

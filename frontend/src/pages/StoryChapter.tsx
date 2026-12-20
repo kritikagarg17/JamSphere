@@ -9,9 +9,38 @@ import { Skeleton } from '../components/Skeleton'
 import { StorySection } from '../components/StorySection'
 import { chapterCrumbs } from '../content/site'
 import { api as defaultApi, ApiError, type ApiClient, type Chapter } from '../lib/api'
+import { CHAPTER_OFFLINE, isOffline } from '../lib/online'
 import { Page } from './Page'
 
-type Loaded = { id: string; attempt: number } & ({ status: 'ok'; chapter: Chapter } | { status: 'error'; error: ApiError })
+type Loaded = { id: string; attempt: number } & (
+  | { status: 'ok'; chapter: Chapter }
+  | { status: 'error'; error: ApiError }
+  | { status: 'offline' }
+)
+
+type Client = Pick<ApiClient, 'chapter'> & Partial<Pick<ApiClient, 'story'>>
+
+const asApiError = (e: unknown) => (e instanceof ApiError ? e : new ApiError('unknown', String(e), 0))
+
+/**
+ * GET /api/story/<id>; when that fails for any reason but "no such chapter", the chapter from GET /api/story (offline,
+ * the service worker answers that from its cache). With neither and no connection: 'offline'.
+ */
+async function loadChapter(client: Client, id: string, signal: AbortSignal): Promise<{ status: 'ok'; chapter: Chapter } | { status: 'error'; error: ApiError } | { status: 'offline' }> {
+  let error: ApiError
+  try {
+    return { status: 'ok', chapter: await client.chapter(id, signal) }
+  } catch (e) {
+    error = asApiError(e)
+  }
+  if (error.code === 'chapter_not_found' || signal.aborted) return { status: 'error', error }
+  const fromList = await client
+    .story?.(signal)
+    .then((body) => (Array.isArray(body?.chapters) ? body.chapters.find((c) => c.chapter_id === id) : undefined))
+    .catch(() => undefined)
+  if (fromList) return { status: 'ok', chapter: fromList }
+  return isOffline() ? { status: 'offline' } : { status: 'error', error }
+}
 
 const back = (
   <Link to="/story" className="on-picture -ml-2 inline-flex min-h-11 items-center gap-2 self-start font-medium text-leaf hover:underline">
@@ -20,20 +49,16 @@ const back = (
 )
 
 /** One chapter: its photos with credits, title, history, culture, food notes when present, and its source. */
-export function StoryChapter({ client = defaultApi }: { client?: Pick<ApiClient, 'chapter'> }) {
+export function StoryChapter({ client = defaultApi }: { client?: Client }) {
   const { chapterId = '' } = useParams()
   const [attempt, setAttempt] = useState(0)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
 
   useEffect(() => {
     const ctrl = new AbortController()
-    client
-      .chapter(chapterId, ctrl.signal)
-      .then((chapter) => setLoaded({ id: chapterId, attempt, status: 'ok', chapter }))
-      .catch((error) => {
-        if (!ctrl.signal.aborted)
-          setLoaded({ id: chapterId, attempt, status: 'error', error: error instanceof ApiError ? error : new ApiError('unknown', String(error), 0) })
-      })
+    void loadChapter(client, chapterId, ctrl.signal).then((result) => {
+      if (!ctrl.signal.aborted) setLoaded({ id: chapterId, attempt, ...result })
+    })
     return () => ctrl.abort()
   }, [client, chapterId, attempt])
 
@@ -44,6 +69,17 @@ export function StoryChapter({ client = defaultApi }: { client?: Pick<ApiClient,
         <Skeleton className="h-14 w-3/4 md:w-1/2" label="Loading chapter" />
         <Skeleton className="h-48 w-full rounded-[1.75rem]" />
       </div>
+    )
+  }
+
+  if (state.status === 'offline') {
+    return (
+      <Page lines={['You are', 'offline']}>
+        <EmptyState sketch="roundabout" title={CHAPTER_OFFLINE}>
+          <p className="text-ink">It was not opened on this device before. The chapters you have seen still open offline.</p>
+          {back}
+        </EmptyState>
+      </Page>
     )
   }
 

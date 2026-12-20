@@ -6,7 +6,7 @@
  *   shell       the app shell, for navigations to pages that are not precached.
  *   apiOrigin   the exact origin of VITE_API_BASE at build time ('' means the API is on this site).
  * Rules: only GET is ever cached. Only a 200 the browser can read is stored (never opaque, never a redirect).
- * Cross-origin requests are never touched, except GETs to five read-only API paths on the API origin.
+ * Cross-origin requests are never touched, except GETs to six read-only API paths on the API origin.
  * A new version waits until the visitor presses Reload (the page posts SKIP_WAITING).
  */
 const CONFIG = __SW_CONFIG__
@@ -22,14 +22,15 @@ const IMAGE_MAX_ENTRIES = 60
 const STORED_AT = 'x-jamsphere-stored-at'
 const PRECACHED = new Set(CONFIG.precache)
 
-/** The five read-only API paths that may be cached: the place list, one place, interests, site photos and the Story chapters. */
+/** The six read-only API paths that may be cached: the place list, one place, interests, site photos, the Story chapters and one chapter. */
 function isCachedApiPath(pathname) {
   return (
     pathname === '/api/places' ||
     /^\/api\/places\/[^/]+$/.test(pathname) ||
     pathname === '/api/interests' ||
     pathname === '/api/site-photos' ||
-    pathname === '/api/story'
+    pathname === '/api/story' ||
+    /^\/api\/story\/[^/]+$/.test(pathname)
   )
 }
 

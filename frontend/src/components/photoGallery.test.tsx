@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PHOTO_FIT, PHOTO_FRAME } from '../lib/media'
 import { PhotoGallery } from './PhotoGallery'
@@ -54,5 +54,18 @@ describe('PhotoGallery grid', () => {
     const list = screen.getByRole('list', { name: 'Photos of Chapter' })
     expect(list).toHaveClass('flex', 'overflow-x-auto', 'md:grid', 'md:grid-cols-3', 'md:overflow-visible')
     for (const li of screen.getAllByRole('listitem')) expect(li).toHaveClass('w-[85%]', 'md:w-full')
+  })
+})
+
+describe('PhotoGallery photo that does not load', () => {
+  it('shows the pen sketch in its place, with no credit for it, and keeps the others', () => {
+    const { container } = render(<PhotoGallery place={{ name: 'Jubilee Park', category: ['nature'], photos: [photo, { ...photo, file: 'b.jpg', credit: 'B. Other' }] }} />)
+    fireEvent.error(screen.getAllByRole('img')[0])
+    expect(container.querySelectorAll('[data-photo-missing]')).toHaveLength(1)
+    expect(screen.getByRole('img', { name: 'Pen sketch standing in for a photo of Jubilee Park' })).toBeInTheDocument()
+    expect(screen.queryByText(/A\. Photographer/)).toBeNull()
+    expect(screen.getByText(/B\. Other/)).toBeInTheDocument()
+    expect(screen.getByText(/This photo did not load/)).toBeInTheDocument()
+    expect(container.querySelectorAll('img[src]')).toHaveLength(1)
   })
 })

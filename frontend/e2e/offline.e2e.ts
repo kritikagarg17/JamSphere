@@ -101,6 +101,60 @@ for (const { name: size, width, height } of WIDTHS) {
       await expect(page.getByText('The chapters did not load')).toHaveCount(0)
     })
 
+    test('a chapter opens offline from the 3D, gallery and list views, with no broken photo', async ({ page, context }) => {
+      await install(page)
+      const storyApi = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/story' && r.ok())
+      await page.goto('/story?view=list')
+      await storyApi
+      await expect(page.getByRole('main').locator('a[href^="/story/"]').first()).toBeVisible()
+      await offline(context)
+
+      /** Opens a chapter by tapping its link, as a visitor does, and checks the chapter page. */
+      const open = async (link: import('@playwright/test').Locator) => {
+        const href = (await link.getAttribute('href'))!
+        const title = (await link.innerText()).replace(/\s+/g, ' ').trim()
+        await link.click()
+        await expect(page).toHaveURL(new RegExp(`${href}$`))
+        // The link may carry more than the title (the list adds the chapter number); the page's heading is the title.
+        await expect.poll(async () => title.includes(((await page.getByRole('heading', { level: 1 }).textContent()) ?? '#').replace(/\s+/g, ' ').trim())).toBe(true)
+        await expect(page.getByText('This chapter needs a connection')).toHaveCount(0)
+        await expect(page.getByText('That chapter did')).toHaveCount(0)
+        // Every photo shown has loaded; one never loaded before is the pen sketch, with no credit.
+        const broken = await page
+          .getByRole('main')
+          .locator('img[data-photo-frame]')
+          .evaluateAll((imgs) => (imgs as HTMLImageElement[]).filter((i) => i.complete && i.naturalWidth === 0).length)
+        expect(broken).toBe(0)
+        return href
+      }
+
+      const seen: string[] = []
+      await page.goto('/story?view=3d')
+      const corridor = page.locator('section[aria-labelledby="corridor-h"] a[href^="/story/"]')
+      await expect(corridor).toBeVisible({ timeout: 20_000 })
+      seen.push(await open(corridor))
+
+      await page.goto('/story?view=gallery')
+      const gallery = page.locator('[data-frame] h3 a')
+      await expect(gallery.first()).toBeVisible()
+      seen.push(await open(gallery.nth(1)))
+
+      await page.goto('/story?view=list')
+      const list = page.getByRole('main').locator('a[href^="/story/"]')
+      await expect(list.first()).toBeVisible()
+      seen.push(await open(list.nth(2)))
+      expect(new Set(seen).size).toBe(3)
+    })
+
+    test('offline, a chapter with nothing cached says it needs a connection and links back to Story', async ({ page, context }) => {
+      await install(page)
+      await offline(context)
+      await page.goto('/story/chapter-1')
+      await expect(page.getByRole('heading', { name: 'This chapter needs a connection' })).toBeVisible()
+      await page.getByRole('link', { name: /Back to the story gallery/ }).click()
+      await expect(page).toHaveURL(/\/story$/)
+    })
+
     test('Ask, Describe your day, the plan builder and Report say they need a connection; online again works', async ({ page, context }) => {
       await install(page)
       const place = await visit(page)
@@ -148,7 +202,7 @@ test('the Ask endpoint, plans and searches are never cached or answered from a c
   const urls = Object.values(await cacheReport(page)).flatMap((c) => c.urls)
   expect(urls.filter((u) => /\/api\/(ask|itinerary|parse-query)|[?&]q=/.test(u))).toEqual([])
   // Only the read-only API paths are stored.
-  for (const u of urls.filter((x) => x.includes('/api/'))) expect(new URL(u).pathname).toMatch(/^\/api\/(places(\/[^/]+)?|interests|site-photos)$/)
+  for (const u of urls.filter((x) => x.includes('/api/'))) expect(new URL(u).pathname).toMatch(/^\/api\/(places(\/[^/]+)?|interests|site-photos|story(\/[^/]+)?)$/)
 })
 
 test('a new version waits for Reload, then replaces the old cache and deletes it', async ({ page }) => {
