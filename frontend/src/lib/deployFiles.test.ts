@@ -49,6 +49,27 @@ describe('Cloudflare Pages files', () => {
     expect(lines.indexOf('/assets/*')).toBeGreaterThan(lines.lastIndexOf('/*')) // the detach must come after /*
   })
 
+  it('_headers serves the service worker and the manifest with no-cache, after the /* rule', () => {
+    const lines = rules(pub('_headers'))
+    for (const path of ['/sw.js', '/manifest.webmanifest']) {
+      const at = lines.indexOf(path)
+      expect(at, path).toBeGreaterThan(lines.lastIndexOf('/*'))
+      expect(lines.slice(at + 1, at + 3), path).toEqual(['! Cache-Control', 'Cache-Control: no-cache'])
+    }
+  })
+
+  it('the manifest names JamSphere, starts at the root and lists only icon files that exist', () => {
+    const m = JSON.parse(pub('manifest.webmanifest'))
+    expect(m).toMatchObject({ short_name: 'JamSphere', start_url: '/', scope: '/', display: 'standalone', background_color: '#F2EADA', theme_color: '#F2EADA' })
+    expect(m.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']))
+    for (const icon of m.icons) expect(existsSync(join(__dirname, '../../public', icon.src)), icon.src).toBe(true)
+    expect(readFileSync(join(__dirname, '../../index.html'), 'utf8')).toContain('<link rel="manifest" href="/manifest.webmanifest" />')
+  })
+
+  it('no sw.js in public: the build writes it (a public/sw.js is the kill switch, see docs/offline.md)', () => {
+    expect(existsSync(join(__dirname, '../../public', 'sw.js'))).toBe(false)
+  })
+
   it('security.txt names a contact, a future expiry and preferred languages', () => {
     const fields = Object.fromEntries(
       rules(pub('.well-known/security.txt')).map((l) => [l.slice(0, l.indexOf(':')), l.slice(l.indexOf(':') + 1).trim()]),

@@ -1,13 +1,13 @@
 /**
  * Runs after `vite build`: writes a real HTML file per public route into dist/ (readable with JavaScript off),
- * plus 404.html, robots.txt, sitemap.xml, _redirects and noindex headers. See docs/seo.md.
+ * plus app-shell.html (the service worker's fallback), 404.html, robots.txt, sitemap.xml, _redirects and noindex headers. See docs/seo.md.
  *   SITE_URL=https://example.org node scripts/prerender.ts [dist folder]
  * Node built-ins only. Fails the build if any data file is missing or gives no places or chapters.
  */
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { loadSiteData, SeoDataError } from './seo/data.ts'
-import { siteUrlFrom } from './seo/html.ts'
+import { appShell, siteUrlFrom } from './seo/html.ts'
 import { buildSite } from './seo/site.ts'
 
 const dist = join(import.meta.dirname, '..', process.argv[2] ?? 'dist')
@@ -15,6 +15,8 @@ const dist = join(import.meta.dirname, '..', process.argv[2] ?? 'dist')
 try {
   const siteUrl = siteUrlFrom(process.env.SITE_URL)
   const template = readFileSync(join(dist, 'index.html'), 'utf8')
+  // The bare app shell for the service worker (docs/offline.md): the built page with nothing prerendered in it.
+  writeFileSync(join(dist, 'app-shell.html'), appShell(template))
   const { pages, files } = buildSite({ template, data: loadSiteData(), siteUrl, date: new Date().toISOString().slice(0, 10) })
   for (const [name, text] of files) {
     if (name === '_headers.noindex') {
