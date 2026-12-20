@@ -68,12 +68,12 @@ function Frame({ chapter, index, total, scroller, still }: {
         </div>
       </Link>
       {photo ? (
-        <p className="mt-2 text-center font-mono text-[0.7rem] text-sepia">
+        <p className="on-picture mx-auto mt-2 text-center font-mono text-[0.7rem] text-sepia">
           {photo.caption && <span className="sr-only">{photo.caption}. </span>}
           <PhotoCredit photo={photo} />
         </p>
       ) : (
-        <p className="mt-2 text-center font-mono text-[0.7rem] uppercase tracking-[0.12em] text-sepia" aria-hidden="true">
+        <p className="on-picture mx-auto mt-2 text-center font-mono text-[0.7rem] uppercase tracking-[0.12em] text-sepia" aria-hidden="true">
           Pen sketch, decoration only
         </p>
       )}
@@ -215,7 +215,7 @@ export function StoryGallery({ chapters }: { chapters: Chapter[] }) {
         </motion.div>
       </div>
       <div className="flex items-center justify-between gap-4">
-        <p className="font-mono text-sm text-sepia" aria-live="polite">
+        <p className="on-picture -ml-2 font-mono text-sm text-sepia" aria-live="polite">
           Frame {pos.index + 1} of {chapters.length}
         </p>
         <div className="flex gap-2">

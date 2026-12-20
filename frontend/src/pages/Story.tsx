@@ -111,7 +111,7 @@ export function Story({ client = defaultApi, webgl = canUseWebGL, loadScene }: {
         )}
         <ViewToggle view={view} onChange={setView} with3d={can3d} />
         {failed && view !== 'list' && (
-          <p className="font-mono text-xs text-sepia" role="status">
+          <p className="on-picture -ml-2 font-mono text-xs text-sepia" role="status">
             The 3D corridor could not start on this device, so here is the gallery.
           </p>
         )}

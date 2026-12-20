@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { readFileSync } from 'node:fs'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -67,6 +68,47 @@ describe('footer', () => {
       expect(within(footer).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
       unmount()
     }
+  })
+})
+
+describe('background picture', () => {
+  const CREDIT = 'Background: Jubilee Park, after a photo by Shadab Ali via Wikimedia Commons (CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:A_green_oasis_in_city_of_steel_Jamshedpur_01.jpg), turned into dots and recoloured; this background is shared under CC BY-SA 4.0.'
+  const SOURCE = 'https://commons.wikimedia.org/wiki/File:A_green_oasis_in_city_of_steel_Jamshedpur_01.jpg'
+
+  it('credit, licence and link match the Jubilee Park row in place_media.csv', () => {
+    const csv = readFileSync(new URL('../../services/core-api/data/place_media.csv', `file://${__filename}`), 'utf8')
+    const row = csv.split('\n').find((l) => l.startsWith('jubilee-park,'))
+    expect(row).toContain(`Shadab Ali via Wikimedia Commons,CC BY-SA 4.0,${SOURCE}`)
+  })
+
+  it('every page has one hidden, fixed picture layer and the credit line in the footer', async () => {
+    okFetch()
+    for (const path of ['/', '/about', '/no-such-page']) {
+      const { unmount } = renderApp(path)
+      const footer = await screen.findByRole('contentinfo')
+      const credit = footer.querySelector('[data-background-credit]')
+      expect(credit?.textContent?.replace(/ \(opens in a new tab\)/, '')).toBe(CREDIT)
+      expect(within(footer).getByRole('link', { name: new RegExp(SOURCE.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')) })).toHaveAttribute('href', SOURCE)
+      const layers = document.querySelectorAll('[data-page-picture]')
+      expect(layers).toHaveLength(1)
+      expect(layers[0]).toHaveAttribute('aria-hidden', 'true')
+      expect(layers[0]).toHaveClass('page-picture', 'print:hidden')
+      unmount()
+    }
+  })
+
+  it('the derived picture is recorded in docs/place_media_audit.csv with the same source and licence', () => {
+    const csv = readFileSync(new URL('../../docs/place_media_audit.csv', `file://${__filename}`), 'utf8')
+    const row = csv.split('\n').find((l) => l.startsWith('page-background,'))
+    expect(row).toContain('textures/jubilee-dots-bg.webp')
+    expect(row).toMatch(/derived: dotted and recoloured/i)
+    expect(row).toContain(`${SOURCE},,Shadab Ali via Wikimedia Commons,CC BY-SA 4.0,`)
+  })
+
+  it('About credits carry the same line', () => {
+    const credits = ABOUT.sections.find((s) => s.id === 'about-credits')
+    expect(JSON.stringify(credits)).toContain('turned into dots and recoloured; this background is shared under CC BY-SA 4.0.')
+    expect(JSON.stringify(credits)).toContain(SOURCE)
   })
 })
 

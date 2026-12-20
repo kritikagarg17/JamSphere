@@ -15,7 +15,7 @@ export function BestNow({ places, now }: { places: Place[]; now: Date }) {
         <h2 id="best-now-h" className="font-display text-2xl font-bold tracking-[-0.02em] text-leaf-deep md:text-3xl">
           Best right now
         </h2>
-        <p className="font-mono text-xs text-sepia">
+        <p className="on-picture font-mono text-xs text-sepia">
           Open at {hhmm} IST by the listed hours · {open.length} {open.length === 1 ? 'place' : 'places'}
         </p>
       </div>

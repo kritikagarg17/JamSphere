@@ -15,7 +15,7 @@ export function Page({ lines, lead, crumbs, children }: { lines: string[]; lead?
         />
         {lead && (
           <FadeUp step={lines.length}>
-            <p className="max-w-xl text-lg text-sepia">{lead}</p>
+            <p className="on-picture -ml-2 max-w-xl text-lg text-sepia">{lead}</p>
           </FadeUp>
         )}
       </header>

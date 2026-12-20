@@ -72,7 +72,7 @@ function DeleteAll({ onDone }: { onDone: (message: string) => void }) {
   const [confirming, setConfirming] = useState(false)
   if (!confirming)
     return (
-      <Button variant="ghost" icon={<Trash2 {...ICON} size={18} />} onClick={() => setConfirming(true)} className="self-start">
+      <Button variant="ghost" icon={<Trash2 {...ICON} size={18} />} onClick={() => setConfirming(true)} className="self-start bg-paper/95">
         Delete all my saved plans
       </Button>
     )

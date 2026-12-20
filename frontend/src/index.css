@@ -45,16 +45,52 @@
     background-attachment: fixed;
   }
 
+  /* The paper halo fills the 3px offset gap, so the ring keeps 3:1 over the background picture's darkest dots. */
   :focus-visible {
     outline: 3px solid var(--color-volt);
     outline-offset: 3px;
     border-radius: 6px;
+    box-shadow: 0 0 0 3px var(--color-paper);
   }
 
   ::selection {
     background: var(--color-spark);
     color: var(--color-ink);
   }
+}
+
+/*
+ * Page background picture (Shell's PagePicture): one fixed layer behind all content, never moving or animating.
+ * The picture is set only once the page has loaded (class is-loaded), so it is never the LCP image; until then,
+ * offline and when it fails, the paper colour shows. Not repeated, not background-attachment: fixed.
+ */
+.page-picture {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--color-paper);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center bottom;
+}
+.page-picture.is-loaded {
+  background-image: url('/textures/jubilee-dots-bg.webp');
+}
+
+/*
+ * Near-solid paper backing for small or coloured text that sits straight on the picture (sepia, leaf, small
+ * leaf-deep): sepia reaches 5.5:1 over the picture's darkest dot (docs/contrast.md, On the background picture).
+ * Wraps line by line on inline text; a fitted slip on blocks.
+ */
+@utility on-picture {
+  background-color: rgb(242 234 218 / 0.92);
+  border-radius: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  width: fit-content;
+  max-width: 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 /* Card surfaces carry a fainter grain so they still read as paper. */
@@ -332,6 +368,9 @@
   body {
     background: #fff !important;
     color: var(--color-ink);
+  }
+  .page-picture {
+    display: none !important;
   }
   .paper-card,
   .shadow-soft,

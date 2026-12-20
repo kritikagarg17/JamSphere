@@ -139,6 +139,11 @@ describe('service worker: what it touches', () => {
     expect(s(`${ORIGIN}/sw.js`)).toBe('none')
   })
 
+  it('never caches the page background picture, so offline the paper colour shows', () => {
+    expect(s(`${ORIGIN}/textures/jubilee-dots-bg.webp`)).toBe('none')
+    expect(w.strategyFor(Object.defineProperty(new Request(`${ORIGIN}/textures/jubilee-dots-bg.webp`), 'destination', { value: 'image' }), ORIGIN)).toBe('none')
+  })
+
   it('with the API on the same site, the API paths there are the cached ones', () => {
     const same = load(new FakeCaches(), async () => json({}), { ...CONFIG, apiOrigin: '' })
     expect(same.strategyFor(new Request(`${ORIGIN}/api/places`), ORIGIN)).toBe('api')

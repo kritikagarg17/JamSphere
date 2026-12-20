@@ -92,7 +92,7 @@ function HeroBanner({ photo, failed }: { photo: SitePhoto | null; failed: boolea
         </div>
       </div>
       {/* Credit and licence always visible: under the banner on phones, on its top edge from md up. */}
-      <figcaption className={`${CREDIT} text-sepia md:absolute md:left-4 md:top-4 md:max-w-[calc(100%-2rem)] md:rounded-2xl md:bg-card/95 md:px-3 md:py-1 md:text-ink`}>
+      <figcaption className={`${CREDIT} text-sepia max-md:on-picture max-md:-ml-2 md:absolute md:left-4 md:top-4 md:max-w-[calc(100%-2rem)] md:rounded-2xl md:bg-card/95 md:px-3 md:py-1 md:text-ink`}>
         {photo.caption && <span className="max-md:sr-only">{photo.caption} · </span>}
         <span data-testid="hero-credit">
           <PhotoCredit photo={photo} />
@@ -226,7 +226,7 @@ function MoodStamps({ places }: { places: Place[] | null }) {
 function SectionHead({ id, kicker, title, onLeaf = false }: { id: string; kicker: string; title: string; onLeaf?: boolean }) {
   return (
     <div className="flex flex-col gap-1">
-      <p className={`font-mono text-xs uppercase tracking-[0.16em] ${onLeaf ? 'text-leaf-soft' : 'text-sepia'}`}>{kicker}</p>
+      <p className={`font-mono text-xs uppercase tracking-[0.16em] ${onLeaf ? 'text-leaf-soft' : 'on-picture -ml-2 text-sepia'}`}>{kicker}</p>
       <h2 id={id} className={`font-display text-3xl font-extrabold leading-none tracking-[-0.035em] md:text-4xl ${onLeaf ? 'text-white' : 'text-leaf-deep'}`}>
         {title}
       </h2>
@@ -310,11 +310,11 @@ function StoryTeaser({ chapter, shownFiles }: { chapter: Chapter | null | undefi
           </div>
         )}
         {photo ? (
-          <figcaption className="px-2 font-mono text-[0.7rem] text-sepia">
+          <figcaption className="on-picture font-mono text-[0.7rem] text-sepia">
             <PhotoCredit photo={photo} />
           </figcaption>
         ) : (
-          <figcaption className="px-2 font-mono text-[0.7rem] uppercase tracking-[0.12em] text-sepia">Pen sketch, decoration only</figcaption>
+          <figcaption className="on-picture font-mono text-[0.7rem] uppercase tracking-[0.12em] text-sepia">Pen sketch, decoration only</figcaption>
         )}
       </figure>
       <Card className="relative flex flex-col gap-4 md:-ml-16 md:rotate-[1deg]">
@@ -344,7 +344,7 @@ function LabelGuide({ places }: { places: Place[] | null }) {
     return m
   }, [places])
   return (
-    <section aria-labelledby="labels-h" className="rounded-[1.75rem] border-2 border-dashed border-sepia/30 p-6 md:p-10">
+    <section aria-labelledby="labels-h" className="rounded-[1.75rem] border-2 border-dashed border-sepia/30 bg-paper/95 p-6 md:p-10">
       <div className="grid gap-8 md:grid-cols-[1fr_1.6fr]">
         <div className="flex flex-col gap-3">
           <SectionHead id="labels-h" kicker="How we label information" title="What the badges mean" />

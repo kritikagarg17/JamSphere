@@ -185,7 +185,7 @@ export function Discover({ client = defaultApi, now: nowProp }: { client?: Pick<
               {list && 'error' in list && <p className="text-ink">{list.error}</p>}
               {list && 'places' in list && (
                 <>
-                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">
+                  <p className="on-picture -ml-2 font-mono text-xs uppercase tracking-[0.14em] text-sepia">
                     {list.places.length} {list.places.length === 1 ? 'place' : 'places'}
                     {q && ` matching “${q}”`}
                     {category && ` in ${categoryLabel(category)}`}

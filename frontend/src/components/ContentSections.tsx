@@ -72,7 +72,7 @@ const h2Cls = 'font-display text-2xl font-bold tracking-[-0.02em] text-leaf-deep
  */
 export function ContentSections({ page }: { page: ContentPage }) {
   return (
-    <div className="flex max-w-3xl flex-col gap-10">
+    <div className="-mx-3 flex max-w-3xl flex-col gap-10 rounded-[1.75rem] bg-paper/95 px-3 py-5 md:py-8">
       {page.sections.map((s) => (
         <section key={s.id} aria-labelledby={s.id} className="flex flex-col gap-3">
           <h2 id={s.id} className={h2Cls}>

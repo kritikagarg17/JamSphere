@@ -54,6 +54,23 @@ export const usedPairs: { fg: ColorToken; bg: ColorToken; kind: 'text' | 'large'
   { fg: 'volt', bg: 'white', kind: 'ui', where: 'focus ring on planner inputs' },
 ]
 
+/**
+ * The page background picture (public/textures/jubilee-dots-bg.webp). Its darkest pixel, measured over the whole
+ * 1920x933 file, is #AAAF9B; anything can scroll over any part of it, so text is checked against that pixel.
+ * Text that fails there sits on the .on-picture backing: paper at 92% over that pixel, #ECE5D5 (Page leads,
+ * captions, credits; panels with bg-paper/95 are lighter still).
+ */
+export const picture = { darkest: '#AAAF9B', backing: '#ECE5D5' } as const
+export const picturePairs: { fg: ColorToken; on: 'darkest' | 'backing'; kind: 'text' | 'large' | 'ui'; where: string }[] = [
+  { fg: 'ink', on: 'darkest', kind: 'text', where: 'body text straight on the picture (About, Privacy prose; captions in ink)' },
+  { fg: 'leaf-deep', on: 'darkest', kind: 'large', where: 'page headlines and section headings (24px+ bold)' },
+  { fg: 'volt', on: 'backing', kind: 'ui', where: 'focus ring: a 3px paper halo fills its offset gap (index.css :focus-visible); straight on the darkest dot it would be 2.97:1' },
+  { fg: 'sepia', on: 'backing', kind: 'text', where: 'lead lines, captions, photo credits, breadcrumbs, footer' },
+  { fg: 'leaf-deep', on: 'backing', kind: 'text', where: 'small leaf-deep links and names on the backing' },
+  { fg: 'leaf', on: 'backing', kind: 'text', where: 'Back to the story gallery link' },
+  { fg: 'ink', on: 'backing', kind: 'text', where: 'ink text inside a backing' },
+]
+
 function channel(c: number) {
   const s = c / 255
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
