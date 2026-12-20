@@ -130,7 +130,8 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - (YOU) Ask eval: the frozen half was partly touched while tuning, so it is no longer a clean test. Real visitor testing in Sprint 5 is the untouched test.
 - (CC) Ask eval: re-measure hybrid on the frozen half; its numbers (recall 74.8%, wrong-note 1.3%, false-answer 2.5%) were measured before PR 50.
 - (CC) CI: Playwright e2e tests do not run in CI, only locally.
-- (CC) Docs: `docs/screenshots/` has no footer screenshot.
+- [x] (CC) Docs: `docs/screenshots/` has no footer screenshot. `e2e/screens.e2e.ts` now captures `footer-375.png` and `footer-1280.png` ([#65](https://github.com/kritikagarg17/jamsphere/pull/65)).
+- Best Practices 96 on /plan (PageSpeed mobile) is accepted. Likely cause: map tiles at 1x on high-density screens; sharper tiles would double tile requests against the free MapTiler quota.
 - (YOU) Ask: "Where is the zoo?" gets no note. Note n08 needs a verified location line from an official source; then rerun `scripts/ask-semantic-setup.ps1`. No code change.
 - Ask: "Is Dalma worth visiting?" stays a no-note answer on purpose: it asks for an opinion, and the notes hold none.
 
@@ -160,6 +161,7 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - The time form cannot enter 24:00.
 - No automated test for opening a saved plan's link on a device that does not have the plan.
 - No automated test for opening a share link while the server is unreachable.
+- The offline "Reporting needs a connection" Playwright check failed once on 20 Dec and passed on rerun (possible flake). Separately, the offline place-page check raced: it left the place page before the place's API answer was cached; fixed in perf/home-images by waiting for that answer.
 - "Is Jubilee Park free?" returns the Jubilee Park note, which does not say whether entry is free; needs a verified entry line from an official source chosen by the owner.
 
 ## Later

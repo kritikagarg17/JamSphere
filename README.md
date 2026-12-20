@@ -73,7 +73,7 @@ Plans and reviews: [`docs/backlog.md`](docs/backlog.md), [`docs/scenarios.md`](d
 Spotted a mistake? Use the [feedback form](https://docs.google.com/forms/d/e/1FAIpQLSdd2Metnk9UeZ8N_b9A414mJu-OHjglD-lyG8GItx2zTAK3Xg/viewform) or open a [GitHub issue](https://github.com/kritikagarg17/jamsphere/issues).
 
 ## Screens
-Screens captured by `npm run e2e` at 375px and 1280px; 28 are in `docs/screenshots/`. The six below were regenerated on 20 Dec 2026. Sprint 3 review: `docs/sprint-3-review.md`.
+Screens captured by `npm run e2e` at 375px and 1280px; 30 are in `docs/screenshots/`. The six below were regenerated on 20 Dec 2026. Sprint 3 review: `docs/sprint-3-review.md`.
 
 | Home | Plan my day |
 |---|---|
