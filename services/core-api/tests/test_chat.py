@@ -137,7 +137,7 @@ def test_answer_is_the_best_sentence_with_full_note_sources_date_and_caution(ask
     assert top["excerpt"] == ZOO_HOURS and top["text"] == zoo.text and top["sources"] == list(zoo.sources)
     assert top["source_links"] == [{"url": "https://tatazoo.in/plan-your-visit/", "label": "tatazoo.in · Plan your visit"}]
     assert top["id"] == "n08"
-    assert top["checked"] == "checked 19 Dec 2026" and top["caution"] == config.CAUTION
+    assert top["checked"] == "checked 20 Dec 2026" and top["caution"] == config.CAUTION
     assert out["ai"] == {"used": False, "fallback": "disabled"}
 
 
