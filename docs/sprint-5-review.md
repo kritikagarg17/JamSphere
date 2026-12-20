@@ -23,7 +23,7 @@ Goal: a saved itinerary opens in airplane mode. **Met.** The Playwright `offline
 
 ## Tests (at PR 60)
 - Frontend unit (Vitest): **529 pass**. Playwright: **91 pass**, including the `offline` project and `back.e2e.ts` at 375px and 1280px.
-- core-api: **1595 pass, 13 skip**. ai-service: **105 pass**. Digest (node): **30 pass**.
+- core-api: **1595 pass, 13 skip**. ai-service: **105 pass**. Digest (node): **31 pass**.
 - Lint, typecheck, build and the place validator are clean.
 - Flakes fixed: the Ask e2e tests now wait out a 429's Retry-After (PRs 53 and 57).
 
