@@ -183,13 +183,23 @@ function duplicateKeys(texts) {
   return dup;
 }
 
-/** Header name to 0-based column index, matching on trimmed, case-insensitive text. */
+/** Header text as compared: trimmed, lowercase, runs of spaces as one, curly quotes as straight ones, and any
+ * trailing ? . : or , dropped. So "What would you like to tell us about" matches the "...about?" the script names. */
+function headerKey(text) {
+  return flatten(text)
+    .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+    .toLowerCase()
+    .replace(/[\s?.:,]+$/, '');
+}
+
+/** Header name to 0-based column index, found by header text (never by position), compared with headerKey. */
 function findColumns(headerRow) {
   var cols = {};
   var wanted = {};
-  Object.keys(HEADERS).forEach(function (key) { wanted[HEADERS[key].trim().toLowerCase()] = key; });
+  Object.keys(HEADERS).forEach(function (key) { wanted[headerKey(HEADERS[key])] = key; });
   headerRow.forEach(function (h, i) {
-    var key = wanted[cellText(h).replace(/\s+/g, ' ').trim().toLowerCase()];
+    var key = wanted[headerKey(h)];
     if (key && cols[key] === undefined) cols[key] = i;
   });
   return cols;
@@ -236,17 +246,39 @@ function buildDigest(reports, counts, total, sheetUrl) {
 
 /* ---------- Google side ---------- */
 
+/** Row 1 of a tab (its headers), or [] for an empty tab. */
+function headerRowOf(sheet) {
+  if (sheet.getLastRow() < 1 || sheet.getLastColumn() < 1) return [];
+  return sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+}
+
 /** The response sheet: the first tab whose header row has the type and text columns. */
 function findResponseSheet(spreadsheet) {
   var sheets = spreadsheet.getSheets();
   for (var i = 0; i < sheets.length; i++) {
-    var sheet = sheets[i];
-    if (sheet.getLastRow() < 1 || sheet.getLastColumn() < 1) continue;
-    var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-    var cols = findColumns(header);
-    if (cols.type !== undefined && cols.text !== undefined) return sheet;
+    var cols = findColumns(headerRowOf(sheets[i]));
+    if (cols.type !== undefined && cols.text !== undefined) return sheets[i];
   }
   return null;
+}
+
+/** The error when no tab has the needed columns: what was needed, and the headers found in row 1 of each tab.
+ * Only row 1 is read here, never a report. */
+function missingColumnsMessage(spreadsheet) {
+  var lines = ['No tab has the columns "' + HEADERS.type + '" and "' + HEADERS.text + '" (case, spaces, curly ' +
+    'quotes and a trailing ? . : , are ignored). Headers found in row 1:'];
+  var sheets = spreadsheet.getSheets();
+  if (!sheets.length) lines.push('  (no tabs)');
+  sheets.forEach(function (sheet) {
+    var found = headerRowOf(sheet)
+      .map(function (h) { return clip(flatten(h), FIELD_MAX); })
+      .filter(function (h) { return h; });
+    lines.push('  Tab "' + clip(flatten(sheet.getName()), FIELD_MAX) + '": ' +
+      (found.length ? found.map(function (h) { return '"' + h + '"'; }).join(', ') : '(row 1 is empty)'));
+  });
+  lines.push('Make the form\'s question titles match docs/reports.md, or paste this script into the form\'s ' +
+    'response Sheet (docs/reports.md, part A).');
+  return lines.join('\n');
 }
 
 /** Adds "Status" (with a checked / done / rejected dropdown) and "Digest sent" at the right if missing. */
@@ -281,8 +313,7 @@ function runDigest_() {
     var spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = findResponseSheet(spreadsheet);
     if (!sheet) {
-      throw new Error('No tab has the columns "' + HEADERS.type + '" and "' + HEADERS.text +
-        '". Paste this script into the form\'s response Sheet (docs/reports.md, part A).');
+      throw new Error(missingColumnsMessage(spreadsheet));
     }
     ensureOwnerColumns(sheet);
     var values = sheet.getRange(1, 1, sheet.getLastRow(), sheet.getLastColumn()).getValues();

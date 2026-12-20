@@ -270,6 +270,98 @@ test('a sheet without the form columns fails with a clear message and sends noth
   assert.equal(lock.held, false)
 })
 
+/* ---------- header matching: the form's question titles may differ a little from HEADERS ---------- */
+
+const ROW = ['Wrong answer from Ask', 'The bus to Ranchi leaves from Mango, not Bistupur', '/ask', 'https://example.org/bus']
+/** Runs a digest over one tab with these four headers (type, text, page, link) and one report row. */
+function digestWith(headers, row = ROW) {
+  const vs = [[...headers], [...row]]
+  const { gs, mail } = load([fakeSheet(vs)])
+  assert.equal(gs.sendDigestNow(), 1)
+  return { body: mail[0].body, vs }
+}
+function assertAllFields(body) {
+  assert.match(body, /Row 2 \| no time \| Wrong answer from Ask/)
+  assert.match(body, /Said: The bus to Ranchi leaves from Mango, not Bistupur/)
+  assert.match(body, /Page or question: \/ask/)
+  assert.match(body, /Link: hxxps:\/\/example\[\.\]org\/bus/)
+}
+
+test('headers: exact titles', () => {
+  assertAllFields(digestWith([H.type, H.text, H.ctx, H.link]).body)
+})
+
+test('headers: no question marks (the first real run)', () => {
+  assertAllFields(digestWith([
+    'What would you like to tell us about',
+    'What happened, or what should it say',
+    'Which page or question was it about',
+    'Link to the correct information, if you have one',
+  ]).body)
+})
+
+test('headers: other trailing punctuation (. : ,) and doubled marks', () => {
+  assertAllFields(digestWith([
+    'What would you like to tell us about.',
+    'What happened, or what should it say:',
+    'Which page or question was it about??',
+    'Link to the correct information, if you have one,',
+  ]).body)
+})
+
+test('headers: different case', () => {
+  assertAllFields(digestWith(['WHAT WOULD YOU LIKE TO TELL US ABOUT?', 'what happened, or what should it say?',
+    'Which Page Or Question Was It About?', 'LINK to the correct information, IF you have one']).body)
+})
+
+test('headers: extra spaces, tabs and line breaks', () => {
+  assertAllFields(digestWith(['  What would  you like to tell us about ? ', 'What happened,   or what should it say?\n',
+    '\tWhich page or question was it about?', 'Link to the correct  information, if you have one  ']).body)
+})
+
+test('headers: curly quotes match straight quotes', () => {
+  const { gs } = load([])
+  assert.equal(gs.headerKey('It\u2019s \u201Cfine\u201D?'), gs.headerKey("it's \"fine\""))
+  assert.equal(gs.headerKey(' Link to the correct information, if you have one. '), gs.headerKey(H.link))
+  assert.notEqual(gs.headerKey('What happened'), gs.headerKey(H.text))
+})
+
+test('headers: another order, found by text and never by position', () => {
+  const { body } = digestWith([H.link, H.ctx, 'what happened, or what should it say', H.type],
+    [ROW[3], ROW[2], ROW[1], ROW[0]])
+  assertAllFields(body)
+})
+
+test('headers: an extra unknown column is ignored and kept', () => {
+  const { body, vs } = digestWith([H.type, 'Your rating', H.text, H.ctx, H.link],
+    [ROW[0], 4, ROW[1], ROW[2], ROW[3]])
+  assertAllFields(body)
+  assert.doesNotMatch(body, /Your rating/)
+  assert.deepEqual(vs[0].slice(0, 2), [H.type, 'Your rating'])
+  assert.deepEqual(vs[0].slice(5), ['Status', 'Digest sent'])
+})
+
+test('headers: a required header missing gives an error naming each tab\'s row 1, and no report text', () => {
+  const secret = 'SECRET REPORT TEXT that must never appear in an error'
+  const responses = fakeSheet([
+    [H.ts, 'What would you like to tell us about', 'What happened or what it should say', H.ctx],
+    [new Date(2026, 11, 14), 'Wrong answer from Ask', secret, '/ask'],
+  ])
+  const notes = fakeSheet([['Owner notes'], [secret]], 'Notes')
+  const empty = fakeSheet([[]], 'Empty')
+  const { gs, mail, lock } = load([responses, notes, empty])
+  let message = ''
+  assert.throws(() => gs.sendWeeklyDigest(), (e) => { message = e.message; return true })
+  assert.match(message, /No tab has the columns "What would you like to tell us about\?" and "What happened, or what should it say\?"/)
+  assert.match(message, /Tab "Form responses 1": "Timestamp", "What would you like to tell us about", "What happened or what it should say", "Which page or question was it about\?"/)
+  assert.match(message, /Tab "Notes": "Owner notes"/)
+  assert.match(message, /Tab "Empty": \(row 1 is empty\)/)
+  assert.doesNotMatch(message, /SECRET/)
+  assert.equal(mail.length, 0)
+  assert.equal(lock.held, false)
+  assert.deepEqual(responses.values[0].length, 4, 'nothing is written when the columns are not found')
+})
+
 test('the response tab is found among other tabs', () => {
   const other = fakeSheet([['Notes'], ['owner scratch']], 'Notes')
   const { gs, mail } = load([fakeSheet([[]], 'Empty'), other, fakeSheet(week())])
