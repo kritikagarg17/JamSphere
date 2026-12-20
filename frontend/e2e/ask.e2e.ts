@@ -49,10 +49,10 @@ test('Ask is in the tab bar on a phone', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Ask about')
 })
 
-for (const [question, sentence] of [
-  ['Kitne platform hain Tatanagar station par?', 'has 6 platforms'],
-  ['Does the Mumbai Howrah Duronto stop at Tatanagar?', 'Mumbai-Howrah Duronto'],
-  ['Is the zoo closed on Mondays?', 'closed on Mondays'],
+for (const [question, sentence, checked] of [
+  ['Kitne platform hain Tatanagar station par?', 'has 6 platforms', 'checked 19 Dec 2026'],
+  ['Does the Mumbai Howrah Duronto stop at Tatanagar?', 'Mumbai-Howrah Duronto', 'checked 19 Dec 2026'],
+  ['Is the zoo closed on Mondays?', 'closed on Mondays', 'checked 20 Dec 2026'], // n08 re-checked 20 Dec 2026
 ] as const) {
   test(`short answer: ${question}`, async ({ page }) => {
     await page.goto('/ask')
@@ -65,7 +65,7 @@ for (const [question, sentence] of [
       if (res.status() !== 429) break
       await page.waitForTimeout(Number(res.headers()['retry-after']) * 1000)
     }
-    const live = page.locator('[aria-live="polite"]').filter({ hasText: 'checked 19 Dec 2026' })
+    const live = page.locator('[aria-live="polite"]').filter({ hasText: checked })
     await expect(live.locator('p').filter({ hasText: sentence }).first()).toBeVisible()
     const toggle = live.getByRole('button', { name: 'Show full note' }).first()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
