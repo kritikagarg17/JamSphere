@@ -5,6 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { CATEGORY_FILL } from '../components/map/pins'
 
 const pub = (name: string) => readFileSync(join(__dirname, '../../public', name), 'utf8')
+/** Width and height from a PNG's IHDR chunk. */
+const pngSize = (src: string) => {
+  const b = readFileSync(join(__dirname, '../../public', src))
+  return [b.readUInt32BE(16), b.readUInt32BE(20)]
+}
 const rules = (text: string) => text.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
 
 describe('Cloudflare Pages files', () => {
@@ -58,12 +63,20 @@ describe('Cloudflare Pages files', () => {
     }
   })
 
-  it('the manifest names JamSphere, starts at the root and lists only icon files that exist', () => {
+  it('the manifest names JamSphere, starts at the root and lists only the PNG icons, at their real sizes', () => {
     const m = JSON.parse(pub('manifest.webmanifest'))
-    expect(m).toMatchObject({ short_name: 'JamSphere', start_url: '/', scope: '/', display: 'standalone', background_color: '#F2EADA', theme_color: '#F2EADA' })
-    expect(m.icons.map((i: { sizes: string }) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']))
-    for (const icon of m.icons) expect(existsSync(join(__dirname, '../../public', icon.src)), icon.src).toBe(true)
-    expect(readFileSync(join(__dirname, '../../index.html'), 'utf8')).toContain('<link rel="manifest" href="/manifest.webmanifest" />')
+    expect(m).toMatchObject({ short_name: 'JamSphere', start_url: '/', scope: '/', display: 'standalone', background_color: '#F2EADA', theme_color: '#B5523B' })
+    expect(m.icons.map((i: { src: string }) => i.src)).toEqual(['/icon-192.png', '/icon-512.png'])
+    for (const icon of m.icons) expect(`${pngSize(icon.src).join('x')}`, icon.src).toBe(icon.sizes)
+  })
+
+  it('index.html links the SVG favicon, the 180px apple-touch-icon and the manifest', () => {
+    const html = readFileSync(join(__dirname, '../../index.html'), 'utf8')
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />')
+    expect(html).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />')
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />')
+    expect(pngSize('/apple-touch-icon.png')).toEqual([180, 180])
+    expect(readFileSync(join(__dirname, '../../public/favicon.svg'), 'utf8')).toMatch(/^<svg[^>]*viewBox="0 0 512 512"/)
   })
 
   it('no sw.js in public: the build writes it (a public/sw.js is the kill switch, see docs/offline.md)', () => {

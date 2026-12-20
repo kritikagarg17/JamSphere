@@ -9,7 +9,7 @@ export const PRECACHED_PAGES = ['/', '/discover', '/plan', '/ask', '/story', '/a
 /** The bare app shell (no prerendered content) for navigations to pages that are not precached. */
 export const SHELL = '/app-shell'
 /** Unhashed files worth having offline. The icons are listed only when they exist. */
-const EXTRA = ['favicon.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']
+const EXTRA = ['favicon.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']
 
 export interface SwConfig {
   version: string

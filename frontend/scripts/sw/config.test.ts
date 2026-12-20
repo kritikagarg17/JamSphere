@@ -5,7 +5,7 @@ const pageFiles = ['index.html', 'discover.html', 'plan.html', 'ask.html', 'stor
 const build = (over: Partial<Parameters<typeof swConfig>[0]> = {}) =>
   swConfig({
     assets: ['assets/index-a1.js', 'assets/Ask-b2.js', 'assets/font-c3.woff2', 'assets/font-c3.woff', 'assets/index-d4.css'],
-    topFiles: [...pageFiles, 'favicon.svg', 'manifest.webmanifest', 'og-card.png', '404.html'],
+    topFiles: [...pageFiles, 'favicon.svg', 'apple-touch-icon.png', 'manifest.webmanifest', 'og-card.png', '404.html'],
     apiBase: 'https://jamsphere-core-api.onrender.com',
     read: (f) => `contents of ${f}`,
     ...over,
@@ -23,6 +23,7 @@ describe('service worker build config', () => {
       '/assets/index-a1.js',
       '/assets/index-d4.css',
       '/favicon.svg',
+      '/apple-touch-icon.png',
       '/manifest.webmanifest',
     ])
     expect(c.shell).toBe('/app-shell')
