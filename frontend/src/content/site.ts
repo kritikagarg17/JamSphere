@@ -13,7 +13,7 @@ export const REPORT_RETENTION =
 
 /** Back keeps the Ask answer and the Describe your day reading (lib/historyEntry.ts). Shown on Ask, Privacy and About. */
 export const HISTORY_NOTE =
-  'Your browser keeps your last question or description of your day, and its answer, in this tab’s history so that the Back button works; it stays on your device and is not sent anywhere.'
+  'Your browser keeps your last question or description of your day, and its answer, in this tab’s history so that the Back button works; this saved copy stays on your device and is not sent anywhere.'
 
 export const AUTHOR = { name: 'Kritika Garg', path: '/about' } as const
 export const GITHUB_PROFILE = 'https://github.com/kritikagarg17'
