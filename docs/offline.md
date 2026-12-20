@@ -24,7 +24,7 @@ Playwright blocks service workers in every project except `offline` (`e2e/offlin
 |---|---|
 | Prerendered Home, Discover, Plan, Ask, Story, About, Privacy, My plans, Share; the app shell; every hashed file in `/assets` (not the `.woff` fallbacks); favicon, header emblem (`logo-emblem.svg`), apple-touch-icon, manifest, icons | precached on install, served from the cache |
 | A page that is not precached (a place, a story chapter, `/saved/<id>`) | network; after 3 s or offline, the app shell, which renders the page from the address |
-| `GET /api/places`, `/api/places/<id>`, `/api/interests`, `/api/site-photos` | network first; after 3 s, on a network error or a 5xx, the last copy if it is at most 7 days old; with no copy, the page waits for the network |
+| `GET /api/places`, `/api/places/<id>`, `/api/interests`, `/api/site-photos`, `/api/story` (the Story chapters) | network first; after 3 s, on a network error or a 5xx, the last copy if it is at most 7 days old; with no copy, the page waits for the network |
 | Same-origin images (`/media/...`) already shown | stale-while-revalidate, at most 60 kept |
 | Everything else | not touched |
 
@@ -33,11 +33,11 @@ Playwright blocks service workers in every project except `offline` (`e2e/offlin
   other `jamsphere-*` cache is deleted.
 - Only GET is cached. Only a 200 the browser can read is stored: never opaque, redirected, partial or failed.
 - Never cached: POST, `/api/ask`, `/api/itinerary`, `/api/parse-query`, a Discover search (`/api/places?q=`),
-  `/api/zones`, `/api/travel`, `/api/story`, `/health`. Nothing that carries a visitor's question, description or
+  `/api/zones`, `/api/travel`, `/api/story/<id>` (one chapter), `/health`. Nothing that carries a visitor's question, description or
   search is stored.
 - Cross-origin requests (map tiles, Google Forms, source links, photos hosted elsewhere) are never intercepted.
   The one exception is the API: `build-sw.ts` reads `VITE_API_BASE` at build time and allows its exact origin,
-  for GET to the four paths above only. With an empty or relative `VITE_API_BASE`, the API is same-origin.
+  for GET to the five paths above only. With an empty or relative `VITE_API_BASE`, the API is same-origin.
 
 ## Updates
 A new deploy changes `sw.js`; browsers fetch it on the next page load (`sw.js` and the manifest are served
