@@ -11,7 +11,7 @@ export function About() {
     <Page lines={ABOUT.lines} lead={ABOUT.lead}>
       <div className="flex flex-col gap-10 pb-6">
         <ContentSections page={ABOUT} />
-        <p className="max-w-3xl border-t border-dashed border-sepia/30 pt-6 font-mono text-sm text-sepia">
+        <p className="max-w-3xl rounded-2xl border-t border-dashed border-sepia/30 bg-paper/95 -mx-3 px-3 py-4 font-mono text-sm text-sepia">
           {/* Only the page path is filled in, never anything the visitor typed. */}
           <Inlines parts={mistakeLine(reportUrl('General feedback', pathname))} />
         </p>

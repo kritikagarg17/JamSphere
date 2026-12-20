@@ -68,7 +68,7 @@ export function FeaturedStack({ places }: { places: Place[] }) {
                     place={f}
                     className={`transition-[width,height] duration-300 ${on ? 'h-24 w-24 md:h-28 md:w-28' : 'h-16 w-16 opacity-80 group-hover:opacity-100'}`}
                   />
-                  <span className="flex w-20 flex-col text-center md:w-44 md:text-right">
+                  <span className="on-picture flex w-20 flex-col px-1 text-center md:w-44 md:px-2 md:text-right">
                     <span className={`line-clamp-2 text-xs font-semibold md:text-sm ${on ? 'text-leaf-deep' : 'text-ink'}`}>{f.name}</span>
                     <span className="hidden font-mono text-[0.7rem] text-sepia md:block">{f.area}</span>
                   </span>

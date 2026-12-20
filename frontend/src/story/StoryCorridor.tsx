@@ -163,7 +163,7 @@ export function StoryCorridor({ chapters, onFail, load = loadScene }: { chapters
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           {current && (
-            <>
+            <div className="on-picture -ml-2">
               <p className="font-mono text-xs uppercase tracking-[0.12em] text-sepia">
                 Chapter {current.chapterNumber} of {current.chapterTotal}
               </p>
@@ -173,7 +173,7 @@ export function StoryCorridor({ chapters, onFail, load = loadScene }: { chapters
               >
                 {current.title}
               </Link>
-            </>
+            </div>
           )}
         </div>
         <div className="flex shrink-0 gap-2">
@@ -205,7 +205,7 @@ export function StoryCorridor({ chapters, onFail, load = loadScene }: { chapters
           </button>
         </div>
       </div>
-      <p className="font-mono text-xs text-sepia" data-corridor-hint>
+      <p className="on-picture -ml-2 font-mono text-xs text-sepia" data-corridor-hint>
         {phone
           ? 'Drag sideways to walk. Swipe up to scroll.'
           : 'Scroll, drag or use the arrow keys to walk. Click a frame to look closer, again to open it. Esc steps back.'}

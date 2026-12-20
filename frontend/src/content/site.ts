@@ -24,6 +24,22 @@ export const GITHUB_PROFILE = 'https://github.com/kritikagarg17'
 export const LINKEDIN_PROFILE = 'https://www.linkedin.com/in/kritika-garg-108a26364/'
 export const ISSUES_URL = 'https://github.com/kritikagarg17/JamSphere/issues'
 
+/**
+ * The page background picture (public/textures/jubilee-dots-bg.webp) is a changed version of the Jubilee Park
+ * photo; credit, licence and link match its row in services/core-api/data/place_media.csv. CC BY-SA 4.0 asks for
+ * credit, a note that it was changed, and the same licence for the changed picture.
+ */
+export const BACKGROUND_PHOTO = {
+  credit: 'Shadab Ali via Wikimedia Commons',
+  license: 'CC BY-SA 4.0',
+  source_url: 'https://commons.wikimedia.org/wiki/File:A_green_oasis_in_city_of_steel_Jamshedpur_01.jpg',
+} as const
+export const BACKGROUND_CREDIT_PARTS: Inline[] = [
+  `Background: Jubilee Park, after a photo by ${BACKGROUND_PHOTO.credit} (${BACKGROUND_PHOTO.license}, `,
+  { href: BACKGROUND_PHOTO.source_url, text: BACKGROUND_PHOTO.source_url },
+  '), turned into dots and recoloured.',
+]
+
 /** Footer links on every page (app and prerendered frame), so About and Privacy are never orphans. */
 export const FOOTER_LINKS = [
   { to: '/about', label: 'About' },
@@ -149,6 +165,7 @@ export const ABOUT: ContentPage = {
           kind: 'p',
           parts: ['Fonts: Bricolage Grotesque, Instrument Sans and IBM Plex Mono, under the SIL Open Font License. Icons: Lucide, under the ISC licence.'],
         },
+        { kind: 'p', parts: BACKGROUND_CREDIT_PARTS },
         {
           kind: 'p',
           parts: ['The JamSphere emblem was made with help from Claude, an AI assistant by Anthropic.'],

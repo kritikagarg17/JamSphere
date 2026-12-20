@@ -37,7 +37,7 @@ function NewPlanButton({ onClick, light = false }: { onClick: () => void; light?
       type="button"
       onClick={onClick}
       className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-semibold ${
-        light ? 'border border-white/40 text-white hover:bg-white/10' : 'border border-leaf/30 text-leaf hover:bg-leaf/5'
+        light ? 'border border-white/40 text-white hover:bg-white/10' : 'border border-leaf/30 bg-card text-leaf hover:bg-leaf-soft'
       }`}
     >
       <RotateCcw {...ICON} size={18} />
@@ -349,7 +349,8 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   )
   const data = status.kind === 'done' ? status.data : null
   const resultsEl = (
-    <div ref={results} tabIndex={-1} aria-live="polite" aria-busy={status.kind === 'loading'} className="scroll-mt-28 focus:outline-none">
+    <div ref={results} tabIndex={-1} aria-live="polite" aria-busy={status.kind === 'loading'} className={`scroll-mt-28 focus:outline-none ${status.kind === 'idle' ? '' : 'rounded-[1.75rem] bg-paper p-3 print:bg-transparent print:p-0'}`}
+    >
       <Results
         status={status}
         activeId={activeId}
@@ -416,7 +417,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
           <TripIdeas onPick={pickIdea} active={ideaId} compact />
           <MapPanel data={data} zones={zones} activeId={activeId} onSelect={selectPin} here={myLocation.position} onRemoveHere={myLocation.clear} className={data ? 'h-[28rem]' : myLocation.position ? 'h-[20rem]' : 'h-[16rem]'} />
           {status.kind === 'idle' && (
-            <p className="text-center text-sepia print:hidden">Describe your day, pick a trip idea or tap Edit plan, then build your day.</p>
+            <p className="on-picture mx-auto text-center text-sepia print:hidden">Describe your day, pick a trip idea or tap Edit plan, then build your day.</p>
           )}
           {resultsEl}
           <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Your day" returnFocus={editButton}>

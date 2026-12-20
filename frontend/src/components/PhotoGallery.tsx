@@ -18,7 +18,7 @@ export function PhotoGallery({ place, grid = false }: { place: Pick<Place, 'name
         <div data-photo-frame className={`${PHOTO_FRAME} overflow-hidden rounded-3xl border-8 border-white bg-card shadow-soft`}>
           <SketchPlaceholder variant={sketchFor(place)} fit="cover" label={`Pen sketch standing in for a photo of ${place.name}`} className="h-full w-full" />
         </div>
-        <figcaption className="font-mono text-xs text-sepia">
+        <figcaption className="on-picture -ml-2 font-mono text-xs text-sepia">
           No photo yet. We add one only when we know who took it and its licence.
         </figcaption>
       </figure>
@@ -56,7 +56,7 @@ export function PhotoGallery({ place, grid = false }: { place: Pick<Place, 'name
                 className={`${PHOTO_FRAME} ${PHOTO_FIT} rounded-3xl border-8 border-white bg-card shadow-soft`}
               />
             )}
-            <figcaption className="flex flex-col gap-0.5 font-mono text-xs text-sepia">
+            <figcaption className="on-picture -ml-2 flex flex-col gap-0.5 font-mono text-xs text-sepia">
               {ph.caption && <span className="text-ink">{ph.caption}</span>}
               <PhotoCredit photo={ph} />
             </figcaption>

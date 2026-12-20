@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { ApiBanner } from './ApiBanner'
 import { OfflineBanner, UpdateNotice } from './StatusStrips'
-import { FOOTER_LINKS } from '../content/site'
+import { BACKGROUND_CREDIT_PARTS, FOOTER_LINKS } from '../content/site'
 import { ICON } from './icons'
 import { Logo } from './Logo'
 import { ReportLink } from './ReportLink'
@@ -98,6 +98,41 @@ function RouteFade({ children }: { children: ReactNode }) {
   )
 }
 
+export const PAGE_PICTURE = '/textures/jubilee-dots-bg.webp'
+
+/**
+ * The dotted Jubilee Park picture behind every page (index.css .page-picture). Fetched at low priority only after
+ * the page's load event, and shown once decoded, so it never competes with the page's own photos or becomes the
+ * LCP element. Offline (not cached by the service worker) or on error, the paper colour stays.
+ */
+function PagePicture() {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let cancelled = false
+    let idle = 0
+    const show = () => {
+      if (cancelled) return
+      const img = new Image()
+      img.fetchPriority = 'low'
+      img.decoding = 'async'
+      img.onload = () => !cancelled && ref.current?.classList.add('is-loaded')
+      img.src = PAGE_PICTURE
+    }
+    const schedule = () => {
+      idle = window.requestIdleCallback ? window.requestIdleCallback(show, { timeout: 2000 }) : window.setTimeout(show, 200)
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', schedule)
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle)
+      else window.clearTimeout(idle)
+    }
+  }, [])
+  return <div ref={ref} aria-hidden="true" data-page-picture className="page-picture print:hidden" />
+}
+
 export const FEEDBACK_LABEL = 'Send feedback'
 
 export function Shell() {
@@ -105,6 +140,7 @@ export function Shell() {
   const { pathname } = useLocation()
   return (
     <div className="flex min-h-dvh flex-col">
+      <PagePicture />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-white"
@@ -158,7 +194,7 @@ export function Shell() {
 
       {/* Room under the footer for the phone tab bar, which is fixed over the bottom of the page. */}
       <footer className="px-4 pb-28 md:px-6 md:pb-6 print:hidden">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 border-t border-dashed border-sepia/30 pt-2 font-mono text-xs text-sepia">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 rounded-2xl border-t border-dashed border-sepia/30 bg-paper/95 px-3 pt-2 font-mono text-xs text-sepia">
           <p>JamSphere · a day planner for Jamshedpur</p>
           <nav aria-label="Footer">
             <ul className="flex items-center">
@@ -181,6 +217,19 @@ export function Shell() {
               </li>
             </ul>
           </nav>
+          <p data-background-credit className="basis-full pb-2 leading-relaxed [overflow-wrap:anywhere]">
+            {/* A plain link inside the sentence (WCAG 2.5.8 inline exception), so it wraps with the text. */}
+            {BACKGROUND_CREDIT_PARTS.map((p, i) =>
+              typeof p === 'string' ? (
+                p
+              ) : (
+                <a key={i} href={p.href} target="_blank" rel="noopener noreferrer" className="underline decoration-sepia/40 underline-offset-4 hover:text-leaf-deep">
+                  {p.text}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ),
+            )}
+          </p>
         </div>
       </footer>
 

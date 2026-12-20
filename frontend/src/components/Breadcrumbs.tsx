@@ -6,7 +6,7 @@ import { ICON } from './icons'
 /** Visible trail for deep pages; the last crumb is the current page. Matches the BreadcrumbList JSON-LD. */
 export function Breadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
   return (
-    <nav aria-label="Breadcrumb" className="font-mono text-xs text-sepia print:hidden">
+    <nav aria-label="Breadcrumb" className="on-picture -ml-2 py-0 font-mono text-xs text-sepia print:hidden">
       <ol className="flex flex-wrap items-center gap-x-1">
         {crumbs.map((c, i) => {
           const last = i === crumbs.length - 1

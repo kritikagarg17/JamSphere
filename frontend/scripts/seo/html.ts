@@ -1,4 +1,4 @@
-import { FOOTER_LINKS, ldScript } from '../../src/content/site.ts'
+import { BACKGROUND_CREDIT_PARTS, FOOTER_LINKS, ldScript } from '../../src/content/site.ts'
 
 /** HTML helpers for the static snapshots: escaping, titles, descriptions, the head tags and the page frame. */
 
@@ -130,9 +130,10 @@ const NAV = [
 export function frame(main: string): string {
   const nav = NAV.map(([to, label]) => `<li><a href="${to}">${label}</a></li>`).join('')
   const foot = FOOTER_LINKS.map(({ to, label }) => `<li><a href="${to}">${label}</a></li>`).join('')
+  const credit = BACKGROUND_CREDIT_PARTS.map((p) => (typeof p === 'string' ? esc(p) : `<a href="${esc(p.href)}">${esc(p.text)}</a>`)).join('')
   return (
     `<div class="ssg"><header class="ssg-top"><a class="ssg-brand" href="/">JamSphere</a>` +
     `<nav aria-label="Main"><ul>${nav}</ul></nav></header><main class="ssg-main">${main}</main>` +
-    `<footer class="ssg-foot"><p>JamSphere · a day planner for Jamshedpur</p><nav aria-label="Footer"><ul>${foot}</ul></nav></footer></div>`
+    `<footer class="ssg-foot"><p>JamSphere · a day planner for Jamshedpur</p><nav aria-label="Footer"><ul>${foot}</ul></nav><p>${credit}</p></footer></div>`
   )
 }

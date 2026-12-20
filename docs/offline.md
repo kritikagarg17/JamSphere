@@ -26,6 +26,7 @@ Playwright blocks service workers in every project except `offline` (`e2e/offlin
 | A page that is not precached (a place, a story chapter, `/saved/<id>`) | network; after 3 s or offline, the app shell, which renders the page from the address |
 | `GET /api/places`, `/api/places/<id>`, `/api/interests`, `/api/site-photos`, `/api/story` (the Story chapters) | network first; after 3 s, on a network error or a 5xx, the last copy if it is at most 7 days old; with no copy, the page waits for the network |
 | Same-origin images (`/media/...`) already shown | stale-while-revalidate, at most 60 kept |
+| The page background picture (`/textures/...`) | not touched: never precached or kept, so offline the paper colour shows |
 | Everything else | not touched |
 
 - Cache names carry the build version (a hash of every precached file and the template), for example

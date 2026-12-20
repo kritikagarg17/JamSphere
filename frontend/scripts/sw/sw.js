@@ -45,6 +45,8 @@ function strategyFor(request, ownOrigin) {
   if (url.origin !== ownOrigin) return 'none'
   if (request.mode === 'navigate') return 'navigate'
   if (url.search === '' && PRECACHED.has(url.pathname)) return 'precache'
+  // The page background picture is decoration: never cached, so offline the paper colour shows instead.
+  if (url.pathname.startsWith('/textures/')) return 'none'
   if (request.destination === 'image' || url.pathname.startsWith('/media/')) return 'image'
   return 'none'
 }

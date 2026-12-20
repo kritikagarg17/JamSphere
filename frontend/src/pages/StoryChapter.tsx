@@ -14,7 +14,7 @@ import { Page } from './Page'
 type Loaded = { id: string; attempt: number } & ({ status: 'ok'; chapter: Chapter } | { status: 'error'; error: ApiError })
 
 const back = (
-  <Link to="/story" className="inline-flex min-h-11 items-center gap-2 self-start font-medium text-leaf hover:underline">
+  <Link to="/story" className="on-picture -ml-2 inline-flex min-h-11 items-center gap-2 self-start font-medium text-leaf hover:underline">
     <ArrowLeft {...ICON} /> Back to the story gallery
   </Link>
 )
