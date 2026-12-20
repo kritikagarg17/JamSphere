@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import reports_to_cases as rtc  # noqa: E402
 
 CASES = json.loads((ROOT / "scripts" / "google" / "look_closely_cases.json").read_text(encoding="utf-8"))["cases"]
+HEADER_CASES = json.loads((ROOT / "scripts" / "google" / "header_cases.json").read_text(encoding="utf-8"))
 HEADERS = ["Timestamp", rtc.H_TYPE, rtc.H_TEXT, rtc.H_CONTEXT, rtc.H_LINK, "Status", "Digest sent"]
 ASK, MISSING = "Wrong answer from Ask", "Missing place or note"
 
@@ -123,6 +124,73 @@ def test_missing_columns_and_empty_file(tmp_path):
         rtc.run(write_csv(tmp_path / "x.csv", [["a"]], ["Name"]), tmp_path / "out")
     out, count, skipped = rtc.run(write_csv(tmp_path / "y.csv", []), tmp_path / "out")
     assert count == 0 and skipped == [] and read_out(out) == []
+
+
+# ---------- header matching: the form's question titles may differ a little ----------
+
+@pytest.mark.parametrize("case", HEADER_CASES["cases"], ids=lambda c: repr(c["header"])[:50])
+def test_shared_header_cases(case):
+    """The same list runs through headerKey in weekly_report_digest.test.mjs, so the two rules cannot drift."""
+    assert rtc.header_field(case["header"]) == case["field"]
+
+
+@pytest.mark.parametrize("pair", HEADER_CASES["keys"], ids=lambda p: p["b"])
+def test_shared_header_keys(pair):
+    assert rtc.header_key(pair["a"]) == rtc.header_key(pair["b"])
+
+
+H4 = [rtc.H_TYPE, rtc.H_TEXT, rtc.H_CONTEXT, rtc.H_LINK]
+REPORT = [ASK, "It said there is no bus but there is one from Mango", "ranchi ke liye bus kahan se milegi", ""]
+
+
+def one_candidate(tmp_path, headers, values=REPORT):
+    out, count, skipped = rtc.run(write_csv(tmp_path / "in.csv", [values], headers), tmp_path / "out")
+    assert (count, skipped) == (1, [])
+    assert read_out(out) == [{"question": "ranchi ke liye bus kahan se milegi", "type": ASK, "status": "to check"}]
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        pytest.param(H4, id="exact"),
+        pytest.param([h.rstrip("?") for h in H4], id="no question marks"),
+        pytest.param([h.upper() for h in H4[:2]] + [h.lower() for h in H4[2:]], id="different case"),
+        pytest.param(["  What would  you like to tell us about ? ", "What happened,   or what should it say?\n",
+                      "\tWhich page or question was it about?", "Link to the correct  information, if you have one  "],
+                     id="extra spaces"),
+        pytest.param(["What would you like to tell us about.", "What happened, or what should it say:",
+                      "Which page or question was it about??", "Link to the correct information, if you have one,"],
+                     id="other trailing punctuation"),
+    ],
+)
+def test_header_variants_are_matched(tmp_path, headers):
+    one_candidate(tmp_path, headers)
+
+
+def test_headers_in_another_order(tmp_path):
+    one_candidate(tmp_path, [H4[3], H4[2], "what happened, or what should it say", H4[0]],
+                  [REPORT[3], REPORT[2], REPORT[1], REPORT[0]])
+
+
+def test_unknown_extra_column_is_ignored(tmp_path):
+    one_candidate(tmp_path, [H4[0], "Your rating", *H4[1:]], [REPORT[0], "4", *REPORT[1:]])
+
+
+def test_missing_required_header_lists_found_headers_never_report_text(tmp_path, capsys):
+    secret = "SECRET REPORT TEXT that must never appear in an error"
+    headers = ["Timestamp", "What would you like to tell us about", "What happened or what it should say", rtc.H_CONTEXT]
+    src = write_csv(tmp_path / "m.csv", [["t", ASK, secret, "/ask"]], headers)
+    with pytest.raises(ValueError) as e:
+        rtc.run(src, tmp_path / "out")
+    msg = str(e.value)
+    assert msg.startswith('missing column(s): "What happened, or what should it say?"')
+    assert "What would you like to tell us about?\"" not in msg.split("Headers found")[0]
+    assert ('Headers found in row 1: "Timestamp", "What would you like to tell us about", '
+            '"What happened or what it should say", "Which page or question was it about?"') in msg
+    assert "SECRET" not in msg
+    assert not (tmp_path / "out").exists()
+    assert rtc.main([str(src)]) == 1
+    assert "SECRET" not in capsys.readouterr().err
 
 
 def test_never_touches_app_data(fake_export, tmp_path):

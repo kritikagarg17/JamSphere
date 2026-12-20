@@ -22,9 +22,18 @@ Link the form to a Sheet:
 2. Click the **Responses** tab.
 3. Click **Link to Sheets**.
 4. Choose **Create a new spreadsheet**, keep or change the name, and click **Create**.
-5. Click **View in Sheets**. The Sheet opens with a tab of responses. Its first row holds the headers: Timestamp,
-   What would you like to tell us about?, What happened, or what should it say?, Which page or question was it
-   about?, Link to the correct information, if you have one. Do not rename these headers. Moving columns is fine.
+5. Click **View in Sheets**. The Sheet opens with a tab of responses. Its first row holds Timestamp and the form's
+   question titles, which the script finds by their text. The four questions in the form must be titled exactly:
+
+   | Question | Title in the form |
+   |---|---|
+   | 1 | `What would you like to tell us about?` |
+   | 2 | `What happened, or what should it say?` |
+   | 3 | `Which page or question was it about?` |
+   | 4 | `Link to the correct information, if you have one` |
+
+   The script ignores case, extra spaces, curly versus straight quotes and a trailing `?`, `.`, `:` or `,`, so a
+   missing question mark is fine. Any other change to the words breaks the match. Moving columns is fine.
 
 Add the script:
 
@@ -56,6 +65,14 @@ Turn on the weekly run:
     day **Every Monday**; time **8am to 9am**. Under **Failure notification settings** choose **Notify me
     immediately**, so you hear about it if a run fails.
 20. Click **Save**. Google may ask you to allow access again; allow it the same way as in step 14.
+
+After any change to `scripts/google/weekly_report_digest.gs` in the repo:
+
+21. Open the Sheet, then **Extensions**, **Apps Script**. Select everything in `Code.gs`, delete it, paste the whole
+    new version from the repo, and click **Save**. The weekly trigger keeps working with the new code and does not
+    need to be set up again. Run **sendDigestNow** once if you want to check it straight away.
+
+The pasted copy never updates by itself: a fix merged in the repo changes nothing in Google until you paste it.
 
 ## B. Test it end to end
 
@@ -150,7 +167,10 @@ Thirty days leaves time for a change to be reviewed and merged, and for you to c
   and the response from the form now (part F, steps 1 and 2). Do not copy it anywhere.
 - **The digest stopped.** In Apps Script, open **Triggers** (clock icon) and check that the sendWeeklyDigest trigger
   is still there; add it again as in part A if not. Then open **Executions** (the list icon) and read the last run's
-  error. "No tab has the columns ..." means a header was renamed or the script is in a different spreadsheet.
+  error. "No tab has the columns ..." means a question title in the form differs from the table in part A, step 5,
+  or the script is in a different spreadsheet. The error lists the headers found in row 1 of each tab (headers
+  only, never report text), so compare them with the table. Fix the title in the form, or if the repo's script
+  was changed, paste the new version (step 21). A pasted copy never updates by itself.
   A failed email leaves its rows unmarked, so the next run lists them again.
 - **Two digests at once** cannot happen: a lock makes a second run wait for the first; it then finds nothing new,
   or stops without sending if the first takes longer than 30 seconds.
@@ -170,5 +190,6 @@ The digest is tested in node with fakes of SpreadsheetApp, MailApp, LockService 
 (`node --test scripts/google/weekly_report_digest.test.mjs`, also in CI); the CSV script with pytest
 (`services/core-api/tests/test_reports_to_cases.py`). Both copies of the Look closely rules are checked against the
 same cases in `scripts/google/look_closely_cases.json`; change the `.gs` file, the Python file and the cases
-together. The Google side itself (authorization, the trigger, sending the email) cannot run in tests; part B is the
+together. Header matching works the same way: both are tested against `scripts/google/header_cases.json`, so
+change `headerKey` in the `.gs` file, `header_key` in the Python file and the cases together. The Google side itself (authorization, the trigger, sending the email) cannot run in tests; part B is the
 check for it.

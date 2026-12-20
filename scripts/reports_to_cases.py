@@ -10,7 +10,9 @@ question, type, status ("to check"). reports-private/ is git-ignored: real repor
 Report text is unverified data from the public. This script only copies it into a CSV for a person to read; it never
 edits local_notes.csv, place data or any eval file. Cells that a spreadsheet would run as a formula (=, +, -, @) are
 written with a leading apostrophe. The rules match scripts/google/weekly_report_digest.gs; both are tested against
-scripts/google/look_closely_cases.json. Standard library only.
+scripts/google/look_closely_cases.json. Columns are found by header text with the same rule as the Apps Script
+(case, spaces, curly quotes and a trailing ? . : , ignored), tested against scripts/google/header_cases.json.
+Standard library only.
 """
 import argparse
 import csv
@@ -127,20 +129,62 @@ def safe_cell(value: str) -> str:
     return "'" + value if value[:1] in ("=", "+", "-", "@") else value
 
 
+# Field name to header text, with the same field names as HEADERS in the Apps Script.
+FIELDS = {
+    "timestamp": "Timestamp",
+    "type": H_TYPE,
+    "text": H_TEXT,
+    "context": H_CONTEXT,
+    "link": H_LINK,
+    "status": H_STATUS,
+    "sent": "Digest sent",
+}
+_CURLY = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201a": "'", "\u201b": "'", "\u2032": "'",
+                        "\u201c": '"', "\u201d": '"', "\u201e": '"', "\u201f": '"', "\u2033": '"'})
+_TRAILING_RE = re.compile(r"[\s?.:,]+$")
+
+
+def header_key(text) -> str:
+    """Header text as compared, the same rule as headerKey in the Apps Script: trimmed, lower case, runs of spaces
+    as one, curly quotes as straight ones, and any trailing ? . : or , dropped. Checked against
+    scripts/google/header_cases.json."""
+    return _TRAILING_RE.sub("", flatten(text).translate(_CURLY).lower())
+
+
+_FIELD_BY_KEY = {header_key(h): f for f, h in FIELDS.items()}
+
+
+def header_field(text) -> str | None:
+    """The field a header names, or None."""
+    return _FIELD_BY_KEY.get(header_key(text))
+
+
 def _header_map(fieldnames) -> dict[str, str]:
-    return {" ".join((h or "").split()).lower(): h for h in fieldnames or []}
+    """Field name to the CSV's own header text, found by header text (never by position); the first match wins."""
+    cols: dict[str, str] = {}
+    for h in fieldnames or []:
+        field = header_field(h)
+        if field and field not in cols:
+            cols[field] = h
+    return cols
 
 
 def build_candidates(rows: list[dict], fieldnames) -> tuple[list[dict], list[tuple[int, list[str]]]]:
     """Candidate rows, and (row number, flags) for each kept-type row skipped by a rule. Row numbers count the
     header as row 1, as in the Sheet."""
     cols = _header_map(fieldnames)
-    missing = [h for h in (H_TYPE, H_TEXT) if h.lower() not in cols]
+    missing = [FIELDS[f] for f in ("type", "text") if f not in cols]
     if missing:
-        raise ValueError(f"missing column(s): {', '.join(missing)}")
+        # Header texts only: report text is never put in an error.
+        found = ", ".join(f'"{flatten(h)[:200]}"' for h in fieldnames or [] if flatten(h)) or "(no headers)"
+        raise ValueError(
+            "missing column(s): " + ", ".join(f'"{h}"' for h in missing)
+            + " (case, spaces, curly quotes and a trailing ? . : , are ignored). Headers found in row 1: " + found
+        )
+    by_header = {h: f for f, h in FIELDS.items()}
 
     def get(row, header):
-        key = cols.get(header.lower())
+        key = cols.get(by_header[header])
         return flatten(row.get(key)) if key else ""
 
     dups = {}
