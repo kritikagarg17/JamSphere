@@ -155,7 +155,8 @@ def _request(case, world):
     if cap is not None:
         body["exclude_ids"] = sorted(p["id"] for p in world.places
                                      if isinstance(p.get("entry_fee_inr"), (int, float)) and p["entry_fee_inr"] > cap)
-    return validate_request(body, set(world.matrix.zones))
+    # The harness replays fixed 2026 days, so they count as upcoming whatever the real date is.
+    return validate_request(body, set(world.matrix.zones), today=Date(2026, 1, 1))
 
 
 # --- ai-service stand-ins ------------------------------------------------------------------------------

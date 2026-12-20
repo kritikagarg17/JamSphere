@@ -1,6 +1,7 @@
 """Validate the POST /api/itinerary body. Raises InvalidRequest with an error code and message."""
 import re
 from datetime import date as Date
+from datetime import datetime, timedelta, timezone
 
 from ranking import GROUPS
 
@@ -15,6 +16,14 @@ MAX_TEXT = 80          # longest interest word or place id accepted
 MAX_INTERESTS = 20
 MAX_EXCLUDE = 200
 MAX_PLACE_IDS = 30     # a shared plan carries at most this many stops
+
+# India time. A fixed +05:30 offset, as in places/hours.py: IST has no DST and zoneinfo needs tzdata on Windows.
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def ist_today(now=None):
+    """Today's date in Asia/Kolkata. now: an aware datetime (default: the current time)."""
+    return (now or datetime.now(timezone.utc)).astimezone(IST).date()
 
 
 class InvalidRequest(ValueError):
@@ -48,8 +57,9 @@ def _minutes(hhmm):
     return int(h) * 60 + int(m)
 
 
-def validate_request(body, zones):
-    """Returns a clean request dict, or raises InvalidRequest. zones: valid zone names."""
+def validate_request(body, zones, today=None):
+    """Returns a clean request dict, or raises InvalidRequest. zones: valid zone names.
+    today: the first date a new plan may be for (default: today in India time)."""
     if not isinstance(body, dict):
         raise InvalidRequest("invalid_body", "Request body must be a JSON object")
     unknown_fields = sorted(k for k in body if k not in FIELDS)
@@ -65,6 +75,11 @@ def validate_request(body, zones):
         day = None
     if day is None:
         raise _bad("date", "must be a date as YYYY-MM-DD")
+    # A new plan cannot be for a day that has passed. A shared plan (place_ids) keeps the day it was made for,
+    # so an old share link still opens.
+    first = today or ist_today()
+    if day < first and body.get("place_ids") is None:
+        raise _bad("date", f"{day.isoformat()} has already passed in India; pick today ({first.isoformat()}) or later")
 
     times = {}
     for field in ("start_time", "end_time"):

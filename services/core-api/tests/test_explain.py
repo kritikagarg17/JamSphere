@@ -6,6 +6,7 @@ import json
 import sys
 import threading
 import time
+from datetime import date
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -116,7 +117,8 @@ def test_template_reasons_on_real_data_stay_short(monkeypatch):
     for zone in zones:
         for group, interests in (("seniors", ["heritage", "temple"]), ("kids", ["lake", "food", "nature"])):
             req = validate_request({"date": "2026-12-16", "start_time": "08:00", "end_time": "18:00",
-                                    "start_zone": zone, "group": group, "interests": interests}, zones)
+                                    "start_zone": zone, "group": group, "interests": interests}, zones,
+                                   today=date(2026, 12, 16))
             out = build_itinerary(req, cfg["PLACE_REPOSITORY"].list(), cfg["TRAVEL_MATRIX"], cfg["AREA_ZONE_MAP"],
                                   dead_url(), 0.2, explainer=TemplateExplainer())
             lengths += [len(s["why"]["text"]) for s in out["itinerary"]["stops"] if s["why"]]
