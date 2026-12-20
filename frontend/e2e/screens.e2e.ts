@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { expectNoHorizontalScroll, expectNoSeriousA11y, expectTapTargets, planADay, settle, shot, WIDTHS } from './helpers'
 
@@ -31,6 +32,21 @@ for (const vp of WIDTHS) {
         expect(errors.filter((e) => !/tile\.openstreetmap|ERR_|net::/.test(e)), 'console errors').toEqual([])
       })
     }
+
+    test('footer', async ({ page }) => {
+      await page.goto('/')
+      await page.getByRole('heading', { level: 1 }).waitFor()
+      await settle(page)
+      const footer = page.locator('footer')
+      await footer.scrollIntoViewIfNeeded()
+      await expect(footer.getByRole('navigation', { name: 'Footer' })).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      // The footer alone, without the phone tab bar fixed over it.
+      await footer.screenshot({
+        path: path.join(import.meta.dirname, '..', '..', 'docs', 'screenshots', `footer-${vp.width}.png`),
+        style: '.fixed.bottom-0 { visibility: hidden !important; }',
+      })
+    })
 
     test('plan with a generated plan', async ({ page }, info) => {
       await page.goto('/plan')
