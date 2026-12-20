@@ -4,10 +4,11 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { MediaImg } from './components/MediaImg'
 import { Shell } from './components/Shell'
 import type { ApiClient, Chapter, Place, SitePhoto } from './lib/api'
 import { BUILD_SITE_PHOTOS, moodCounts, moodLink, teaserPhoto } from './lib/home'
-import { MEDIA_SIZES, mediaSize } from './lib/media'
+import { MEDIA_SIZES, WEBP_COPIES, mediaSize, webpSrcSet } from './lib/media'
 import { Home } from './pages/Home'
 import { Story } from './pages/Story'
 import type { Corridor } from './story/corridor/scene'
@@ -427,4 +428,29 @@ describe('media sizes', () => {
     for (const f of files) expect([...MEDIA_SIZES[f]], f).toEqual(imageSize(readFileSync(join(dir, f))))
     expect(mediaSize({ file: 'https://example.org/x.jpg' })).toEqual({})
   })
+
+  it('every WEBP_COPIES photo has its 1x and 2x WebP files, and only those photos get a srcset', () => {
+    const dir = join(__dirname, '..', 'public', 'media')
+    const webps = readdirSync(dir).filter((f) => f.endsWith('.webp')).sort()
+    const expected = [...WEBP_COPIES].flatMap((f) => [1, 2].map((d) => f.replace(/\.[^.]+$/, `-${d}x.webp`))).sort()
+    expect(webps).toEqual(expected)
+    for (const f of WEBP_COPIES) expect(MEDIA_SIZES[f], f).toBeDefined()
+    expect(webpSrcSet({ file: 'jubilee-park.jpg' })).toBe('/media/jubilee-park-1x.webp 1x, /media/jubilee-park-2x.webp 2x')
+    expect(webpSrcSet({ file: 'jamshedpur-hero.jpg' })).toBeUndefined()
+  })
+
+  it('the polaroid offers WebP first and keeps the original, its size and alt as the fallback', async () => {
+    const { container } = renderWithRouter(<MediaImgProbe />)
+    const source = container.querySelector('picture source')
+    expect(source).toHaveAttribute('type', 'image/webp')
+    expect(source).toHaveAttribute('srcset', '/media/jamshedpur-city-view-1x.webp 1x, /media/jamshedpur-city-view-2x.webp 2x')
+    const img = container.querySelector('picture img')
+    expect(img).toHaveAttribute('src', '/media/jamshedpur-city-view.jpg')
+    expect(img).toHaveAttribute('width', '960')
+    expect(img).toHaveAttribute('alt', 'Fixture aerial')
+  })
 })
+
+function MediaImgProbe() {
+  return <MediaImg photo={CITY} {...mediaSize(CITY)} alt={CITY.caption ?? ''} />
+}

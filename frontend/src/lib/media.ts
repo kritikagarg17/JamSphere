@@ -45,6 +45,27 @@ export const MEDIA_SIZES: Record<string, readonly [number, number]> = {
   'tata-steel-zoological-park.jpg': [1280, 960],
 }
 
+/**
+ * Photos with WebP copies beside the original in frontend/public/media: <name>-1x.webp and <name>-2x.webp, made from the
+ * original with Pillow (one-off, not a dependency). Each copy is sized so its short side fills the largest box Home
+ * shows the photo in with object-cover, at 1x and 2x (capped at the original): city view 160 px square (polaroid),
+ * Jubilee Park and Keenan Stadium 104 px circles (active featured thumbnail), sunset 672 x 420 (Story teaser).
+ */
+export const WEBP_COPIES: ReadonlySet<string> = new Set([
+  'jamshedpur-city-view.jpg',
+  'jamshedpur-sunset.jpg',
+  'jubilee-park.jpg',
+  'keenan-stadium.jpg',
+])
+
+/** srcset for the WebP copies of a local photo (1x, 2x); undefined when the photo has none. */
+export function webpSrcSet(photo: Pick<Photo, 'file'>): string | undefined {
+  const file = photo.file.replace(/^\/+/, '')
+  if (!WEBP_COPIES.has(file)) return undefined
+  const base = `/media/${file.replace(/\.[^.]+$/, '')}`
+  return `${base}-1x.webp 1x, ${base}-2x.webp 2x`
+}
+
 /** width and height attributes for a local photo; empty for a remote or unknown file. */
 export function mediaSize(photo: Pick<Photo, 'file'>): { width?: number; height?: number } {
   const size = MEDIA_SIZES[photo.file.replace(/^\/+/, '')]

@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { FeaturedStack } from '../components/FeaturedStack'
+import { MediaImg } from '../components/MediaImg'
 import { ICON } from '../components/icons'
 import { FadeUp, RevealHeadline } from '../components/motion'
 import { VERIFICATION_LABELS } from '../content/site'
@@ -106,7 +107,7 @@ function Polaroid({ photo }: { photo: SitePhoto }) {
   return (
     <figure className="w-32 shrink-0 -rotate-[4deg] bg-white p-1.5 pb-1 shadow-lift md:w-44 md:p-2 md:pb-1.5" data-testid="home-polaroid">
       <div className="grain aspect-square overflow-hidden">
-        <img src={photoSrc(photo)} {...mediaSize(photo)} alt={photo.caption ?? `Photo: ${photo.credit}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        <MediaImg photo={photo} {...mediaSize(photo)} alt={photo.caption ?? `Photo: ${photo.credit}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
       </div>
       <figcaption className="pt-1.5 font-mono text-[0.62rem] leading-snug text-sepia">
         <PhotoCredit photo={photo} />
@@ -301,7 +302,7 @@ function StoryTeaser({ chapter, shownFiles }: { chapter: Chapter | null | undefi
       <figure className="flex flex-col gap-2 md:pr-0">
         {photo ? (
           <div className="grain aspect-[16/10] overflow-hidden rounded-[1.75rem] bg-steel-soft shadow-soft">
-            <img src={photoSrc(photo)} {...mediaSize(photo)} alt={photo.caption ?? chapter.title} loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_35%] sepia-[0.2]" />
+            <MediaImg photo={photo} {...mediaSize(photo)} alt={photo.caption ?? chapter.title} loading="lazy" decoding="async" className="h-full w-full object-cover object-[50%_35%] sepia-[0.2]" />
           </div>
         ) : (
           <div className="aspect-[16/10] rounded-[1.75rem] bg-leaf-soft p-6" data-testid="teaser-sketch">
