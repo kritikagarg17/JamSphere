@@ -37,8 +37,6 @@ ALLOWED = {
     ("gopal-dosa-manohar-chaat", "two"): ("why", "the entry covers two stalls"),
     ("gopal-dosa-manohar-chaat", "first"): ("why", "'flavor-first', a style, not a record"),
     ("dimna-lake-boating-water-sports-zone", "best"): ("why", "'Best enjoyed on winter mornings' is advice, not a ranking"),
-    # Open: no source in the repo. Owner to decide the wording; then remove this entry.
-    ("surya-mandir-sun-temple", "thousands"): ("why", "OPEN: unsourced crowd count, awaiting owner decision"),
 }
 
 
