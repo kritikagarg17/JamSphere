@@ -81,6 +81,12 @@ Every row above was re-checked against the code, and 14 more checks were added: 
 - JamSphere never receives audio. The page gets text back from the browser and sends it to `POST /api/parse-query` exactly like typed words. Only the chosen language (`en-IN` or `hi-IN`) is stored, in `localStorage` key `jamsphere.voiceLang`.
 - In Chrome and other Chromium browsers the audio goes to the browser vendor's speech service to be transcribed; that is stated on the Privacy page and in the About FAQ.
 
+## Offline support (feat/offline, December 2026)
+
+- **No CSP change.** The service worker is same-origin (`worker-src 'self' blob:` already allows it) and the manifest falls under `default-src 'self'`. Every security header in `_headers` is unchanged; `/sw.js` and `/manifest.webmanifest` only get `Cache-Control: no-cache`, so a fix or the kill switch (`docs/sw-kill.js`) reaches visitors on their next page load.
+- **What the worker stores** (Cache Storage, this device only): the built pages and files, four read-only API answers (`/api/places`, `/api/places/<id>`, `/api/interests`, `/api/site-photos`, at most 7 days old) and up to 60 same-origin images. Only GET, only readable 200s. Never POST, Ask, plans, Describe your day or Discover searches. Stated on the Privacy page and in the About FAQ.
+- **Cross-origin**: never intercepted, except the exact `VITE_API_BASE` origin read at build time, for those four GET paths. See `docs/offline.md`.
+
 ## How to re-check
 ```bash
 cd services/core-api && python -m pytest -q tests/test_security.py

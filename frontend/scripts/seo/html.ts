@@ -109,6 +109,15 @@ export function fillTemplate(template: string, head: Head, body: string, siteUrl
   return html
 }
 
+/**
+ * The built index.html with nothing prerendered and a noindex tag: the service worker's fallback for pages it has
+ * not stored (docs/offline.md). The app renders the right page from the address. Throws if the template changed.
+ */
+export function appShell(template: string): string {
+  if (!/<div id="root"><\/div>/.test(template) || !/\s*<\/head>/.test(template)) throw new Error('app shell: dist/index.html has no empty root or </head>; was index.html changed?')
+  return template.replace(/\s*<\/head>/, () => '\n    <meta name="robots" content="noindex" />\n  </head>')
+}
+
 const NAV = [
   ['/', 'Home'],
   ['/discover', 'Discover'],

@@ -5,6 +5,11 @@ import { describe, expect, it } from 'vitest'
 import { CATEGORY_FILL } from '../components/map/pins'
 
 const pub = (name: string) => readFileSync(join(__dirname, '../../public', name), 'utf8')
+/** Width and height from a PNG's IHDR chunk. */
+const pngSize = (src: string) => {
+  const b = readFileSync(join(__dirname, '../../public', src))
+  return [b.readUInt32BE(16), b.readUInt32BE(20)]
+}
 const rules = (text: string) => text.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
 
 describe('Cloudflare Pages files', () => {
@@ -47,6 +52,35 @@ describe('Cloudflare Pages files', () => {
     expect(block('/*')).toEqual(['Cache-Control: public, max-age=0, must-revalidate'])
     expect(block('/assets/*')).toEqual(['! Cache-Control', 'Cache-Control: public, max-age=31536000, immutable'])
     expect(lines.indexOf('/assets/*')).toBeGreaterThan(lines.lastIndexOf('/*')) // the detach must come after /*
+  })
+
+  it('_headers serves the service worker and the manifest with no-cache, after the /* rule', () => {
+    const lines = rules(pub('_headers'))
+    for (const path of ['/sw.js', '/manifest.webmanifest']) {
+      const at = lines.indexOf(path)
+      expect(at, path).toBeGreaterThan(lines.lastIndexOf('/*'))
+      expect(lines.slice(at + 1, at + 3), path).toEqual(['! Cache-Control', 'Cache-Control: no-cache'])
+    }
+  })
+
+  it('the manifest names JamSphere, starts at the root and lists only the PNG icons, at their real sizes', () => {
+    const m = JSON.parse(pub('manifest.webmanifest'))
+    expect(m).toMatchObject({ short_name: 'JamSphere', start_url: '/', scope: '/', display: 'standalone', background_color: '#F2EADA', theme_color: '#B5523B' })
+    expect(m.icons.map((i: { src: string }) => i.src)).toEqual(['/icon-192.png', '/icon-512.png'])
+    for (const icon of m.icons) expect(`${pngSize(icon.src).join('x')}`, icon.src).toBe(icon.sizes)
+  })
+
+  it('index.html links the SVG favicon, the 180px apple-touch-icon and the manifest', () => {
+    const html = readFileSync(join(__dirname, '../../index.html'), 'utf8')
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg" />')
+    expect(html).toContain('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />')
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest" />')
+    expect(pngSize('/apple-touch-icon.png')).toEqual([180, 180])
+    expect(readFileSync(join(__dirname, '../../public/favicon.svg'), 'utf8')).toMatch(/^<svg[^>]*viewBox="0 0 512 512"/)
+  })
+
+  it('no sw.js in public: the build writes it (a public/sw.js is the kill switch, see docs/offline.md)', () => {
+    expect(existsSync(join(__dirname, '../../public', 'sw.js'))).toBe(false)
   })
 
   it('security.txt names a contact, a future expiry and preferred languages', () => {

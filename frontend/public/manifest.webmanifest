@@ -1,0 +1,17 @@
+{
+  "name": "JamSphere: plan your day in Jamshedpur",
+  "short_name": "JamSphere",
+  "description": "Plan a realistic day in Jamshedpur: timed stops, auto fares and travel times between them.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "background_color": "#F2EADA",
+  "theme_color": "#B5523B",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" }
+  ]
+}

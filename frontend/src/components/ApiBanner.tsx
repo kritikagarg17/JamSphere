@@ -1,6 +1,7 @@
 import { CloudOff, Sunrise } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { api, reachability, waking } from '../lib/api'
+import { useOnline } from '../lib/online'
 import { ICON } from './icons'
 
 export const WAKING_MESSAGE = 'The server is waking up on free hosting. This can take a minute or two.'
@@ -19,6 +20,9 @@ const FLOAT = 'fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z
 export function ApiBanner({ check = () => api.health() }: { check?: () => Promise<unknown> }) {
   const reachable = useSyncExternalStore(reachability.subscribe, reachability.get)
   const isWaking = useSyncExternalStore(waking.subscribe, waking.get)
+  const online = useOnline()
+  // Offline, the slim offline strip says it all: the server is not asleep, the visitor has no connection.
+  if (!online) return null
   if (isWaking)
     return (
       <div role="status" className={`wake-in border border-leaf/25 bg-leaf-soft text-ink ${FLOAT}`}>

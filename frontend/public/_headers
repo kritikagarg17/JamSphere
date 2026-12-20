@@ -22,3 +22,13 @@
 /assets/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+
+# The service worker and the manifest are checked on every visit (docs/offline.md): a new sw.js must reach
+# visitors on their next page load, and a kill switch (docs/sw-kill.js) must never wait behind a cache.
+/sw.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  ! Cache-Control
+  Cache-Control: no-cache

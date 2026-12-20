@@ -7,7 +7,9 @@ import { defineConfig, devices } from '@playwright/test'
  * - a second core-api on 5051 pointed at a closed port (8059) behind Vite on 5181: ai-service stopped;
  * - a production build with MapTiler-style tile settings and the prerendered pages, served on 5182 the way Pages
  *   serves it (_headers with the Content-Security-Policy, _redirects, 404.html) in front of core-api 5050: the csp
- *   project, and the seo project, which reads the same build with JavaScript off.
+ *   project, and the seo project, which reads the same build with JavaScript off;
+ * - a second production build with its service worker, served the same way on 5183: the offline project, the only
+ *   one that allows service workers (every other project blocks them, so no test is ever answered from a cache).
  * Needs Python with services/core-api and services/ai-service requirements installed. Not run in CI yet.
  */
 const py = process.env.PYTHON ?? 'python'
@@ -41,7 +43,7 @@ export default defineConfig({
   reporter: [['list']],
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  use: { trace: 'off', screenshot: 'off', ...devices['Desktop Chrome'], channel: undefined },
+  use: { trace: 'off', screenshot: 'off', ...devices['Desktop Chrome'], channel: undefined, serviceWorkers: 'block' },
   webServer: [
     {
       command: `${py} -m uvicorn main:app --port 8050`,
@@ -70,11 +72,21 @@ export default defineConfig({
       reuseExistingServer: reuse,
       timeout: 120_000,
     },
+    {
+      // Same-origin API (VITE_API_BASE empty), the service worker written by scripts/build-sw.ts. offline.e2e.ts
+      // rewrites e2e/.offline-dist/sw.js to publish a "new version" and puts it back afterwards.
+      command: 'npx vite build --outDir e2e/.offline-dist --emptyOutDir --logLevel error && node scripts/prerender.ts e2e/.offline-dist && node scripts/build-sw.ts e2e/.offline-dist && node scripts/serve-dist.ts 5183 http://127.0.0.1:5050 e2e/.offline-dist',
+      url: 'http://127.0.0.1:5183',
+      env: { VITE_API_BASE: '' },
+      reuseExistingServer: reuse,
+      timeout: 120_000,
+    },
   ],
   projects: [
-    { name: 'stack', testIgnore: ['*no-ai*', '*csp*', '*seo*'], use: { baseURL: 'http://127.0.0.1:5180' } },
+    { name: 'stack', testIgnore: ['*no-ai*', '*csp*', '*seo*', '*offline*'], use: { baseURL: 'http://127.0.0.1:5180' } },
     { name: 'no-ai', testMatch: '*no-ai*.e2e.ts', use: { baseURL: 'http://127.0.0.1:5181' } },
     { name: 'csp', testMatch: '*csp*.e2e.ts', use: { baseURL: 'http://127.0.0.1:5182' } },
     { name: 'seo', testMatch: '*seo*.e2e.ts', use: { baseURL: 'http://127.0.0.1:5182', javaScriptEnabled: false } },
+    { name: 'offline', testMatch: '*offline*.e2e.ts', use: { baseURL: 'http://127.0.0.1:5183', serviceWorkers: 'allow' } },
   ],
 })

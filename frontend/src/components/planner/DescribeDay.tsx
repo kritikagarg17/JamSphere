@@ -4,6 +4,7 @@ import { useLocation } from 'react-router'
 import { ApiError, UNREACHABLE, type ApiClient, type ParseChip, type ParseResult } from '../../lib/api'
 import { applyChips, chipKey, DESCRIBE_MAX } from '../../lib/describe'
 import { readDescribe, writeDescribe } from '../../lib/historyEntry'
+import { DESCRIBE_OFFLINE, isOffline, useOnline } from '../../lib/online'
 import type { PlanForm } from '../../lib/planForm'
 import type { RecognizerCtor } from '../../lib/speech'
 import { ICON } from '../icons'
@@ -75,10 +76,12 @@ function Describe({ client, form, onApply, recognizer }: Props) {
   const id = useId()
   const hintId = `${id}-hint`
   const msgId = `${id}-msg`
+  const online = useOnline()
 
   async function read(e?: FormEvent, said?: string) {
     e?.preventDefault()
     const words = said ?? text
+    if (isOffline()) return
     if (!words.trim()) {
       setState({ kind: 'empty' })
       return
@@ -95,8 +98,9 @@ function Describe({ client, form, onApply, recognizer }: Props) {
       setState({ kind: 'done', result, removed: [] })
     } catch (err) {
       if ((err as Error)?.name === 'AbortError') return
-      const message =
-        err instanceof ApiError && err.status === 429
+      const message = isOffline()
+        ? DESCRIBE_OFFLINE
+        : err instanceof ApiError && err.status === 429
           ? 'That was a lot of sentences in a minute. Wait a moment, then try again; your words are kept.'
           : err instanceof ApiError && err.code === UNREACHABLE
             ? 'JamSphere cannot reach its server right now. Your words are kept; try again, or fill the form yourself.'
@@ -157,7 +161,7 @@ function Describe({ client, form, onApply, recognizer }: Props) {
         />
         <VoiceInput
           {...(recognizer !== undefined && { recognizer })}
-          disabled={state.kind === 'loading'}
+          disabled={state.kind === 'loading' || !online}
           onTranscript={(said) => {
             const t = said.slice(0, DESCRIBE_MAX)
             setText(t)
@@ -170,12 +174,18 @@ function Describe({ client, form, onApply, recognizer }: Props) {
           </p>
           <button
             type="submit"
-            disabled={state.kind === 'loading'}
+            disabled={state.kind === 'loading' || !online}
             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-leaf px-4 font-semibold text-white shadow-soft hover:bg-leaf-deep disabled:opacity-70"
           >
             {state.kind === 'loading' ? 'Reading…' : 'Read my words'}
           </button>
         </div>
+        {!online && (
+          <p role="status" className="flex items-center gap-2 text-sm font-medium text-ink">
+            <CloudOff {...ICON} size={16} className="shrink-0 text-signal" />
+            {DESCRIBE_OFFLINE}
+          </p>
+        )}
         {state.kind === 'empty' && (
           <p id={msgId} role="alert" className="text-sm text-signal">
             Type a few words about your day first, for example: hills and a lake, with friends, four hours.

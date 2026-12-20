@@ -14,11 +14,14 @@ import { App } from './App'
 import { preloadRoutes, routes } from './routes'
 import { wakeServer } from './lib/api'
 import { migrateStorage } from './lib/planSession'
+import { registerServiceWorker } from './lib/sw'
 
 // Free hosting sleeps when idle: start waking core-api (and, through it, ai-service) right away.
 wakeServer()
 // v1 kept the draft per tab and auto-saved plans under an old key: move both once.
 migrateStorage()
+// Offline support (docs/offline.md): production builds only, never the dev server or unit tests.
+if (import.meta.env.PROD) registerServiceWorker()
 
 // A deep link's page chunk loads first, with the prerendered page still on screen, so React never paints a fallback.
 // Home is in the main bundle and starts at once.
