@@ -1,12 +1,14 @@
 import { ChevronDown, CircleAlert, CloudOff, ExternalLink, Send } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router'
 import { Card } from '../components/Card'
 import { ASK_REPORT_HINT, ReportLink } from '../components/ReportLink'
 import { ICON } from '../components/icons'
 import { SketchPlaceholder } from '../components/SketchPlaceholder'
 import { ASK_EXAMPLES, ASK_MAX_CHARS } from '../content/ask'
+import { HISTORY_NOTE } from '../content/site'
 import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type AskNearNote, type AskNote, type AskResponse } from '../lib/api'
+import { readAsk, writeAsk } from '../lib/historyEntry'
 import { useReducedMotion } from '../lib/motion'
 import { Page } from './Page'
 
@@ -34,9 +36,20 @@ function links(note: AskNote) {
   return [...new Set(note.sources)].map((url, i) => ({ url, label: `Source ${i + 1}` }))
 }
 
+/** Which "Show full note" panels and which "Closest topics" button are open: kept with the answer in this tab's history. */
+interface PanelState {
+  full: string[]
+  toggleFull: (key: string) => void
+  near: string | null
+  setNear: (id: string | null) => void
+}
+const Panels = createContext<PanelState>({ full: [], toggleFull: () => {}, near: null, setNear: () => {} })
+
 /** "Show full note": the whole note as written, one tap away from the short answer. */
-function FullNote({ note, always = false }: { note: AskNote; always?: boolean }) {
-  const [open, setOpen] = useState(false)
+function FullNote({ note, always = false, slot }: { note: AskNote; always?: boolean; slot: string }) {
+  const panels = useContext(Panels)
+  const key = `${slot}:${note.id}`
+  const open = panels.full.includes(key)
   const id = useId()
   if (!always && (note.excerpt || note.text) === note.text) return null
   return (
@@ -45,7 +58,7 @@ function FullNote({ note, always = false }: { note: AskNote; always?: boolean })
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => panels.toggleFull(key)}
         className="inline-flex min-h-11 w-fit items-center gap-1 rounded-xl text-sm font-medium text-leaf-deep underline decoration-leaf/40 underline-offset-4 hover:decoration-leaf focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf"
       >
         {open ? 'Hide full note' : 'Show full note'}
@@ -141,7 +154,7 @@ export const NEAR_HEADING = 'Closest topics we have notes on'
 /** No note answers the question, but a few came close: one button per topic, each opening that note's own short
  * answer (verbatim). Says plainly that these are not an answer to what was asked. */
 function NearTopics({ near }: { near: AskNearNote[] }) {
-  const [open, setOpen] = useState<string | null>(null)
+  const { near: open, setNear } = useContext(Panels)
   const headingId = useId()
   const panelId = useId()
   const shown = near.find((n) => n.id === open)
@@ -158,7 +171,7 @@ function NearTopics({ near }: { near: AskNearNote[] }) {
               type="button"
               aria-expanded={open === n.id}
               aria-controls={panelId}
-              onClick={() => setOpen((v) => (v === n.id ? null : n.id))}
+              onClick={() => setNear(open === n.id ? null : n.id)}
               className={`min-h-11 rounded-full border px-4 py-2 text-sm font-medium ${
                 open === n.id ? 'border-leaf bg-leaf text-white' : 'border-leaf/30 bg-leaf-soft text-leaf-deep hover:border-leaf'
               }`}
@@ -174,7 +187,7 @@ function NearTopics({ near }: { near: AskNearNote[] }) {
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">From our note on {shown.label}</p>
             <p className="text-ink">{shown.excerpt || shown.text}</p>
             <NoteMeta note={shown} />
-            <FullNote note={shown} />
+            <FullNote note={shown} slot="near" />
           </div>
         )}
       </div>
@@ -246,14 +259,14 @@ function Answer({ status }: { status: Status }) {
           {data.ai.used ? 'AI-assisted wording of our note, checked against it' : 'From our notes, as written'}
         </p>
         <NoteMeta note={top} />
-        <FullNote note={top} always={data.ai.used} />
+        <FullNote note={top} always={data.ai.used} slot="top" />
       </div>
       {more.map((note) => (
         <div key={note.id} className="flex flex-col gap-3 rounded-2xl border border-sepia/15 bg-white p-4">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-sepia">Also in our notes</p>
           <p className="text-ink">{note.excerpt || note.text}</p>
           <NoteMeta note={note} />
-          <FullNote note={note} />
+          <FullNote note={note} slot="more" />
         </div>
       ))}
       <AskReport question={status.question} />
@@ -263,8 +276,25 @@ function Answer({ status }: { status: Status }) {
 
 /** Ask about Jamshedpur: answers only from our checked notes (services/core-api/data/local_notes.csv). */
 export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }) {
-  const [question, setQuestion] = useState('')
-  const [status, setStatus] = useState<Status>({ kind: 'idle' })
+  // A new history entry for /ask (for example the nav link while on /ask) starts from what that entry holds.
+  const { key } = useLocation()
+  return <AskPage key={key} client={client} />
+}
+
+/** The last answer this history entry holds, read once: Back, Forward and reload show it without asking again. */
+function restore() {
+  const e = readAsk(ASK_MAX_CHARS)
+  return e && { input: e.input, status: { kind: 'done', question: e.question, data: e.data } as Status, full: e.full, near: e.near }
+}
+
+function AskPage({ client }: { client: Pick<ApiClient, 'ask'> }) {
+  const [restored] = useState(restore)
+  const [question, setQuestion] = useState(restored?.input ?? '')
+  const [status, setStatus] = useState<Status>(restored?.status ?? { kind: 'idle' })
+  const [asked, setAsked] = useState(restored?.input ?? '')
+  const [full, setFull] = useState<string[]>(restored?.full ?? [])
+  const [near, setNear] = useState<string | null>(restored?.near ?? null)
+  const fromHistory = useRef(restored !== null)
   const inputId = useId()
   const hintId = useId()
   const ctl = useRef<AbortController | null>(null)
@@ -274,8 +304,13 @@ export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }
 
   useEffect(() => () => ctl.current?.abort(), [])
   // On a phone the answer sits below the examples: bring it into view once it arrives.
+  // A restored answer is not new: the router puts the scroll back where it was.
   useEffect(() => {
     if (status.kind !== 'done' && status.kind !== 'failed') return
+    if (fromHistory.current) {
+      fromHistory.current = false
+      return
+    }
     const el = answerRef.current
     if (!el || typeof el.scrollIntoView !== 'function') return
     const r = el.getBoundingClientRect()
@@ -288,6 +323,11 @@ export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }
     ctl.current?.abort()
     const c = new AbortController()
     ctl.current = c
+    // The new question replaces the stored one at once: a failed or rate-limited ask leaves nothing behind.
+    writeAsk(null)
+    setAsked(text)
+    setFull([])
+    setNear(null)
     setStatus({ kind: 'loading', question: q })
     try {
       const data = await client.ask(q, c.signal)
@@ -296,6 +336,18 @@ export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }
       if ((e as Error)?.name === 'AbortError' || c.signal.aborted) return
       setStatus({ kind: 'failed', question: q, message: failure(e) })
     }
+  }
+
+  // Only a finished answer is kept, with the panels as they are now.
+  useEffect(() => {
+    if (status.kind === 'done') writeAsk({ input: asked, question: status.question, data: status.data, full, near })
+  }, [status, asked, full, near])
+
+  const panels: PanelState = {
+    full,
+    toggleFull: (k) => setFull((f) => (f.includes(k) ? f.filter((x) => x !== k) : [...f, k])),
+    near,
+    setNear,
   }
 
   function onSubmit(e: FormEvent) {
@@ -336,7 +388,7 @@ export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }
               </button>
             </div>
             <p id={hintId} className="font-mono text-xs text-sepia">
-              English, Hindi or Hinglish, up to {ASK_MAX_CHARS} characters. Not stored.
+              English, Hindi or Hinglish, up to {ASK_MAX_CHARS} characters. Not stored on our servers.
             </p>
             {left <= 40 && (
               <p aria-live="polite" className="font-mono text-xs text-sepia">
@@ -365,7 +417,7 @@ export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }
             </ul>
           </div>
           <p className="text-sm text-sepia">
-            Answers come only from our notes, never from the open web. JamSphere does not store or log your question.{' '}
+            Answers come only from our notes, never from the open web. JamSphere does not store or log your question. {HISTORY_NOTE}{' '}
             <Link to="/privacy" className="text-leaf-deep underline underline-offset-4">Privacy</Link>
           </p>
         </Card>
@@ -374,7 +426,9 @@ export function Ask({ client = defaultApi }: { client?: Pick<ApiClient, 'ask'> }
             Answer
           </h2>
           <div aria-live="polite">
-            <Answer status={status} />
+            <Panels.Provider value={panels}>
+              <Answer status={status} />
+            </Panels.Provider>
           </div>
         </Card>
       </div>

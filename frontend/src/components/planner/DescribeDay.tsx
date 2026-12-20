@@ -1,7 +1,9 @@
 import { Check, CloudOff, MessageSquareText, X } from 'lucide-react'
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useLocation } from 'react-router'
 import { ApiError, UNREACHABLE, type ApiClient, type ParseChip, type ParseResult } from '../../lib/api'
 import { applyChips, chipKey, DESCRIBE_MAX } from '../../lib/describe'
+import { readDescribe, writeDescribe } from '../../lib/historyEntry'
 import type { PlanForm } from '../../lib/planForm'
 import type { RecognizerCtor } from '../../lib/speech'
 import { ICON } from '../icons'
@@ -44,20 +46,31 @@ function Words({ title, items }: { title: string; items: { word: string; lang: s
  * "Describe your day": a sentence in English, Hindi or Hinglish becomes editable chips through
  * POST /api/parse-query, and only fills the form when the visitor says so. It never builds the plan itself.
  */
-export function DescribeDay({
-  client,
-  form,
-  onApply,
-  recognizer,
-}: {
+interface Props {
   client: Pick<ApiClient, 'parseQuery'>
   form: PlanForm
   onApply: (next: PlanForm, summary: string) => void
   /** Speech recognizer for the microphone; defaults to the browser's own. Tests pass a fake. */
   recognizer?: RecognizerCtor | null
-}) {
-  const [text, setText] = useState('')
-  const [state, setState] = useState<State>({ kind: 'idle' })
+}
+
+export function DescribeDay(props: Props) {
+  // Each history entry of /plan starts from what that entry holds.
+  const { key } = useLocation()
+  return <Describe key={key} {...props} />
+}
+
+/** The last reading this history entry holds (Back, Forward, reload): shown again without calling the server. */
+function restore() {
+  const e = readDescribe(DESCRIBE_MAX)
+  return e && { text: e.text, state: { kind: 'done', result: e.result, removed: e.removed } as State }
+}
+
+function Describe({ client, form, onApply, recognizer }: Props) {
+  const [restored] = useState(restore)
+  const [text, setText] = useState(restored?.text ?? '')
+  const [state, setState] = useState<State>(restored?.state ?? { kind: 'idle' })
+  const [read_, setRead] = useState(restored?.text ?? '')
   const inflight = useRef<AbortController | null>(null)
   const id = useId()
   const hintId = `${id}-hint`
@@ -73,6 +86,9 @@ export function DescribeDay({
     inflight.current?.abort()
     const ctl = new AbortController()
     inflight.current = ctl
+    // New words replace the kept reading at once: a failed or rate-limited reading leaves nothing behind.
+    writeDescribe(null)
+    setRead(words)
     setState({ kind: 'loading' })
     try {
       const result = await client.parseQuery(words, ctl.signal)
@@ -88,6 +104,11 @@ export function DescribeDay({
       setState({ kind: 'failed', message })
     }
   }
+
+  // Only a finished reading is kept, with the chips the visitor took off.
+  useEffect(() => {
+    if (state.kind === 'done') writeDescribe({ text: read_, result: state.result, removed: state.removed })
+  }, [state, read_])
 
   const done = state.kind === 'done' ? state : null
   const kept: ParseChip[] = done ? done.result.chips.filter((c) => !done.removed.includes(chipKey(c))) : []
