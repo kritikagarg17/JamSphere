@@ -54,6 +54,8 @@ visitor presses it. Then the new worker takes over, deletes the old caches and t
 - Saved plans and the latest plan use the existing storage (`lib/savedPlans.ts`, `lib/planSession.ts`), and Ask
   and Describe your day keep their last answer in the tab's history entry (`lib/historyEntry.ts`). The worker's
   caches are the only new storage; Privacy and the About FAQ say so (`OFFLINE_NOTE` in `content/site.ts`).
+- A share link keeps the day it was made for, even once that day has passed: core-api refuses past days only for
+  new plans, never for a shared plan (`place_ids`), so an old link still opens instead of failing.
 - Detection is the browser's own `navigator.onLine`. A connection that is up but very slow is covered by the
   3-second fallbacks above, not by the banner.
 

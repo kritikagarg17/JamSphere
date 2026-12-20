@@ -75,8 +75,9 @@ def validate_request(body, zones, today=None):
         day = None
     if day is None:
         raise _bad("date", "must be a date as YYYY-MM-DD")
-    # A new plan cannot be for a day that has passed. A shared plan (place_ids) keeps the day it was made for,
-    # so an old share link still opens.
+    # A new plan cannot be for a day that has passed. A shared plan (place_ids) is exempt on purpose: its link
+    # carries the day it was made for, and refusing that day would turn every share link older than a day into
+    # "This plan link does not work". Re-timing named places for a past weekday is harmless.
     first = today or ist_today()
     if day < first and body.get("place_ids") is None:
         raise _bad("date", f"{day.isoformat()} has already passed in India; pick today ({first.isoformat()}) or later")
