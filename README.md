@@ -1,15 +1,79 @@
 # JamSphere
 
-A day planner for visitors to Jamshedpur, India. Tell it how much time you have, who you are with, and what you like, and it builds a realistic, timed itinerary with travel times and fare ranges.
+A day planner for visitors from outside Jamshedpur, India, who have one or two days in the city. Say how much time you have, who you are with and what you like; get a timed plan with travel times, fare ranges and a reason for each stop.
 
-> Status: live, Sprint 4 next. See `docs/backlog.md`.
+**Live:** [jamsphere-jamshedpur.pages.dev](https://jamsphere-jamshedpur.pages.dev). The servers run on free hosting and sleep when idle, so the first load can take a minute or two.
 
-## Live demo
-**[jamsphere-jamshedpur.pages.dev](https://jamsphere-jamshedpur.pages.dev)**
+![Plan my day at desktop width: the "Your day" form on the left set to Monday 21 Dec 2026, 10:00 to 19:00 from Tatanagar Station; a map of Jamshedpur with a dotted blue route through four numbered yellow pins; and the timeline, which starts with a reserved auto (20-36 min, ₹150-210) to Bhatia Park, marked Spot-checked, with a "Why this stop" line](docs/images/readme-plan.png)
 
-It runs on free hosting (Cloudflare Pages, and two Render free services that sleep after 15 minutes idle). The first plan after a quiet spell can take a minute or two while the servers wake; the site says so and retries on its own.
+## What it does
+- **Plan my day:** pick a date, hours, start area, group and interests, and get a timed route that fits opening hours, visit lengths and travel time, with a lunch stop on days over six hours.
+- **Describe your day:** type a sentence in English, Hindi or Hinglish, or say it aloud, and it fills in the form.
+- **Ask:** questions about getting here, seasons, festivals, hospitals and emergencies, answered only from 18 hand-checked notes with their sources and checked date, or "I don't have a note on that."
+- **Save and share:** keep plans on the device, share one by link, download or print it.
+- **Offline and install:** after a first visit, saved plans and the pages and places already seen open without a connection; the site can be installed as an app.
+- **Report a problem:** place pages, Ask answers and the footer link to a short feedback form.
 
-Screens captured by `npm run e2e` at 375px and 1280px; all 20 are in `docs/screenshots/`. Sprint 3 review: `docs/sprint-3-review.md`.
+## How the AI parts work
+- **Recommender** (ai-service, scikit-learn): TF-IDF over each place's tags, category and description, matched against the chosen interests and group. If ai-service is asleep, slow (4 s timeout) or returns something wrong, core-api ranks with a keyword baseline and the plan says "Basic ranking used (AI service unavailable)".
+- **Planner** (core-api, no ML): exact search over the best 8 ranked places for an order that fits opening hours, visit lengths and a 12-zone travel matrix, then the trip back. "Why this stop" lines are written from the place data.
+- **Query parser** (core-api): rule-based word lists, no model. Voice uses the browser's own speech recognition and feeds the same parser.
+- **Ask** (core-api): word matching first (TF-IDF weights, stemming, a 1591-row English/Hindi/Hinglish term list in `chat_terms.csv`). Only when that finds nothing is the question embedded with bge-m3 on Cloudflare Workers AI and compared with stored note vectors. The answer is the note's own sentences as written. An optional LLM rewrite exists and is off (`LLM_ENABLED=false` in `render.yaml`).
+- **Hosting cost:** runs on free tiers (Cloudflare Pages, Render free web services, Cloudflare Workers Free plan); embedding calls are capped at 500 a day (`EMBED_DAILY_CAP`). See [`docs/deploy.md`](docs/deploy.md).
+
+## Honest numbers
+Ask figures are copied from [`docs/sprint-4-eval.md`](docs/sprint-4-eval.md); the "measured" column comes from `docs/ask.md`.
+
+| What | Set | Result | Measured |
+|---|---|---|---|
+| Ask, hybrid | frozen half of a 627-question set (234 answerable, 79 must get no note), not used for tuning, written by Claude Code | recall 74.8%, wrong note 1.3%, false answers 2.5% | before PR 50 |
+| Ask, words only | the same frozen half | recall 68.4%, wrong note not re-measured after PR 50, false answers 1.3% | after PR 50 |
+| Ask, older sets | 40 tuned, fresh set 1 (26), fresh set 2 (15); all were tuned on, so optimistic | 40/40, 26/26, 15/15, 0 false answers | Sprint 4 |
+| Plan hallucination harness | 100 seeded cases, each run with ai-service up, stopped, and with a fake lying LLM | 0 plan violations in 297 plans; 382 of 382 injected lies caught; 0 of 291 faithful rewrites rejected | Sprint 4 |
+| Ask hallucination harness | 25 answered questions, 13 lie types | 325 of 325 lies caught; 0 of 25 faithful rewrites rejected | Sprint 4 |
+| PageSpeed Insights, mobile (`docs/sprint-5-review.md`) | Home | Performance 99, Accessibility 100, Best Practices 100, SEO 100; LCP 2.0 s, CLS 0.023 | after PR 52 |
+| | Plan my day | Performance 99, Accessibility 100, Best Practices 96, SEO 100 | after PR 52 |
+
+The harness tests our validator against lies we wrote, not a real model's. Real visitor testing is in progress ([`docs/user-testing.md`](docs/user-testing.md)); there are no visitor results yet.
+
+## Limits
+- **Ask misses:** about 1 in 4 answerable questions gets no note (hybrid recall 74.8% on the frozen half). Hinglish phrasing the term list does not know misses too, for example "ranchi ke liye bus kahan se milegi" gets no note instead of the Ranchi bus note.
+- **Place data:** of 131 places, 34 are spot-checked, 97 unverified and 0 visited (counted from the `verification` field of `services/core-api/data/places.json` with a short Python script). Every place shows its status.
+- **Fares and travel times** are approximate ranges between 12 zones, not door to door; some are marked estimated.
+- **Photos** are not the author's: all 15 are Creative Commons photos, shown with credit and licence (`place_media.csv`).
+- **Free hosting** sleeps after 15 minutes idle. The first plan after a sleep can use the basic ranking, because ai-service wakes more slowly than core-api; the page labels it.
+- **Playwright** end-to-end tests run locally, not in CI.
+
+## Architecture
+```mermaid
+flowchart LR
+  B[Visitor's browser] -->|pages, offline cache| P[Cloudflare Pages<br/>React frontend + service worker]
+  B -->|/api| C[core-api on Render<br/>Flask: places, planner, query parser, Ask]
+  C -->|rank places, 4 s timeout| A[ai-service on Render<br/>FastAPI: TF-IDF recommender,<br/>optional LLM wording, off]
+  C -->|embed a question only when<br/>word matching finds nothing| W[Cloudflare Workers AI<br/>bge-m3 embeddings]
+  B -->|Report link opens| F[Google Form] --> S[Google Sheet<br/>weekly digest by email]
+```
+
+## How it was built
+Built by Kritika Garg in short Agile sprints, with Claude Code as the coding assistant. One story per branch and pull request; CI runs on every PR (place validator, core-api and ai-service tests, hallucination harness, dependency audits, frontend lint, build and unit tests).
+
+| Sprint | Theme | Tag |
+|---|---|---|
+| 0 | Foundation | `v0.1.0-sprint0` |
+| 1 | Data and API | `v0.2.0-sprint1` |
+| 2 | Brain: ranking and planner | `v0.3.0-sprint2` |
+| 3 | Face: screens and maps | `v0.4.0-sprint3` |
+| 4 | AI layer and Ask | `v0.5.0-sprint4` |
+| 5 | Trust and PWA | `v0.6.0-sprint5` |
+| 6 | Proof: evaluation and visitor testing | in progress, no tag yet |
+
+Plans and reviews: [`docs/backlog.md`](docs/backlog.md), [`docs/scenarios.md`](docs/scenarios.md), [Sprint 1](docs/sprint-1-review.md), [Sprint 2](docs/sprint-2-review.md), [Sprint 3](docs/sprint-3-review.md), [Sprint 4](docs/sprint-4-eval.md), [Sprint 5](docs/sprint-5-review.md).
+
+## Contact
+Spotted a mistake? Use the [feedback form](https://docs.google.com/forms/d/e/1FAIpQLSdd2Metnk9UeZ8N_b9A414mJu-OHjglD-lyG8GItx2zTAK3Xg/viewform) or open a [GitHub issue](https://github.com/kritikagarg17/jamsphere/issues).
+
+## Screens
+Screens captured by `npm run e2e` at 375px and 1280px; 28 are in `docs/screenshots/`. The six below were regenerated on 20 Dec 2026. Sprint 3 review: `docs/sprint-3-review.md`.
 
 | Home | Plan my day |
 |---|---|
@@ -19,19 +83,19 @@ Screens captured by `npm run e2e` at 375px and 1280px; all 20 are in `docs/scree
 | **Story 3D** | **Place page (phone)** |
 | <img src="docs/screenshots/story-3d-1280.png" alt="Story 3D: a curved gallery walk with six framed chapters on how the city came to be" width="420"> | <img src="docs/screenshots/place-375.png" alt="Place page on a phone: photo with credit, practical facts, sources and the verification postmark" width="200"> |
 
+# Developer reference
+
+> Status: live. Sprints 0 to 5 are closed; Sprint 6 (evaluation and visitor testing) is in progress. See `docs/backlog.md`.
+
 ## Why
 Visitors to Jamshedpur usually have a few free hours, not a free week. Existing tools list places but do not plan around opening hours, travel time, season, or who is travelling.
 
-## Architecture
-```
-frontend (React + Vite)
-      |
-      v
-core-api (Flask)  ---- timeout + fallback ---->  ai-service (FastAPI)
- places, optimizer,                               recommender, LLM explanations,
- reports, admin, DB                               RAG chat
-```
-`core-api` works without `ai-service`. If the AI service is down, planning still returns a valid itinerary. Every stop's "Why this stop" reason is then written from the place data, which is also the default. Optional AI wording is off unless `LLM_ENABLED` is true (`docs/ai-layer.md`). Ranking uses the TF-IDF recommender in ai-service and falls back to the keyword baseline (`docs/ranking.md`).
+## Services
+- **frontend** (React, Vite, Tailwind) on Cloudflare Pages, with a service worker for offline use.
+- **core-api** (Flask): places, travel, the planner, the itinerary pipeline, the query parser, Ask (`chat/`), story and site photos.
+- **ai-service** (FastAPI): the TF-IDF recommender (`/recommend`) and the optional LLM wording for plan reasons (`/explain`) and Ask (`/chat/rewrite`), both off unless `LLM_ENABLED` is true.
+
+`core-api` works without `ai-service`. If ai-service is down, planning still returns a valid itinerary ranked by the keyword baseline (`docs/ranking.md`), and Ask is unaffected because it runs in core-api. Every stop's "Why this stop" reason is written from the place data, which is also the default; see `docs/ai-layer.md`.
 
 ## Quick start
 ```bash
@@ -63,7 +127,7 @@ React, Vite, TypeScript and Tailwind in `frontend/`, styled by `docs/design-brie
 ```bash
 cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /health proxied to core-api
 ```
-- Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/story`, `/story/:chapter_id`, `/saved`, `/saved/:id`, `/share`; anything else shows the 404 page (status 404 in production). Each public route is also prerendered at build time so it reads without JavaScript; see `docs/seo.md`.
+- Routes: `/`, `/discover`, `/places/:id`, `/plan`, `/ask`, `/story`, `/story/:chapter_id`, `/saved`, `/saved/:id`, `/share`, `/about`, `/privacy`; anything else shows the 404 page (status 404 in production). Each public route is also prerendered at build time so it reads without JavaScript; see `docs/seo.md`.
 - `src/lib/api.ts` is the typed client for places, zones, travel and itinerary. Errors arrive as `ApiError` with the server's `code`; when core-api cannot be reached a banner says so.
 - `src/lib/features.ts` holds feature flags (`whyThisStop`, `chat`, `report`, `share`, `map`); their slots render only when on.
 - Search: the nav field and the Discover field show results as you type (250 ms debounce) through `GET /api/places?q=`. Press `/` anywhere to focus search.
@@ -80,17 +144,21 @@ cd frontend && npm ci && npm run dev    # http://localhost:5173, /api and /healt
 - Place detail shows photos with their credit line, or a pen sketch when there are none, plus the sourced story parts and the Last verified postmark.
 - Colour tokens live in `src/design/tokens.ts` and `src/index.css`. `npm run contrast` rewrites `docs/contrast.md`, and a test fails if a used pair drops below WCAG AA.
 - Fonts are self-hosted with @fontsource; nothing loads from a font CDN.
+- **Offline and install:** a hand-written service worker (`frontend/scripts/sw/sw.js`, built into `dist/sw.js` by `scripts/build-sw.ts`, registered only in production builds) precaches the prerendered pages and hashed assets, keeps the last copy of four read-only GET API paths for up to 7 days, and never caches Ask, itinerary or parse-query requests. `manifest.webmanifest` makes the site installable. See [`docs/offline.md`](docs/offline.md).
+- **Back button:** Ask and Describe your day keep their last finished answer in the tab's history entry (`src/lib/historyEntry.ts`), so Back restores it without a new API call.
+- **Reports:** the Report and Send feedback links open one Google Form, pre-filled with the page or question (`src/config/reportForm.ts`); JamSphere sends nothing itself. Answers go to a Google Sheet, and an Apps Script (`scripts/google/weekly_report_digest.gs`, tested in CI) emails a weekly digest. See [`docs/reports.md`](docs/reports.md).
 - Photos with text printed into the file (only `jamshedpur-hero.jpg`, the steel city) are cropped on display by `PRINTED_TEXT_CROP` in `src/lib/media.ts`, in the Gallery, the 3D frames and the chapter and place pages. The credit and licence stay visible and the file is never edited.
 
 ### End-to-end and screenshot tests
-Playwright (`frontend/e2e/`, `frontend/playwright.config.ts`) runs locally, not in CI yet. It starts its own servers on separate ports, so a dev server on 5173 or 5000 is left alone: ai-service on 8050, core-api on 5050 (JSON data) behind Vite on 5180, and a second core-api on 5051 pointed at a closed port (ai-service stopped) behind Vite on 5181. You need Python with both services' requirements installed and Chromium for Playwright (`npx playwright install chromium` once, if it is not already on the machine).
+Playwright (`frontend/e2e/`, `frontend/playwright.config.ts`) runs locally, not in CI yet. It starts its own servers on separate ports, so a dev server on 5173 or 5000 is left alone: ai-service on 8050, core-api on 5050 (JSON data) behind Vite on 5180, a second core-api on 5051 pointed at a closed port (ai-service stopped) behind Vite on 5181, and production builds on 5182 (`csp`, `seo` projects) and 5183 (`offline` project, the only one with service workers allowed). You need Python with both services' requirements installed and Chromium for Playwright (`npx playwright install chromium` once, if it is not already on the machine).
 ```bash
-cd frontend && npm run e2e                     # all 18 tests, about a minute
+cd frontend && npm run e2e                     # all 91 tests, about 6 minutes
 cd frontend && npm run e2e -- -g "375px"       # only the phone screens
 cd frontend && PYTHON=python3 npm run e2e      # if python is not on PATH as "python"
 ```
 - `screens.e2e.ts` opens Home, Discover, a place page, Plan my day with a generated plan, Story in 3D, Gallery and List, and a chapter page, at 375px and 1280px. It writes full-page screenshots to `docs/screenshots/` and fails on serious or critical axe (WCAG 2.2 AA) violations, sideways scroll, any control under 44×44px, or console errors.
 - `plan.e2e.ts` plans a day through the UI against core-api and ai-service. `plan-no-ai.e2e.ts` does the same with ai-service stopped and checks for "Basic ranking used (AI service unavailable)".
+- The other files cover Ask (`ask`, `ask-no-ai`), Describe your day and voice, interest chips, the lunch stop, Why this stop (with and without ai-service), restoring the latest plan, Back-button history (`back`), report links, the Content Security Policy, prerendered pages without JavaScript (`seo`) and offline use (`offline`).
 
 ## Data
 All place data lives in `services/core-api/data/places.json`. Each place carries `verification`, `last_verified` and `verified_source`. For a Spot-checked or Visited place, `verified_source` is the source it was checked against and the app labels it "Source"; for an Unverified place it is only where the details were first gathered, labelled "Details first gathered from". Run `python validate_places.py` before committing data changes.
@@ -127,7 +195,7 @@ Every place in both endpoints also carries `photos` (a list, empty when none) an
 
 `POST /api/parse-query` with `{"text": "..."}` reads a visitor's sentence (English, Hindi, Hinglish) into planner form fields with rule-based matching, no LLM: what it understood as chips, what the visitor said no to, and the words it skipped. Never logged or stored; 10/min per IP; first 300 characters. The Plan page's "Describe your day" box uses it and only fills the form. Visitors can also speak (English or Hindi) through the browser's own speech recognition; the transcript goes through the same parser. See `docs/query-parser.md`.
 
-`POST /api/ask` with `{"question": "..."}` (English, Hindi, Hinglish; at most 200 characters; 6/min per IP; never logged or stored) answers only from the hand-checked notes in `data/local_notes.csv`: the matching note as written, its sources, its checked date and a caution when it can change, or exactly "I don't have a note on that." Retrieval is TF-IDF in core-api, so it works with ai-service down; optional AI wording (`LLM_ENABLED`) sees only the note, never the question. The `/ask` page uses it. See `docs/ask.md`.
+`POST /api/ask` with `{"question": "..."}` (English, Hindi, Hinglish; at most 200 characters; 6/min per IP; never logged or stored) answers only from the hand-checked notes in `data/local_notes.csv`: the matching note as written, its sources, its checked date and a caution when it can change, or exactly "I don't have a note on that." Retrieval runs in core-api, so it works with ai-service down: word matching first (TF-IDF weights over the notes, `chat/retrieve.py`), then, only when that finds nothing and `EMBEDDINGS_ENABLED` is true, bge-m3 embeddings from Cloudflare Workers AI compared with `data/note_vectors.json` (`chat/semantic.py`); optional AI wording (`LLM_ENABLED`) sees only the note, never the question. The `/ask` page uses it. See `docs/ask.md`.
 
 `GET /api/interests` returns `{count, interests: [{id, label, places}]}`: the planner's interest words (`ranking/interests.py`, the only list) with how many places each matches by tags, category or description, the fields both rankers read, with the same plural rule. `event_based` places are not counted, as the rankers skip them; words with no places are left out. Sorted by `places`, then `label`. Computed once and kept in memory. Any query parameter is a 400 `invalid_parameter`; the usual 120/min limit applies.
 
@@ -156,7 +224,7 @@ curl "http://localhost:5000/api/places?season=jun&exclude_avoid_season=true"
 curl "http://localhost:5000/api/places?open_at=2026-12-20T07:00"
 # include_irregular: also keep exterior_only and event_based places
 curl "http://localhost:5000/api/places?open_at=2026-12-20T07:00&include_irregular=true"
-# q: text search on name, tags, description
+# q: keyword search on name, area, tags, category and aliases
 curl "http://localhost:5000/api/places?q=lake"
 # verification
 curl "http://localhost:5000/api/places?verification=spot-checked"
@@ -228,6 +296,3 @@ To also run the storage tests against real MySQL, point `MYSQL_TEST_URL` at a sp
 ```bash
 cd services/core-api && MYSQL_TEST_URL="mysql+pymysql://user:pass@127.0.0.1:3306/jamsphere_test?charset=utf8mb4" python -m pytest -q tests/test_mysql_storage.py
 ```
-
-## Honest limitations
-Filled in during Sprint 6 (fares are approximate, data is verified at a point in time, and so on).

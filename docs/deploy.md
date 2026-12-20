@@ -33,6 +33,7 @@ The sections below are the full step-by-step for a fresh setup.
 - core-api waits at most `AI_TIMEOUT_S` (4 s) for ai-service. If ai-service is asleep, the plan uses the basic ranking with the usual note, and core-api wakes ai-service in the background (one ping at a time, at most once every 30 s) so the next plan can use it.
 - Render's free hours are shared across the workspace. Two services awake all month use more than the allowance, so let them sleep. Do not add an uptime pinger.
 - Memory is 512 MB, so gunicorn runs 1 worker with 2 threads and a 60 s timeout.
+- Ask embeddings use Cloudflare Workers AI on the Workers Free plan, capped at `EMBED_DAILY_CAP` 500 calls a day in `render.yaml`; the Cloudflare account must stay on the free plan.
 
 ## 1. Render: core-api and ai-service
 1. Push the branch you deploy (normally `main`) to GitHub.
