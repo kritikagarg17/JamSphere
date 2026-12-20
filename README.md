@@ -262,7 +262,7 @@ If you edit `area_zone_map.csv` in Excel, save as CSV UTF-8 and use zone names e
 
 | field | required | meaning |
 |---|---|---|
-| `date` | yes | `YYYY-MM-DD`; sets the weekday for opening hours and the month for `avoid_season` |
+| `date` | yes | `YYYY-MM-DD`, today or later in India time (a past day is a 400; a shared plan with `place_ids` keeps its day); sets the weekday for opening hours and the month for `avoid_season` |
 | `start_time`, `end_time` | yes | `HH:MM`, end after start |
 | `start_zone` | yes | a zone from `GET /api/zones`; the trip starts and ends here |
 | `group` | yes | one or more of `kids`, `seniors`, `couple`, `friends`, `solo` |

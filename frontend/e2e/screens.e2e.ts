@@ -64,7 +64,7 @@ for (const vp of WIDTHS) {
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
       await page.goto('/ask')
       await page.getByRole('button', { name: 'What are the zoo timings?' }).click()
-      await expect(page.getByText('checked 19 Dec 2026').first()).toBeVisible()
+      await expect(page.getByText('checked 20 Dec 2026').first()).toBeVisible()
       await settle(page)
       await shot(page, 'ask', vp.width)
       await expectNoHorizontalScroll(page)

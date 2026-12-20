@@ -1,6 +1,7 @@
 """S2-5: POST /api/itinerary. Hard filters, then ranking (baseline fallback), then the optimizer."""
 import json
 import socket
+from datetime import timedelta
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -13,12 +14,22 @@ from app import create_app  # noqa: E402
 from places.repository import InMemoryPlaceRepository  # noqa: E402
 from ranking import filtered_counts  # noqa: E402
 from travel import load_travel_matrix  # noqa: E402
+from itinerary.validate import ist_today  # noqa: E402
 
 M = load_travel_matrix()
 BN, SJ = "Bistupur & Northern Town", "Sakchi & Jubilee Park"
 AREAS = {"Bistupur": BN, "Sakchi": SJ}
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-WED = "2026-12-16"
+
+
+def next_weekday(weekday):
+    """The next date (today included, India time) on this weekday (0 = Monday): plans cannot be for a past day."""
+    today = ist_today()
+    return (today + timedelta(days=(weekday - today.weekday()) % 7)).isoformat()
+
+
+WED = next_weekday(2)
+SAT = next_weekday(5)
 
 
 def dead_url():
@@ -226,7 +237,7 @@ def test_end_to_end_real_data_ai_service_stopped():
     app.config["AI_SERVICE_URL"] = dead_url()
     app.config["AI_TIMEOUT_S"] = 0.5
     r = app.test_client().post("/api/itinerary", json={
-        "date": "2026-12-19", "start_time": "09:00", "end_time": "18:00",
+        "date": SAT, "start_time": "09:00", "end_time": "18:00",
         "start_zone": "Tatanagar Station", "group": ["couple"], "interests": ["heritage", "nature", "food"],
         "max_stops": 5})
     assert r.status_code == 200

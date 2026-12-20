@@ -114,11 +114,14 @@ function validDate(s: string) {
   return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]
 }
 
-/** The same rules as core-api itinerary/validate.py, in friendly words. */
-export function validate(form: PlanForm, zones: string[]): FieldErrors {
+export const PAST_DATE = 'That day has already passed in Jamshedpur. Pick today or a later date.'
+
+/** The same rules as core-api itinerary/validate.py, in friendly words. now: the current time (today is India time). */
+export function validate(form: PlanForm, zones: string[], now: Date = new Date()): FieldErrors {
   const e: FieldErrors = {}
   if (!form.date) e.date = 'Pick the day of your visit.'
   else if (!validDate(form.date)) e.date = 'That date does not look right. Use the date picker.'
+  else if (form.date < istToday(now)) e.date = PAST_DATE
   if (!TIME.test(form.start_time)) e.start_time = 'Pick a start time.'
   if (!TIME.test(form.end_time)) e.end_time = 'Pick an end time.'
   if (!e.start_time && !e.end_time && minutes(form.end_time) <= minutes(form.start_time))

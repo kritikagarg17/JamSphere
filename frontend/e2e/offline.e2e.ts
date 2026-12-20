@@ -84,6 +84,23 @@ for (const { name: size, width, height } of WIDTHS) {
       await expect(page.getByText(WAKING)).toHaveCount(0)
     })
 
+    test('Story chapters seen online still show offline', async ({ page, context }) => {
+      await install(page)
+      // Wait for the chapters answer: the worker stores it before handing it over.
+      const storyApi = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/story' && r.ok())
+      await page.goto('/story?view=list')
+      await storyApi
+      const chapters = page.getByRole('main').locator('a[href^="/story/"]')
+      await expect(chapters.first()).toBeVisible()
+      const online = await chapters.count()
+      await offline(context)
+      await page.goto('/story?view=list')
+      await expect(page.getByRole('status').filter({ hasText: 'You are offline.' })).toBeVisible()
+      await expect(chapters.first()).toBeVisible()
+      await expect(chapters).toHaveCount(online)
+      await expect(page.getByText('The chapters did not load')).toHaveCount(0)
+    })
+
     test('Ask, Describe your day, the plan builder and Report say they need a connection; online again works', async ({ page, context }) => {
       await install(page)
       const place = await visit(page)

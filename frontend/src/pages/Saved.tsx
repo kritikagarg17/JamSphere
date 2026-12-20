@@ -237,10 +237,18 @@ export function SavedPlanPage() {
     return (
       <Page lines={['Plan not found']}>
         <EmptyState sketch="roundabout" title="This plan is not on this device">
-          <p className="text-ink">Saved plans live in this browser only. It may have been deleted, or saved on another device.</p>
-          <Button to="/saved" variant="secondary" icon={<ArrowLeft {...ICON} />} className="self-start">
-            My plans
-          </Button>
+          <p className="text-ink">
+            Saved plans live in this browser only. It may have been deleted, or saved on another device. To open a plan
+            from another device, use Share there and open the link here.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button to="/plan" icon={<Route {...ICON} />}>
+              Plan my day
+            </Button>
+            <Button to="/saved" variant="secondary" icon={<ArrowLeft {...ICON} />}>
+              My plans
+            </Button>
+          </div>
         </EmptyState>
       </Page>
     )

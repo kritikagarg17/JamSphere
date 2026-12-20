@@ -275,7 +275,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       setStatus({ kind: 'failed', message: PLAN_OFFLINE })
       return
     }
-    const found = validate(f, zones?.map((z) => z.name) ?? [])
+    const found = validate(f, zones?.map((z) => z.name) ?? [], now)
     setSummary([])
     setErrors(found)
     if (Object.keys(found).length) {

@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApiClient, type ItineraryRequest, type ItineraryResponse, type Leg, type Stop } from './lib/api'
 import { istToday } from './lib/hours'
-import { defaultForm, INTERESTS, mapApiError, validate } from './lib/planForm'
+import { defaultForm, INTERESTS, mapApiError, PAST_DATE, validate } from './lib/planForm'
 import { listSaved, SAVED_KEY, savePlan } from './lib/savedPlans'
 import { clearPlanSession, readPlanSession, SESSION_KEY, writePlanSession } from './lib/planSession'
 import { Plan } from './pages/Plan'
@@ -662,13 +662,24 @@ describe('form rules', () => {
   const good = { ...defaultForm(NOW, 'Tatanagar Station'), group: ['solo' as const], interests: ['food'] }
 
   it('accepts a good form and mirrors the API limits', () => {
-    expect(validate(good, zones)).toEqual({})
-    expect(validate({ ...good, max_stops: '0' }, zones).max_stops).toBeDefined()
-    expect(validate({ ...good, max_stops: '9' }, zones).max_stops).toBeDefined()
-    expect(validate({ ...good, max_stops: '2.5' }, zones).max_stops).toBeDefined()
-    expect(validate({ ...good, date: '2026-02-30' }, zones).date).toBeDefined()
-    expect(validate({ ...good, start_zone: 'Nowhere' }, zones).start_zone).toBeDefined()
-    expect(validate({ ...good, start_time: '10:00', end_time: '10:00' }, zones).end_time).toBeDefined()
+    expect(validate(good, zones, NOW)).toEqual({})
+    expect(validate({ ...good, max_stops: '0' }, zones, NOW).max_stops).toBeDefined()
+    expect(validate({ ...good, max_stops: '9' }, zones, NOW).max_stops).toBeDefined()
+    expect(validate({ ...good, max_stops: '2.5' }, zones, NOW).max_stops).toBeDefined()
+    expect(validate({ ...good, date: '2026-02-30' }, zones, NOW).date).toBeDefined()
+    expect(validate({ ...good, start_zone: 'Nowhere' }, zones, NOW).start_zone).toBeDefined()
+    expect(validate({ ...good, start_time: '10:00', end_time: '10:00' }, zones, NOW).end_time).toBeDefined()
+  })
+
+  it('refuses a day before today in India time; today and tomorrow are fine', () => {
+    // 02:30 UTC on the 19th is 08:00 on the 19th in India.
+    expect(validate({ ...good, date: '2026-12-18' }, zones, NOW).date).toBe(PAST_DATE)
+    expect(validate({ ...good, date: '2026-12-19' }, zones, NOW)).toEqual({})
+    expect(validate({ ...good, date: '2026-12-20' }, zones, NOW)).toEqual({})
+    // 20:00 UTC on the 18th is already 01:30 on the 19th in India, so the 18th has passed there.
+    const lateUtc = new Date('2026-12-18T20:00:00Z')
+    expect(validate({ ...good, date: '2026-12-18' }, zones, lateUtc).date).toBe(PAST_DATE)
+    expect(validate({ ...good, date: '2026-12-19' }, zones, lateUtc)).toEqual({})
   })
 
   it('maps API messages to fields only for known fields', () => {
