@@ -18,7 +18,9 @@ Goal: a saved itinerary opens in airplane mode. **Met.** The Playwright `offline
 ## Measured
 - **Home speed (PR 52)**, local production build, 4x CPU, slow 4G, API delayed 1.5 s, 3 runs: LCP 2.76 to 3.24 s before, 0.88 to 0.94 s after. CLS 0.153 before, 0 after (0.009 with fonts delayed 2.5 s). Main JS 197.0 KB gzip before, 160.3 KB after.
 - **Offline (PR 58)**, local: about 2.5 MB in Cache Storage after a normal visit. A repeat visit to Home transfers about 10 KB with the worker, about 880 KB without.
-- **No PageSpeed or Lighthouse score is recorded.** Lighthouse is not in the local toolchain (`docs/offline.md`).
+- **Home and Plan scores**, measured by the owner with PageSpeed Insights (mobile) after PR 52:
+  - Home: Performance 99, Accessibility 100, Best Practices 100, SEO 100; LCP 2.0 s, CLS 0.023, TBT 10 ms. Before PR 52: Performance 81, LCP 4.0 s, CLS 0.153.
+  - Plan: Performance 99, Accessibility 100, Best Practices 96, SEO 100.
 - **Ask (PR 55), word matching only:** frozen half recall 68.4% and false answers 1.3%, unchanged. Live set 20/20. Liar harness 325/325 with 0 false rejections.
 
 ## Tests (at PR 60)
