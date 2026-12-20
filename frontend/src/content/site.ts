@@ -11,6 +11,10 @@
 export const REPORT_RETENTION =
   'Reports are kept in Google Forms until the owner has reviewed them, and deleted within 30 days after that.'
 
+/** Back keeps the Ask answer and the Describe your day reading (lib/historyEntry.ts). Shown on Ask, Privacy and About. */
+export const HISTORY_NOTE =
+  'Your browser keeps your last question or description of your day, and its answer, in this tab’s history so that the Back button works; this saved copy stays on your device and is not sent anywhere.'
+
 export const AUTHOR = { name: 'Kritika Garg', path: '/about' } as const
 export const GITHUB_PROFILE = 'https://github.com/kritikagarg17'
 export const LINKEDIN_PROFILE = 'https://www.linkedin.com/in/kritika-garg-108a26364/'
@@ -167,7 +171,7 @@ export const ABOUT: ContentPage = {
       {
         question: 'Where do Ask answers come from?',
         answer: [
-          'Only from our own short notes, each with its source and the date we checked it. If no note fits, Ask says I don’t have a note on that, and may show the closest topics we do have notes on. Ask first matches the words of your question. If the words find no note, the question text is sent to Cloudflare Workers AI to be embedded (turned into numbers) and compared with our notes by meaning. JamSphere does not store or log your question, and nothing else about you is sent.',
+          'Only from our own short notes, each with its source and the date we checked it. If no note fits, Ask says I don’t have a note on that, and may show the closest topics we do have notes on. Ask first matches the words of your question. If the words find no note, the question text is sent to Cloudflare Workers AI to be embedded (turned into numbers) and compared with our notes by meaning. JamSphere does not store or log your question, and nothing else about you is sent. ' + HISTORY_NOTE,
         ],
       },
       {
@@ -284,7 +288,7 @@ export const PRIVACY: ContentPage = {
       id: 'privacy-ask',
       heading: 'Ask about Jamshedpur',
       blocks: [
-        { kind: 'p', parts: ['A question you type on Ask is sent to our server, matched against our own short notes, and answered. JamSphere does not store or log it, does not tie it to you, and does not keep the answer. Nothing about it stays on this device.'] },
+        { kind: 'p', parts: ['A question you type on Ask is sent to our server, matched against our own short notes, and answered. JamSphere does not store or log it, does not tie it to you, and does not keep the answer on its servers. ' + HISTORY_NOTE] },
         { kind: 'p', parts: ['Our server first matches the words of your question against our notes. If the words find no note, the question text is sent to Cloudflare Workers AI to be embedded: turned into a list of numbers that we compare with our notes to find one with the same meaning. Only the question text is sent, not your IP address or anything else about you. JamSphere does not store or log the question; Cloudflare processes it under its own terms. If we switch this off, your question never leaves our server.'] },
         { kind: 'p', parts: ['When the AI wording option is on, only the matching note (our own text) is sent to Cloudflare Workers AI to be worded more plainly; your question is not part of that request. We check that wording against the note, and show the note as written if anything was added.'] },
       ],
