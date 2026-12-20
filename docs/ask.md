@@ -56,7 +56,7 @@ It asks for the Cloudflare account ID and API token (typed hidden, kept only in 
 
 After any edit to `local_notes.csv` or `note_labels.csv`, run `python scripts/embed_notes.py` again (the vectors test fails until you do; until then the app falls back to word matching).
 
-**Privacy.** With embeddings on, a question that word matching cannot answer is sent to Cloudflare Workers AI to be embedded; JamSphere does not store or log it. With embeddings off, the question never leaves the server.
+**Privacy.** With embeddings on, a question that word matching cannot answer is sent to Cloudflare Workers AI to be embedded; JamSphere does not store or log it. With embeddings off, the question never leaves the server. The browser keeps the last question and answer in that tab's history entry (`frontend/src/lib/historyEntry.ts`) so Back shows them again with no new request; nothing goes to the address or to browser storage.
 
 
 ## Reporting a wrong or missing answer
