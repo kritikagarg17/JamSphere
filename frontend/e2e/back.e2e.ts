@@ -54,7 +54,8 @@ for (const w of WIDTHS) {
 
     test('Ask answer survives Discover, Back, Forward and reload with no new request', async ({ page }, info) => {
       const errors: string[] = []
-      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+      // A 429 the ask helper waits out is the shared rate limit, not a page error.
+      page.on('console', (m) => m.type() === 'error' && !m.text().includes('status of 429') && errors.push(m.text()))
       await page.goto('/ask')
       await ask(page, 'places in bistupur')
       await expect(page.getByText(BROWSE)).toBeVisible()

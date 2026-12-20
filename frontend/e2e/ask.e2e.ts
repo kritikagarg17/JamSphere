@@ -57,7 +57,14 @@ for (const [question, sentence] of [
   test(`short answer: ${question}`, async ({ page }) => {
     await page.goto('/ask')
     await page.getByLabel('Your question').fill(question)
-    await page.getByRole('button', { name: 'Ask', exact: true }).click()
+    // core-api allows 6 questions a minute per address and this file asks more: wait out a 429's Retry-After.
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const reply = page.waitForResponse((r) => r.url().endsWith('/api/ask') && r.request().method() === 'POST')
+      await page.getByRole('button', { name: 'Ask', exact: true }).click()
+      const res = await reply
+      if (res.status() !== 429) break
+      await page.waitForTimeout(Number(res.headers()['retry-after']) * 1000)
+    }
     const live = page.locator('[aria-live="polite"]').filter({ hasText: 'checked 19 Dec 2026' })
     await expect(live.locator('p').filter({ hasText: sentence }).first()).toBeVisible()
     const toggle = live.getByRole('button', { name: 'Show full note' }).first()
