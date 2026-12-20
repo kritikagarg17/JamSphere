@@ -1,0 +1,29 @@
+{
+  "about": "Header texts and the field each must match (null: no field). Both weekly_report_digest.gs (headerKey, findColumns) and scripts/reports_to_cases.py (header_key, header_field) are tested against this list, so the two cannot drift apart.",
+  "cases": [
+    {"header": "Timestamp", "field": "timestamp"},
+    {"header": "What would you like to tell us about?", "field": "type"},
+    {"header": "What would you like to tell us about", "field": "type"},
+    {"header": "WHAT WOULD YOU LIKE TO TELL US ABOUT?", "field": "type"},
+    {"header": "  What would  you like\tto tell us about ? ", "field": "type"},
+    {"header": "What would you like to tell us about??", "field": "type"},
+    {"header": "What happened, or what should it say?", "field": "text"},
+    {"header": "What happened, or what should it say", "field": "text"},
+    {"header": "what happened,   or what should it say:", "field": "text"},
+    {"header": "What happened or what should it say", "field": null},
+    {"header": "Which page or question was it about?", "field": "context"},
+    {"header": "Which Page Or Question Was It About.", "field": "context"},
+    {"header": "Link to the correct information, if you have one", "field": "link"},
+    {"header": "Link to the correct information, if you have one,", "field": "link"},
+    {"header": "Link to the correct information", "field": null},
+    {"header": "status", "field": "status"},
+    {"header": "Digest sent:", "field": "sent"},
+    {"header": "What\u2019s \u201cwrong\u201d?", "field": null},
+    {"header": "Your rating", "field": null},
+    {"header": "", "field": null}
+  ],
+  "keys": [
+    {"a": "It\u2019s \u201cfine\u201d?", "b": "it's \"fine\""},
+    {"a": "\u2018quoted\u2019 header.", "b": "'QUOTED' header"}
+  ]
+}

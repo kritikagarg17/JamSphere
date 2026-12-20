@@ -11,6 +11,7 @@ import vm from 'node:vm'
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 const SOURCE = readFileSync(here('./weekly_report_digest.gs'), 'utf8')
 const CASES = JSON.parse(readFileSync(here('./look_closely_cases.json'), 'utf8')).cases
+const HEADER_CASES = JSON.parse(readFileSync(here('./header_cases.json'), 'utf8'))
 
 const H = {
   ts: 'Timestamp',
@@ -286,6 +287,16 @@ function assertAllFields(body) {
   assert.match(body, /Page or question: \/ask/)
   assert.match(body, /Link: hxxps:\/\/example\[\.\]org\/bus/)
 }
+
+test('headers: every shared case in header_cases.json (also run by the Python tests)', () => {
+  const { gs } = load([])
+  for (const c of HEADER_CASES.cases) {
+    const cols = gs.findColumns([c.header])
+    const fields = Object.keys(cols)
+    assert.deepEqual(fields, c.field === null ? [] : [c.field], JSON.stringify(c.header))
+  }
+  for (const k of HEADER_CASES.keys) assert.equal(gs.headerKey(k.a), gs.headerKey(k.b), k.b)
+})
 
 test('headers: exact titles', () => {
   assertAllFields(digestWith([H.type, H.text, H.ctx, H.link]).body)

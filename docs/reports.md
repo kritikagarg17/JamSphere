@@ -190,5 +190,6 @@ The digest is tested in node with fakes of SpreadsheetApp, MailApp, LockService 
 (`node --test scripts/google/weekly_report_digest.test.mjs`, also in CI); the CSV script with pytest
 (`services/core-api/tests/test_reports_to_cases.py`). Both copies of the Look closely rules are checked against the
 same cases in `scripts/google/look_closely_cases.json`; change the `.gs` file, the Python file and the cases
-together. The Google side itself (authorization, the trigger, sending the email) cannot run in tests; part B is the
+together. Header matching works the same way: both are tested against `scripts/google/header_cases.json`, so
+change `headerKey` in the `.gs` file, `header_key` in the Python file and the cases together. The Google side itself (authorization, the trigger, sending the email) cannot run in tests; part B is the
 check for it.
