@@ -157,11 +157,11 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - [x] (CC) User testing kit (see `docs/user-testing.md`) ([#60](https://github.com/kritikagarg17/jamsphere/pull/60))
 **Done when:** a saved itinerary opens in airplane mode.
 **Status: closed.** See `docs/sprint-5-review.md`. Still open from Sprint 5:
-- Story chapters do not open offline (they come from the server and are not cached).
-- The planner accepts past dates.
+- [x] (CC) Story chapters open offline: the service worker caches `GET /api/story` like the other API paths ([#67](https://github.com/kritikagarg17/jamsphere/pull/67)).
+- [x] (CC) The planner refuses a day before today in India time, in the form and in core-api (400); today stays allowed ([#67](https://github.com/kritikagarg17/jamsphere/pull/67)).
 - The time form cannot enter 24:00.
-- No automated test for opening a saved plan's link on a device that does not have the plan.
-- No automated test for opening a share link while the server is unreachable.
+- [x] (CC) Playwright test opens a saved plan's link on a device without the plan; the page now also offers Plan my day ([#67](https://github.com/kritikagarg17/jamsphere/pull/67)).
+- [x] (CC) Playwright test opens a share link with the server unreachable; the page now offers Try again ([#67](https://github.com/kritikagarg17/jamsphere/pull/67)).
 - The offline "Reporting needs a connection" Playwright check failed once on 20 Dec and passed on rerun (possible flake). Separately, the offline place-page check raced: it left the place page before the place's API answer was cached; fixed in perf/home-images by waiting for that answer.
 - "Is Jubilee Park free?" returns the Jubilee Park note, which does not say whether entry is free; needs a verified entry line from an official source chosen by the owner.
 
