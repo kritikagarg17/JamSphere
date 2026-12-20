@@ -27,7 +27,8 @@ export const ISSUES_URL = 'https://github.com/kritikagarg17/JamSphere/issues'
 /**
  * The page background picture (public/textures/jubilee-dots-bg.webp) is a changed version of the Jubilee Park
  * photo; credit, licence and link match its row in services/core-api/data/place_media.csv. CC BY-SA 4.0 asks for
- * credit, a note that it was changed, and the same licence for the changed picture.
+ * credit, a note that it was changed, and the same licence for the changed picture. Also recorded in
+ * docs/place_media_audit.csv (row page-background, "derived: dotted and recoloured").
  */
 export const BACKGROUND_PHOTO = {
   credit: 'Shadab Ali via Wikimedia Commons',
@@ -37,7 +38,7 @@ export const BACKGROUND_PHOTO = {
 export const BACKGROUND_CREDIT_PARTS: Inline[] = [
   `Background: Jubilee Park, after a photo by ${BACKGROUND_PHOTO.credit} (${BACKGROUND_PHOTO.license}, `,
   { href: BACKGROUND_PHOTO.source_url, text: BACKGROUND_PHOTO.source_url },
-  '), turned into dots and recoloured.',
+  '), turned into dots and recoloured; this background is shared under CC BY-SA 4.0.',
 ]
 
 /** Footer links on every page (app and prerendered frame), so About and Privacy are never orphans. */

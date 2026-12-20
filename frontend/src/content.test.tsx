@@ -72,7 +72,7 @@ describe('footer', () => {
 })
 
 describe('background picture', () => {
-  const CREDIT = 'Background: Jubilee Park, after a photo by Shadab Ali via Wikimedia Commons (CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:A_green_oasis_in_city_of_steel_Jamshedpur_01.jpg), turned into dots and recoloured.'
+  const CREDIT = 'Background: Jubilee Park, after a photo by Shadab Ali via Wikimedia Commons (CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:A_green_oasis_in_city_of_steel_Jamshedpur_01.jpg), turned into dots and recoloured; this background is shared under CC BY-SA 4.0.'
   const SOURCE = 'https://commons.wikimedia.org/wiki/File:A_green_oasis_in_city_of_steel_Jamshedpur_01.jpg'
 
   it('credit, licence and link match the Jubilee Park row in place_media.csv', () => {
@@ -97,9 +97,17 @@ describe('background picture', () => {
     }
   })
 
+  it('the derived picture is recorded in docs/place_media_audit.csv with the same source and licence', () => {
+    const csv = readFileSync(new URL('../../docs/place_media_audit.csv', `file://${__filename}`), 'utf8')
+    const row = csv.split('\n').find((l) => l.startsWith('page-background,'))
+    expect(row).toContain('textures/jubilee-dots-bg.webp')
+    expect(row).toMatch(/derived: dotted and recoloured/i)
+    expect(row).toContain(`${SOURCE},,Shadab Ali via Wikimedia Commons,CC BY-SA 4.0,`)
+  })
+
   it('About credits carry the same line', () => {
     const credits = ABOUT.sections.find((s) => s.id === 'about-credits')
-    expect(JSON.stringify(credits)).toContain('turned into dots and recoloured.')
+    expect(JSON.stringify(credits)).toContain('turned into dots and recoloured; this background is shared under CC BY-SA 4.0.')
     expect(JSON.stringify(credits)).toContain(SOURCE)
   })
 })
