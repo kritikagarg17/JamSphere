@@ -25,7 +25,11 @@ async function visit(page: Page) {
   const first = page.getByRole('main').locator('a[href^="/places/"]').first()
   await expect(first).toBeVisible()
   const href = (await first.getAttribute('href'))!
+  // The prerendered page shows its heading before the place's API answer arrives; wait for that answer (the worker
+  // caches it before handing it over), or leaving at once can cancel it and the place then fails offline.
+  const placeApi = page.waitForResponse((r) => new URL(r.url()).pathname === `/api${href}` && r.ok())
   await page.goto(href)
+  await placeApi
   const name = (await page.getByRole('heading', { level: 1 }).innerText()).replace(/\s+/g, ' ').trim()
   await page.goto('/plan')
   await planADay(page)
