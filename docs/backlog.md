@@ -141,12 +141,12 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - (YOU) **Sources of the 97 unverified places.** The app now labels `verified_source` on an unverified place "Details first gathered from" (Spot-checked and Visited places keep "Source"), so it no longer reads as a check. It is still where the details were first gathered (for example Justdial or local city directories): spot-check these places against a named source to move them to Spot-checked. Place ids: `jubilee-park`, `dimna-lake`, `jayanti-sarovar-jubilee-lake`, `sir-dorabji-tata-park`, `sumant-moolgaokar-park-telco-park`, `subarnarekha-marine-drive-walk`, `birsanagar-sunday-park-zone-1b-park`, `chandil-dam`, `burudih-lake`, `beldih-lake`, `baridih-recreation-park`, `subarnarekha-gandhi-ghat`, `palna-dam`, `phuldungri-hillock`, `patamda-rural-valley-hills`, `russi-modi-centre-for-excellence-rmce`, `tribal-culture-centre-tcc`, `bhuvaneshwari-temple`, `golpahari-temple-pahari-maa-mandir`, `rankini-mandir-jadugora`, `st-george-s-church`, `bistupur-jama-masjid`, `parsi-fire-temple-agiary-exterior-view`, `keenan-stadium`, `jrd-tata-sports-complex`, `amadubi-rural-tourism-village`, `xlri-xavier-school-of-management-campus`, `surya-mandir-sun-temple`, `sai-baba-temple-kagalnagar`, `ram-mandir-bistupur`, `kali-bari-mandir-bistupur-northern-town`, `pardih-kali-mandir-prachin-kali-mandir`, `shyama-kali-mandir-burmamines`, `ayyappa-temple-bistupur`, `birla-temple-cable-town`, `beldih-baptist-church`, `sakchi-jama-masjid`, `bharat-sevashram-sangha`, `the-madrasi-hotel`, `caf-regal-bharucha-building`, `brubeck-bakery-caf`, `bistupur-khau-gali`, `sakchi-khau-gali-street-food-hub`, `novelty-restaurant`, `bhatia-milk-shake`, `d-road-shingara-stall`, `frank-s-chinese`, `anand-veg-restaurant`, `binod-pav-bhaji`, `prabir-s-egg-roll`, `gopal-dosa-manohar-chaat`, `le-bon-caf-bakery`, `equinox-restaurant`, `cinnamon-the-sonnet-hotel`, `zodiac-little-italy-fortune-centre-point`, `zirca-the-alcor-hotel`, `bon-appetit`, `the-blue-diamond-bistupur`, `the-blue-diamond-sakchi`, `dosa-king`, `softy-corner`, `pind-balluchi`, `mocha-caf-bar`, `guild-45`, `moon-brewery-restaurant`, `chai-break-caf-bar`, `the-chocolate-room`, `brewer-s-the-coffee-bar`, `brown-town-roastery-caf`, `new-chappan-bhog`, `mithila-sweets-bakery`, `kewat-litti`, `tandoori-hut-south-park`, `madrasi-sammelani-canteen`, `al-karim-food-van-beldih-lake`, `tata-steel-zoological-park`, `bistupur-main-market-kamani-centre`, `sakchi-bazaar`, `jamshedpur-coin-museum-numismatic-society`, `jus-jumpin-smaaash-gaming-arena`, `golmuri-golf-course-view-heritage`, `sonari-airport-aero-club-viewpoint`, `chandra-pacific-mall`, `nagarmal-shopping-mall`, `kadma-market`, `jugsalai-chowk-bazaar`, `kharangajhar-market`, `rabindra-bhavan-tagore-society`, `united-club-northern-town-boulevards`, `dalma-wildlife-sanctuary-hilltop-shiva-temple`, `dalma-trekking-trail-makulakocha-to-pindrabera`, `dharagiri-falls`, `tata-steel-adventure-foundation-tsaf-climbing-wall`, `satbahini-waterfall`, `jubilee-park-marine-drive-dawn-cycling-loop`, `pindrabera-forest-rest-house-viewpoint`, `dimna-patamda-scenic-foothill-cycling-drive`.
 
 ## Sprint 5: Trust and PWA
-- S5-1 (CC) Last-verified badge and staleness warning
-- S5-2 (CC) One-tap visitor reports (open, crowded, closed) with rate limiting
-- S5-3 (CC) Save and share itinerary by link
+- [x] S5-1 (CC) Last-verified badge and staleness warning. **Done differently** ([#10](https://github.com/kritikagarg17/jamsphere/pull/10)): `VerificationBadge` shows status and last checked date everywhere; no age-based staleness warning.
+- [x] S5-2 (CC) One-tap visitor reports (open, crowded, closed) with rate limiting. **Done differently** ([#53](https://github.com/kritikagarg17/jamsphere/pull/53), [#54](https://github.com/kritikagarg17/jamsphere/pull/54)): pre-filled Google Form and weekly digest, no in-app report.
+- [x] S5-3 (CC) Save and share itinerary by link. **Done** ([#34](https://github.com/kritikagarg17/jamsphere/pull/34); link tests and fixes [#67](https://github.com/kritikagarg17/jamsphere/pull/67)).
 - [x] S5-4 (CC) PWA with offline itinerary: offline use and new app icons ([#58](https://github.com/kritikagarg17/jamsphere/pull/58); see `docs/offline.md`)
-- S5-5 (CC) Admin page for places and reports
-- S5-6 (CC) Visitor feedback: thumbs up or down on plans, and comments on places
+- S5-5 (CC) Admin page for places and reports. **Dropped:** reports live in a Google Sheet and places are edited in `places.json` under the validator, so a page would add auth and attack surface for one editor.
+- [x] S5-6 (CC) Visitor feedback: thumbs up or down on plans, and comments on places. **Done differently** ([#53](https://github.com/kritikagarg17/jamsphere/pull/53)): the same Google Form takes feedback on plans and places; no thumbs or public comments.
 - [x] (CC) Home speed: faster LCP, no layout shift, route chunks, asset caching ([#52](https://github.com/kritikagarg17/jamsphere/pull/52))
 - [x] (CC) Report links to the feedback Google Form (Ask, place pages, footer) ([#53](https://github.com/kritikagarg17/jamsphere/pull/53))
 - [x] (CC) Reports process and weekly digest (see `docs/reports.md`) ([#54](https://github.com/kritikagarg17/jamsphere/pull/54))
@@ -171,9 +171,31 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 
 ## Sprint 6: Proof
 - (YOU) Ask chat: write a third fresh set of 15 to 20 questions, not shown to Claude before it is scored; fresh sets 1 and 2 are now tuned dev sets. Include questions worded with a place name but about something no note covers.
-- S6-1 (YOU) Write 50 visitor scenarios
-- S6-2 (CC) Evaluation script: keyword vs recommender vs recommender plus optimizer, on relevance and feasibility
-- [x] S6-3 (CC) Deploy (frontend on Cloudflare Pages, services on Render free) and a production Docker setup; see `docs/deploy.md`. **Live:** https://jamsphere-jamshedpur.pages.dev
-- S6-4 (YOU) Test with 15-20 real people and record feedback
-- S6-5 (YOU) README with architecture diagram, case study, 90-second demo video, resume bullets using real measured numbers
+- [x] S6-1 (YOU) Write 50 visitor scenarios. **Done differently** ([#62](https://github.com/kritikagarg17/jamsphere/pull/62)): 4 scenarios run against the real API with a rerun script, in `docs/scenarios.md`.
+- S6-2 (CC) Evaluation script: keyword vs recommender vs recommender plus optimizer, on relevance and feasibility. **Dropped for v1.0.0:** no labelled relevance set exists to score against; feasibility is already covered by optimizer tests and the 100-itinerary harness. Needs visitor-labelled data first.
+- [x] S6-3 (CC) Deploy (frontend on Cloudflare Pages, services on Render free) and a production Docker setup; see `docs/deploy.md` ([#33](https://github.com/kritikagarg17/jamsphere/pull/33), [#36](https://github.com/kritikagarg17/jamsphere/pull/36)). **Live:** https://jamsphere-jamshedpur.pages.dev
+- S6-4 (YOU) Test with 15-20 real people and record feedback. **Not done yet:** kit ready in `docs/user-testing.md`; no visitor has been tested.
+- [x] S6-5 (YOU) README with architecture diagram, case study, 90-second demo video, resume bullets using real measured numbers. **Done differently** ([#63](https://github.com/kritikagarg17/jamsphere/pull/63)): README with Mermaid diagram, honest numbers and limits; no demo video or resume bullets in the repo.
+- [x] (CC) Planner scenarios with real API output ([#62](https://github.com/kritikagarg17/jamsphere/pull/62))
+- [x] (CC) README rewrite ([#63](https://github.com/kritikagarg17/jamsphere/pull/63))
+- [x] (CC) Unsourced figures removed from place descriptions ([#64](https://github.com/kritikagarg17/jamsphere/pull/64))
+- [x] (CC) WebP for Home photos, footer screenshot test, offline test race ([#65](https://github.com/kritikagarg17/jamsphere/pull/65))
+- [x] (YOU) Verified location lines for zoo note n08 ([#66](https://github.com/kritikagarg17/jamsphere/pull/66))
+- [x] (CC) Story offline, past dates, plan link tests ([#67](https://github.com/kritikagarg17/jamsphere/pull/67))
+- [x] (CC) Dotted Jubilee Park background picture ([#68](https://github.com/kritikagarg17/jamsphere/pull/68))
+- [x] (CC) Story chapters open offline from every view ([#69](https://github.com/kritikagarg17/jamsphere/pull/69))
 **Done when:** live link, real evaluation numbers, honest limitations section.
+**Status: closed; v1.0.0.** See `docs/sprint-6-review.md`. Visitor testing (S6-4) is not yet done.
+
+### Problems seen in `docs/scenarios.md` (PR 62), not yet fixed
+- (CC) Planner leaves time unused while dropping places "did not fit" (scenario b, day 1 ends 15:26 of 18:00).
+- (CC) A free lunch break with no place counts toward `max_stops`.
+- (CC) Same-zone legs show fare ₹0–100 and a fixed 10–10 minutes; a ₹0 auto fare is not realistic.
+- (CC) The legs list holds a "→ Lunch break" pseudo-leg (mode `none`, 0–0 min, ₹0–0).
+- (CC) The plan waits (21 min in scenario b, day 2) to start a lunch break that is not at a place.
+- (CC) Weak interest matches: a gaming arena as a "food" stop; `why` lines name tags the visitor did not ask for.
+- (CC) No end buffer before the end time (for example to catch a train).
+- (YOU) Most scenario stops are unverified places (flagged, but common).
+- (CC) The planner cannot take party size, ages, walking effort, multi-day trips or arrival ("pahunchenge" ignored).
+- (CC) Lunch note says "45-minute lunch" while the stop shown is 50 or 60 minutes.
+- (CC) Cab-only legs make the senior half-day plan the most expensive though it is the shortest.
