@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { ApiBanner } from './ApiBanner'
+import { OfflineBanner, UpdateNotice } from './StatusStrips'
 import { FOOTER_LINKS } from '../content/site'
 import { ICON } from './icons'
 import { Logo } from './Logo'
@@ -111,6 +112,8 @@ export function Shell() {
         Skip to content
       </a>
       <ScrollRestoration />
+      <OfflineBanner />
+      <UpdateNotice />
       <ApiBanner />
 
       <NavEntrance className="sticky top-0 z-30 px-3 pt-3 md:px-6 md:pt-4 print:hidden">

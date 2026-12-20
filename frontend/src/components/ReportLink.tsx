@@ -1,6 +1,7 @@
 import { ExternalLink, Flag } from 'lucide-react'
 import { reportUrl, type ReportType } from '../config/reportForm'
 import { ICON } from './icons'
+import { REPORT_OFFLINE, useOnline } from '../lib/online'
 
 export const ASK_REPORT_HINT =
   'Opens Google Forms in a new tab. Your question is filled in, but nothing is sent until you press Submit there.'
@@ -24,6 +25,17 @@ export function ReportLink({
   className?: string
 }) {
   const href = reportUrl(type, context)
+  const online = useOnline()
+  // Offline the form cannot open: say so instead of a link that leads nowhere.
+  if (!online)
+    return variant === 'footer' ? (
+      <span className={className.replace(/\bunderline\S*/g, '')}>{REPORT_OFFLINE}</span>
+    ) : (
+      <p className={`inline-flex min-h-11 w-fit items-center gap-1.5 text-sm text-sepia ${className}`}>
+        <Flag {...ICON} size={16} />
+        {REPORT_OFFLINE}
+      </p>
+    )
   if (variant === 'footer')
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={className}>

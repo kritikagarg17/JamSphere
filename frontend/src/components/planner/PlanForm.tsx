@@ -1,4 +1,5 @@
-import { CalendarDays, Check, CircleAlert, Clock, Compass, Heart, ListOrdered, LocateFixed, MapPin, Route, Users } from 'lucide-react'
+import { CalendarDays, Check, CircleAlert, Clock, CloudOff, Compass, Heart, ListOrdered, LocateFixed, MapPin, Route, Users } from 'lucide-react'
+import { PLAN_OFFLINE } from '../../lib/online'
 import { useId, type ReactNode, type RefObject } from 'react'
 import type { Zone } from '../../lib/api'
 import { formatDateLong } from '../../lib/format'
@@ -17,6 +18,8 @@ type Props = {
   summary: string[]
   summaryRef?: RefObject<HTMLDivElement | null>
   busy: boolean
+  /** Offline: Build my day is off and says it needs a connection. */
+  offline?: boolean
   onSubmit: () => void
   /** "Use my location": asks the browser once per click; only the nearest zone is used. */
   location?: { state: LocateState; locate: () => void }
@@ -90,7 +93,7 @@ function toggle<T>(list: T[], item: T): T[] {
 }
 
 /** The planner form, drawn on a leaf panel (the rail on desktop, the bottom sheet on mobile). */
-export function PlanForm({ form, onChange, zones, zonesFailed, interests, errors, summary, summaryRef, busy, onSubmit, location }: Props) {
+export function PlanForm({ form, onChange, zones, zonesFailed, interests, errors, summary, summaryRef, busy, offline = false, onSubmit, location }: Props) {
   const uid = useId()
   const secureId = useId()
   const id = (f: Field) => `${uid}-${f}`
@@ -257,12 +260,18 @@ export function PlanForm({ form, onChange, zones, zonesFailed, interests, errors
 
       <button
         type="submit"
-        disabled={busy}
+        disabled={busy || offline}
         className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-5 font-semibold text-leaf-deep shadow-soft hover:bg-leaf-soft disabled:opacity-70"
       >
         {busy ? <Compass {...ICON} /> : <Route {...ICON} />}
         {busy ? 'Shaping your day…' : 'Build my day'}
       </button>
+      {offline && (
+        <p role="status" className="flex items-start gap-2 rounded-lg bg-white px-2.5 py-1.5 text-sm font-medium text-ink">
+          <CloudOff {...ICON} size={16} className="mt-0.5 shrink-0 text-signal" />
+          {PLAN_OFFLINE}
+        </p>
+      )}
     </form>
   )
 }

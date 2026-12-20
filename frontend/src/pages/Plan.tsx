@@ -20,6 +20,7 @@ import { defaultName } from '../lib/savedPlans'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { useInterests } from '../lib/useInterests'
 import { useMyLocation } from '../lib/useMyLocation'
+import { isOffline, PLAN_OFFLINE, useOnline } from '../lib/online'
 import { Page } from './Page'
 
 type Status =
@@ -164,6 +165,7 @@ function Results({
 
 export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'zones' | 'itinerary'> & Partial<Pick<ApiClient, 'interests' | 'parseQuery'>>; now?: Date }) {
   const wide = useMediaQuery('(min-width: 1024px)')
+  const online = useOnline()
   const reduce = useReducedMotion()
   // Read once: the form and latest plan this tab had when the visitor left /plan.
   const [restored] = useState(readPlanSession)
@@ -269,6 +271,10 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
   }
 
   async function submit(f: Form = form) {
+    if (isOffline()) {
+      setStatus({ kind: 'failed', message: PLAN_OFFLINE })
+      return
+    }
     const found = validate(f, zones?.map((z) => z.name) ?? [])
     setSummary([])
     setErrors(found)
@@ -300,8 +306,9 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
         if (!wide) setSheetOpen(true)
         return
       }
-      const message =
-        e instanceof ApiError && e.code === UNREACHABLE
+      const message = isOffline()
+        ? PLAN_OFFLINE
+        : e instanceof ApiError && e.code === UNREACHABLE
           ? 'JamSphere cannot reach its server right now. Your choices are kept; try again in a moment.'
           : e instanceof ApiError && e.status === 429
             ? 'That was a lot of plans in a short time. Wait a minute, then build again; your choices are kept.'
@@ -332,6 +339,7 @@ export function Plan({ client = defaultApi, now }: { client?: Pick<ApiClient, 'z
       summary={summary}
       summaryRef={summaryRef}
       busy={status.kind === 'loading'}
+      offline={!online}
       onSubmit={submit}
       location={{ state: myLocation.state, locate: myLocation.locate }}
     />

@@ -12,6 +12,10 @@ export const REPORT_RETENTION =
   'Reports are kept in Google Forms until the owner has reviewed them, and deleted within 30 days after that.'
 
 /** Back keeps the Ask answer and the Describe your day reading (lib/historyEntry.ts). Shown on Ask, Privacy and About. */
+/** Privacy and the About FAQ both use this, so they always agree (docs/offline.md). */
+export const OFFLINE_NOTE =
+  'To work offline, this browser keeps the pages, places and photos you have opened, and your plans, on your device; none of it is sent to our servers.'
+
 export const HISTORY_NOTE =
   'Your browser keeps your last question or description of your day, and its answer, in this tab’s history so that the Back button works; this saved copy stays on your device and is not sent anywhere.'
 
@@ -189,7 +193,7 @@ export const ABOUT: ContentPage = {
       {
         question: 'Where is my plan saved?',
         answer: [
-          'On your device only, in this browser’s storage. Saved plans are not sent to our servers. You can delete them all from My plans.',
+          'On your device only, in this browser’s storage. Saved plans are not sent to our servers. You can delete them all from My plans. ' + OFFLINE_NOTE,
         ],
       },
       {
@@ -244,6 +248,7 @@ export const PRIVACY: ContentPage = {
             'Plans you save, and the latest plan the planner keeps so you can come back to it, are stored in this browser on this device only. They are not sent to our servers and are not tied to you.',
           ],
         },
+        { kind: 'p', parts: [OFFLINE_NOTE] },
         {
           kind: 'p',
           parts: [

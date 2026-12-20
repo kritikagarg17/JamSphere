@@ -9,6 +9,7 @@ import { ASK_EXAMPLES, ASK_MAX_CHARS } from '../content/ask'
 import { HISTORY_NOTE } from '../content/site'
 import { api as defaultApi, ApiError, UNREACHABLE, type ApiClient, type AskNearNote, type AskNote, type AskResponse } from '../lib/api'
 import { readAsk, writeAsk } from '../lib/historyEntry'
+import { ASK_OFFLINE, isOffline, useOnline } from '../lib/online'
 import { useReducedMotion } from '../lib/motion'
 import { Page } from './Page'
 
@@ -22,6 +23,7 @@ export const ASK_FAILED = 'The JamSphere server is not answering, so Ask cannot 
 export const ASK_BUSY = 'That is a lot of questions in one minute. Wait a moment, then ask again.'
 
 function failure(e: unknown): string {
+  if (isOffline()) return ASK_OFFLINE
   if (e instanceof ApiError) {
     if (e.code === UNREACHABLE) return ASK_FAILED
     if (e.status === 429) return ASK_BUSY
@@ -319,7 +321,7 @@ function AskPage({ client }: { client: Pick<ApiClient, 'ask'> }) {
 
   async function ask(text: string) {
     const q = text.trim().replace(/\s+/g, ' ')
-    if (!q || status.kind === 'loading') return
+    if (!q || status.kind === 'loading' || isOffline()) return
     ctl.current?.abort()
     const c = new AbortController()
     ctl.current = c
@@ -357,6 +359,7 @@ function AskPage({ client }: { client: Pick<ApiClient, 'ask'> }) {
 
   const left = ASK_MAX_CHARS - question.length
   const busy = status.kind === 'loading'
+  const online = useOnline()
   return (
     <Page lines={['Ask about', 'Jamshedpur']} lead="Short answers from notes we checked ourselves, each with its source. If we have no note on it, we say so.">
       <div className="grid grid-cols-1 gap-5 pb-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:items-start">
@@ -380,7 +383,7 @@ function AskPage({ client }: { client: Pick<ApiClient, 'ask'> }) {
               />
               <button
                 type="submit"
-                disabled={busy || !question.trim()}
+                disabled={busy || !online || !question.trim()}
                 className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-leaf px-5 font-semibold text-white hover:bg-leaf-deep disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Send {...ICON} size={18} />
@@ -390,6 +393,12 @@ function AskPage({ client }: { client: Pick<ApiClient, 'ask'> }) {
             <p id={hintId} className="font-mono text-xs text-sepia">
               English, Hindi or Hinglish, up to {ASK_MAX_CHARS} characters. Not stored on our servers.
             </p>
+            {!online && (
+              <p role="status" className="flex items-center gap-2 text-sm font-medium text-ink">
+                <CloudOff {...ICON} size={16} className="shrink-0 text-signal" />
+                {ASK_OFFLINE}
+              </p>
+            )}
             {left <= 40 && (
               <p aria-live="polite" className="font-mono text-xs text-sepia">
                 {left} characters left
@@ -403,7 +412,7 @@ function AskPage({ client }: { client: Pick<ApiClient, 'ask'> }) {
                 <li key={ex.question} className="max-w-full">
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || !online}
                     onClick={() => {
                       setQuestion(ex.question)
                       void ask(ex.question)

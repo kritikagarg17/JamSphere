@@ -6,6 +6,9 @@
  * with backoff on network errors and 502/503/504 only, for up to budgetMs, before the normal error.
  */
 
+/** The browser says it has no connection (same rule as lib/online.ts; kept here so this file imports nothing). */
+const isOffline = () => (globalThis as { navigator?: { onLine?: boolean } }).navigator?.onLine === false
+
 export type Verification = 'unverified' | 'spot-checked' | 'visited'
 export type Access = 'regular' | 'exterior_only' | 'event_based'
 export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
@@ -443,7 +446,8 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
       setReachable(true)
       return result.value
     }
-    setReachable(result.error.code !== UNREACHABLE)
+    // Offline, the browser has no connection: the server is not the one away, so no "not answering" banner.
+    setReachable(result.error.code !== UNREACHABLE || isOffline())
     throw result.error
   }
 
@@ -464,7 +468,9 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
       }
     }
     const started = Date.now()
-    const slowTimer = setTimeout(startWaking, wake.slowMs)
+    const slowTimer = setTimeout(() => {
+      if (!isOffline()) startWaking()
+    }, wake.slowMs)
     let outOfTime = false
     const budgetTimer = setTimeout(() => {
       outOfTime = true
@@ -479,7 +485,8 @@ export function createApiClient(options: { baseUrl?: string; fetch?: typeof fetc
           if (outOfTime && !outer?.aborted) return settle<T>({ ok: false, error: unreachable(0), retry: false })
           throw err
         }
-        if (result.ok || !result.retry) return settle(result)
+        // Offline, retrying cannot help and the waking note would be wrong: fail at once with the normal error.
+        if (result.ok || !result.retry || isOffline()) return settle(result)
         // The last wait is shortened so a final try still gets about 2 s before the budget runs out.
         const left = wake.budgetMs - (Date.now() - started) - LAST_TRY_MS
         const delay = Math.min(wake.backoffMs[Math.min(n, wake.backoffMs.length - 1)], left)

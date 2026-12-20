@@ -20,6 +20,14 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 })
 
+/** navigator.onLine for tests: offline tests set it with setOnline(false) (sends the browser event too). */
+let online = true
+Object.defineProperty(window.navigator, 'onLine', { configurable: true, get: () => online })
+export function setOnline(value: boolean) {
+  online = value
+  window.dispatchEvent(new Event(value ? 'online' : 'offline'))
+}
+
 window.scrollTo = vi.fn() as unknown as typeof window.scrollTo
 Element.prototype.scrollIntoView = vi.fn()
 
@@ -33,5 +41,6 @@ afterEach(() => {
   // Ask and Describe your day keep their last answer in the history entry (lib/historyEntry.ts): each test starts empty.
   window.history.replaceState(null, '')
   reachability.reset()
+  online = true
   vi.restoreAllMocks()
 })
