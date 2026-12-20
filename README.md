@@ -19,7 +19,7 @@ A day planner for visitors from outside Jamshedpur, India, who have one or two d
 - **Planner** (core-api, no ML): exact search over the best 8 ranked places for an order that fits opening hours, visit lengths and a 12-zone travel matrix, then the trip back. "Why this stop" lines are written from the place data.
 - **Query parser** (core-api): rule-based word lists, no model. Voice uses the browser's own speech recognition and feeds the same parser.
 - **Ask** (core-api): word matching first (TF-IDF weights, stemming, a 1591-row English/Hindi/Hinglish term list in `chat_terms.csv`). Only when that finds nothing is the question embedded with bge-m3 on Cloudflare Workers AI and compared with stored note vectors. The answer is the note's own sentences as written. An optional LLM rewrite exists and is off (`LLM_ENABLED=false` in `render.yaml`).
-- **Hosting cost: $0.** Cloudflare Pages and two Render free web services ([`docs/deploy.md`](docs/deploy.md)); embedding calls are capped at 500 a day (`EMBED_DAILY_CAP`).
+- **Hosting cost:** runs on free tiers (Cloudflare Pages, Render free web services, Cloudflare Workers Free plan); embedding calls are capped at 500 a day (`EMBED_DAILY_CAP`). See [`docs/deploy.md`](docs/deploy.md).
 
 ## Honest numbers
 Ask figures are copied from [`docs/sprint-4-eval.md`](docs/sprint-4-eval.md); the "measured" column comes from `docs/ask.md`.
@@ -27,7 +27,7 @@ Ask figures are copied from [`docs/sprint-4-eval.md`](docs/sprint-4-eval.md); th
 | What | Set | Result | Measured |
 |---|---|---|---|
 | Ask, hybrid | frozen half of a 627-question set (234 answerable, 79 must get no note), not used for tuning, written by Claude Code | recall 74.8%, wrong note 1.3%, false answers 2.5% | before PR 50 |
-| Ask, words only | the same frozen half | recall 68.4%, wrong note 0.9%, false answers 1.3% | after PR 50 |
+| Ask, words only | the same frozen half | recall 68.4%, wrong note not re-measured after PR 50, false answers 1.3% | after PR 50 |
 | Ask, older sets | 40 tuned, fresh set 1 (26), fresh set 2 (15); all were tuned on, so optimistic | 40/40, 26/26, 15/15, 0 false answers | Sprint 4 |
 | Plan hallucination harness | 100 seeded cases, each run with ai-service up, stopped, and with a fake lying LLM | 0 plan violations in 297 plans; 382 of 382 injected lies caught; 0 of 291 faithful rewrites rejected | Sprint 4 |
 | Ask hallucination harness | 25 answered questions, 13 lie types | 325 of 325 lies caught; 0 of 25 faithful rewrites rejected | Sprint 4 |
