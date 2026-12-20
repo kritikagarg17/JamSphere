@@ -149,6 +149,10 @@ export const ABOUT: ContentPage = {
           kind: 'p',
           parts: ['Fonts: Bricolage Grotesque, Instrument Sans and IBM Plex Mono, under the SIL Open Font License. Icons: Lucide, under the ISC licence.'],
         },
+        {
+          kind: 'p',
+          parts: ['The JamSphere emblem was made with help from Claude, an AI assistant by Anthropic.'],
+        },
       ],
     },
   ],
