@@ -130,11 +130,9 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - (YOU) Ask eval: the frozen half was partly touched while tuning, so it is no longer a clean test. Real visitor testing in Sprint 5 is the untouched test.
 - (CC) Ask eval: re-measure hybrid on the frozen half; its numbers (recall 74.8%, wrong-note 1.3%, false-answer 2.5%) were measured before PR 50.
 - (CC) CI: Playwright e2e tests do not run in CI, only locally.
-- (CC) Test: flaky Playwright test in `frontend/e2e/why.e2e.ts`.
 - (CC) Docs: `docs/screenshots/` has no footer screenshot.
 - (YOU) Ask: "Where is the zoo?" gets no note. Note n08 needs a verified location line from an official source; then rerun `scripts/ask-semantic-setup.ps1`. No code change.
 - Ask: "Is Dalma worth visiting?" stays a no-note answer on purpose: it asks for an opinion, and the notes hold none.
-- [x] (CC) Test: flaky Playwright test `short answer: Does the Mumbai Howrah Duronto stop at Tatanagar?` in `frontend/e2e/ask.e2e.ts`: it was the seventh question in a minute and got a 429; it now waits out Retry-After (fix/ask-keep-answer).
 
 ## To verify by hand (from the PR 38 honesty scan)
 - (YOU) **Figures in place descriptions with no recorded source.** 30 descriptions contain numbers (years, areas, heights, counts), for example Jubilee Park "Gifted by Tata Steel in 1958 … this 200+ acre park". Check each figure against a source; keep it only with a source (ideally in `place_stories.csv`), else remove it. Place ids: `jubilee-park`, `jayanti-sarovar-jubilee-lake`, `narwa-pahar-riverbed-hills`, `chandil-dam`, `burudih-lake`, `galudih-barrage`, `palna-dam`, `phuldungri-hillock`, `golpahari-temple-pahari-maa-mandir`, `rankini-mandir-jadugora`, `st-george-s-church`, `keenan-stadium`, `jrd-tata-sports-complex`, `founder-s-statue-jamsetji-tata-statue`, `amadubi-rural-tourism-village`, `xlri-xavier-school-of-management-campus`, `pardih-kali-mandir-prachin-kali-mandir`, `beldih-baptist-church`, `the-madrasi-hotel`, `caf-regal-bharucha-building`, `fakira-chanachur-tulsi-bhavan`, `frank-s-chinese`, `tata-steel-zoological-park`, `golmuri-golf-course-view-heritage`, `beldih-club-golf-course-surroundings`, `dalma-wildlife-sanctuary-hilltop-shiva-temple`, `dharagiri-falls`, `satbahini-waterfall`, `jubilee-park-marine-drive-dawn-cycling-loop`, `dimna-patamda-scenic-foothill-cycling-drive`.
@@ -144,10 +142,25 @@ Frozen half, hybrid: 59 answerable questions missed, 2 false answers.
 - S5-1 (CC) Last-verified badge and staleness warning
 - S5-2 (CC) One-tap visitor reports (open, crowded, closed) with rate limiting
 - S5-3 (CC) Save and share itinerary by link
-- S5-4 (CC) PWA with offline itinerary
+- [x] S5-4 (CC) PWA with offline itinerary: offline use and new app icons ([#58](https://github.com/kritikagarg17/jamsphere/pull/58); see `docs/offline.md`)
 - S5-5 (CC) Admin page for places and reports
 - S5-6 (CC) Visitor feedback: thumbs up or down on plans, and comments on places
+- [x] (CC) Home speed: faster LCP, no layout shift, route chunks, asset caching ([#52](https://github.com/kritikagarg17/jamsphere/pull/52))
+- [x] (CC) Report links to the feedback Google Form (Ask, place pages, footer) ([#53](https://github.com/kritikagarg17/jamsphere/pull/53))
+- [x] (CC) Reports process and weekly digest (see `docs/reports.md`) ([#54](https://github.com/kritikagarg17/jamsphere/pull/54))
+- [x] (CC) Browse-intent block in Ask: browsing and listing questions get Discover and Plan my day ([#55](https://github.com/kritikagarg17/jamsphere/pull/55))
+- [x] (CC) Digest header matching ([#56](https://github.com/kritikagarg17/jamsphere/pull/56))
+- [x] (CC) Back-button history for Ask and Describe your day ([#57](https://github.com/kritikagarg17/jamsphere/pull/57))
+- [x] (CC) Header emblem ([#59](https://github.com/kritikagarg17/jamsphere/pull/59))
+- [x] (CC) User testing kit (see `docs/user-testing.md`) ([#60](https://github.com/kritikagarg17/jamsphere/pull/60))
 **Done when:** a saved itinerary opens in airplane mode.
+**Status: closed.** See `docs/sprint-5-review.md`. Still open from Sprint 5:
+- Story chapters do not open offline (they come from the server and are not cached).
+- The planner accepts past dates.
+- The time form cannot enter 24:00.
+- No automated test for opening a saved plan's link on a device that does not have the plan.
+- No automated test for opening a share link while the server is unreachable.
+- "Is Jubilee Park free?" returns the Jubilee Park note, which does not say whether entry is free; needs a verified entry line from an official source chosen by the owner.
 
 ## Later
 - (CC) Visitor photo upload with admin moderation

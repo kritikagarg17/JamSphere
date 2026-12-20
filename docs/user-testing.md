@@ -127,7 +127,7 @@ Targeted by a task: 25 of 56 rows. Every other row has an automated test except 
 - Price and fare questions are not blocked outright: they get a note only if that note has a fee word (`chat/retrieve.py`).
 - The planner accepts past dates; nothing says whether that is intended.
 - There is no minimum day length beyond "end after start". The API accepts 24:00, but a phone time picker cannot enter it, so the longest day from the form is 00:00 to 23:59.
-- The backlog says a 12-zone matrix; `data/travel_matrix.csv` has 11 zones.
+- The backlog says a 12-zone matrix; `data/travel_matrix.csv` has 12 zones.
 - `render.yaml` sets embeddings on and the LLM off, so the live site should show notes as written and template reasons. The code cannot show what the deployed service really has.
 
 ## Targets (set before testing; do not change them after testing starts)
