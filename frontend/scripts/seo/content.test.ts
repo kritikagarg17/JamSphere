@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { reportUrl } from '../../src/config/reportForm.ts'
-import { ABOUT, homeDescription, inlineText, ISSUES_URL, PRIVACY, roundedDown } from '../../src/content/site'
+import { ABOUT, homeDescription, inlineText, ISSUES_URL, OFFLINE_NOTE, PRIVACY, roundedDown } from '../../src/content/site'
 import { loadSiteData } from './data.ts'
 import { DEFAULT_SITE_URL } from './html.ts'
 import { buildSite, internalLinks } from './site.ts'
@@ -199,5 +199,14 @@ describe('JSON-LD', () => {
   it('a "<" in data can never close the script tag', () => {
     for (const [, html] of htmlFiles)
       for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) expect(m[1]).not.toContain('<')
+  })
+})
+
+describe('offline wording (docs/offline.md)', () => {
+  it('Privacy and the About FAQ both say what stays on the device for offline use, in the same sentence', () => {
+    expect(OFFLINE_NOTE).toBe(
+      'To work offline, this browser keeps the pages, places and photos you have opened, and your plans, on your device; none of it is sent to our servers.',
+    )
+    for (const url of ['/privacy', '/about']) expect(text(byUrl.get(url)!.html), url).toContain(OFFLINE_NOTE)
   })
 })
