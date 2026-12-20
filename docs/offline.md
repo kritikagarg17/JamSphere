@@ -22,7 +22,7 @@ Playwright blocks service workers in every project except `offline` (`e2e/offlin
 ## Caching rules
 | request | strategy |
 |---|---|
-| Prerendered Home, Discover, Plan, Ask, Story, About, Privacy, My plans, Share; the app shell; every hashed file in `/assets` (not the `.woff` fallbacks); favicon, apple-touch-icon, manifest, icons | precached on install, served from the cache |
+| Prerendered Home, Discover, Plan, Ask, Story, About, Privacy, My plans, Share; the app shell; every hashed file in `/assets` (not the `.woff` fallbacks); favicon, header emblem (`logo-emblem.svg`), apple-touch-icon, manifest, icons | precached on install, served from the cache |
 | A page that is not precached (a place, a story chapter, `/saved/<id>`) | network; after 3 s or offline, the app shell, which renders the page from the address |
 | `GET /api/places`, `/api/places/<id>`, `/api/interests`, `/api/site-photos` | network first; after 3 s, on a network error or a 5xx, the last copy if it is at most 7 days old; with no copy, the page waits for the network |
 | Same-origin images (`/media/...`) already shown | stale-while-revalidate, at most 60 kept |
