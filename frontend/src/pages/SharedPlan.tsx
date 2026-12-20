@@ -1,4 +1,4 @@
-import { CloudOff, Route } from 'lucide-react'
+import { CloudOff, Route, RotateCw } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router'
 import { Button } from '../components/Button'
@@ -50,6 +50,8 @@ export function SharedPlanPage({ client = defaultApi }: { client?: Pick<ApiClien
   // Each answer is kept with the hash it belongs to, so a new link shows loading until its own answer arrives.
   const [answer, setAnswer] = useState<{ hash: string; state: State } | null>(null)
   const [saved, setSaved] = useState<{ hash: string; id: string } | null>(null)
+  // Try again after a failure: a new attempt re-runs the request.
+  const [attempt, setAttempt] = useState(0)
   const importedName = cleanName((navState as { name?: unknown } | null)?.name)
   const decoded = useMemo(() => decodePlan(codeFromHash(hash)), [hash])
 
@@ -79,12 +81,12 @@ export function SharedPlanPage({ client = defaultApi }: { client?: Pick<ApiClien
           message: offline
             ? 'JamSphere cannot reach its server, and a shared plan has to be checked against it before it opens. Try again when you are online.'
             : busy
-              ? 'Too many requests from this connection just now. Wait a minute and reload this page.'
+              ? 'Too many requests from this connection just now. Wait a minute and try again.'
               : 'Something went wrong while opening this plan. Try again in a moment.',
         })
       })
     return () => ctl.abort()
-  }, [decoded, hash, client])
+  }, [decoded, hash, client, attempt])
 
   const state: State = !decoded.ok
     ? { kind: 'broken', message: SHARE_ERROR[decoded.error] }
@@ -112,10 +114,22 @@ export function SharedPlanPage({ client = defaultApi }: { client?: Pick<ApiClien
           </div>
         )}
         {state.kind === 'failed' && (
-          <p role="alert" className="flex gap-2 rounded-2xl border border-signal/30 bg-card p-4 text-ink">
-            <CloudOff {...ICON} className="mt-0.5 shrink-0 text-signal" />
-            {state.message}
-          </p>
+          <div className="flex flex-col gap-3">
+            <p role="alert" className="flex gap-2 rounded-2xl border border-signal/30 bg-card p-4 text-ink">
+              <CloudOff {...ICON} className="mt-0.5 shrink-0 text-signal" />
+              {state.message}
+            </p>
+            <Button
+              onClick={() => {
+                setAnswer(null)
+                setAttempt((n) => n + 1)
+              }}
+              icon={<RotateCw {...ICON} size={18} />}
+              className="self-start"
+            >
+              Try again
+            </Button>
+          </div>
         )}
         {state.kind === 'done' && (
           <>
