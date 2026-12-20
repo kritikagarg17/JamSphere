@@ -213,6 +213,38 @@ describe('/story/:chapterId', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Fixture chapter 2' })).toBeInTheDocument()
   })
 
+  it('falls back to the chapter from GET /api/story when the chapter request fails', async () => {
+    const client = { ...chapterClient(new ApiError('core_api_unreachable', 'Offline.', 0)), ...storyClient() }
+    renderChapter(client, 'ch-4')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Fixture chapter 4' })).toBeInTheDocument()
+    expect(client.story).toHaveBeenCalledTimes(1)
+  })
+
+  it('offline with nothing cached says the chapter needs a connection and links back to Story', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      const client = {
+        ...chapterClient(new ApiError('core_api_unreachable', 'Offline.', 0)),
+        story: vi.fn(async () => {
+          throw new ApiError('core_api_unreachable', 'Offline.', 0)
+        }),
+      }
+      renderChapter(client, 'ch-4')
+      expect(await screen.findByRole('heading', { name: 'This chapter needs a connection' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /Back to the story gallery/ })).toHaveAttribute('href', '/story')
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    } finally {
+      online.mockRestore()
+    }
+  })
+
+  it('does not look in the Story list for a chapter the server says does not exist', async () => {
+    const client = { ...chapterClient(new ApiError('chapter_not_found', 'nope', 404)), ...storyClient() }
+    renderChapter(client, 'ch-1')
+    expect(await screen.findByRole('heading', { name: 'Not in the story' })).toBeInTheDocument()
+    expect(client.story).not.toHaveBeenCalled()
+  })
+
   it('is routed in the app and calls GET /api/story/:id', async () => {
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input)

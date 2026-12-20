@@ -24,7 +24,7 @@ Playwright blocks service workers in every project except `offline` (`e2e/offlin
 |---|---|
 | Prerendered Home, Discover, Plan, Ask, Story, About, Privacy, My plans, Share; the app shell; every hashed file in `/assets` (not the `.woff` fallbacks); favicon, header emblem (`logo-emblem.svg`), apple-touch-icon, manifest, icons | precached on install, served from the cache |
 | A page that is not precached (a place, a story chapter, `/saved/<id>`) | network; after 3 s or offline, the app shell, which renders the page from the address |
-| `GET /api/places`, `/api/places/<id>`, `/api/interests`, `/api/site-photos`, `/api/story` (the Story chapters) | network first; after 3 s, on a network error or a 5xx, the last copy if it is at most 7 days old; with no copy, the page waits for the network |
+| `GET /api/places`, `/api/places/<id>`, `/api/interests`, `/api/site-photos`, `/api/story` (the Story chapters), `/api/story/<id>` (one chapter) | network first; after 3 s, on a network error or a 5xx, the last copy if it is at most 7 days old; with no copy, the page waits for the network |
 | Same-origin images (`/media/...`) already shown | stale-while-revalidate, at most 60 kept |
 | The page background picture (`/textures/...`) | not touched: never precached or kept, so offline the paper colour shows |
 | Everything else | not touched |
@@ -34,11 +34,11 @@ Playwright blocks service workers in every project except `offline` (`e2e/offlin
   other `jamsphere-*` cache is deleted.
 - Only GET is cached. Only a 200 the browser can read is stored: never opaque, redirected, partial or failed.
 - Never cached: POST, `/api/ask`, `/api/itinerary`, `/api/parse-query`, a Discover search (`/api/places?q=`),
-  `/api/zones`, `/api/travel`, `/api/story/<id>` (one chapter), `/health`. Nothing that carries a visitor's question, description or
+  `/api/zones`, `/api/travel`, `/health`. Nothing that carries a visitor's question, description or
   search is stored.
 - Cross-origin requests (map tiles, Google Forms, source links, photos hosted elsewhere) are never intercepted.
   The one exception is the API: `build-sw.ts` reads `VITE_API_BASE` at build time and allows its exact origin,
-  for GET to the five paths above only. With an empty or relative `VITE_API_BASE`, the API is same-origin.
+  for GET to the six paths above only. With an empty or relative `VITE_API_BASE`, the API is same-origin.
 
 ## Updates
 A new deploy changes `sw.js`; browsers fetch it on the next page load (`sw.js` and the manifest are served
@@ -55,6 +55,12 @@ visitor presses it. Then the new worker takes over, deletes the old caches and t
 - Saved plans and the latest plan use the existing storage (`lib/savedPlans.ts`, `lib/planSession.ts`), and Ask
   and Describe your day keep their last answer in the tab's history entry (`lib/historyEntry.ts`). The worker's
   caches are the only new storage; Privacy and the About FAQ say so (`OFFLINE_NOTE` in `content/site.ts`).
+- A Story chapter opens offline from the 3D, gallery and list views once Story was seen online: if
+  `/api/story/<id>` fails (never fetched, or offline with no copy), the chapter page uses that chapter from the cached
+  `/api/story` answer (`pages/StoryChapter.tsx`). A photo that was never loaded shows the pen sketch and a plain note
+  instead, with no credit (`components/PhotoGallery.tsx`; credits only for photos shown, never a broken image). With
+  neither copy: "This chapter needs a connection" and a link back to Story. "No such chapter" from the server is
+  never looked up in the list.
 - A share link keeps the day it was made for, even once that day has passed: core-api refuses past days only for
   new plans, never for a shared plan (`place_ids`), so an old link still opens instead of failing.
 - Detection is the browser's own `navigator.onLine`. A connection that is up but very slow is covered by the
